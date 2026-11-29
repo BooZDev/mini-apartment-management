@@ -1,4 +1,7 @@
+import type { Metadata } from "next"
 import { ContractPage } from "@/components/contracts/contract-page"
+
+export const metadata: Metadata = { title: "Sửa hợp đồng thuê" }
 
 export default async function EditContractPage({
   params,

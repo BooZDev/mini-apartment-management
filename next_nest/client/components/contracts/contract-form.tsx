@@ -90,8 +90,37 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
       deposit: Number(read("deposit")),
       initialReadings,
     }
+    // AC-07-04: chỉ rõ từng trường bắt buộc còn thiếu
+    const invalid: Record<string, string> = {}
+    const need = (key: string, value: string) => {
+      if (!value) invalid[key] = "Vui lòng nhập trường này"
+    }
+    need("signedOn", terms.signedOn)
+    need("startDate", terms.startDate)
+    need("endDate", terms.endDate)
+    need("monthlyRent", read("monthlyRent"))
+    need("deposit", read("deposit"))
+    meters.forEach(({ meterType }, index) => need(`initialReadings[${index}].reading`, read(meterType)))
+    if (!contractId) {
+      need("primaryTenant.fullName", read("fullName"))
+      need("primaryTenant.dateOfBirth", read("dateOfBirth"))
+      need("primaryTenant.idNumber", read("idNumber"))
+      need("primaryTenant.hometown", read("hometown"))
+      need("tenantUsername", username.trim())
+      if (read("idNumber") && !/^\d{12}$/.test(read("idNumber"))) {
+        invalid["primaryTenant.idNumber"] = "Số CCCD phải gồm đúng 12 chữ số"
+      }
+      if (phone.trim() && !/^0\d{9}$/.test(phone.trim())) {
+        invalid["primaryTenant.phone"] = "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0"
+      }
+    }
+    if (Object.keys(invalid).length > 0) {
+      setErrors(invalid)
+      setMessage("Vui lòng nhập đầy đủ và đúng các trường được đánh dấu.")
+      return
+    }
     if (terms.endDate <= terms.startDate) {
-      setErrors({ endDate: "Ngày kết thúc hợp đồng phải sau ngày bắt đầu" })
+      setErrors({ endDate: "Ngày kết thúc hợp đồng phải sau ngày bắt đầu!" })
       setMessage("")
       return
     }
@@ -151,7 +180,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-6">
+      <form onSubmit={submit} noValidate className="space-y-6">
         {message && <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">{message}</p>}
         <fieldset disabled={busy || Boolean(account)} className="space-y-6">
           <Card>
@@ -164,7 +193,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
               <Field name="monthlyRent" label="Giá thuê hàng tháng (đồng)" type="number" min={1} max={1_000_000_000} required defaultValue={contract?.monthlyRent ?? (room.listedPrice || undefined)} error={errors.monthlyRent} />
               <Field name="deposit" label="Tiền đặt cọc (đồng)" type="number" min={0} max={1_000_000_000} required defaultValue={contract?.deposit} error={errors.deposit} />
               {meters.map(({ meterType, label }, index) => (
-                <Field key={meterType} name={meterType} label={label} type="number" min={0} max={2_000_000_000}
+                <Field key={meterType} name={meterType} label={label} type="number" min={0} max={2_000_000_000} required
                   defaultValue={contract?.initialReadings.find((item) => item.meterType === meterType)?.reading}
                   error={errors[`initialReadings[${index}].reading`]} />
               ))}
@@ -175,7 +204,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
             <Card>
               <CardHeader><CardTitle>Người đứng tên hợp đồng</CardTitle></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field name="fullName" label="Họ và tên" required maxLength={150} error={errors["primaryTenant.fullName"]} />
+                <Field name="fullName" label="Họ và tên" required maxLength={100} error={errors["primaryTenant.fullName"]} />
                 <Field name="dateOfBirth" label="Ngày sinh" type="date" required error={errors["primaryTenant.dateOfBirth"]} />
                 <Field name="idNumber" label="Số căn cước công dân" inputMode="numeric" pattern="[0-9]{12}" required error={errors["primaryTenant.idNumber"]} />
                 <Field name="phone" label="Số điện thoại" type="tel" pattern="0[0-9]{9}" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={suggesting} error={errors["primaryTenant.phone"]} />

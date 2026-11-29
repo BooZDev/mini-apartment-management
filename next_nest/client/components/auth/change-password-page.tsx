@@ -87,9 +87,9 @@ function ChangePasswordForm({ user }: { user: User }) {
   }
 
   return (
-    <main className="w-full max-w-xl space-y-6 p-4 md:p-8">
+    <div className="w-full max-w-xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Đổi mật khẩu</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Đổi mật khẩu</h1>
         <p className="text-sm text-muted-foreground">
           {user.mustChangePassword ? "Thiết lập mật khẩu mới để tiếp tục sử dụng hệ thống." : "Cập nhật mật khẩu cho tài khoản của bạn."}
         </p>
@@ -118,7 +118,7 @@ function ChangePasswordForm({ user }: { user: User }) {
           </form>
         </CardContent>
       </Card>
-    </main>
+    </div>
   )
 }
 

@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useCreateOccupant, useOccupantDetail, useUpdateOccupant } from "@/hooks/use-occupants"
-import { errorMessage, fieldErrors } from "@/lib/api"
+import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { EMPTY, formatArea, formatDateRange, todayIsoDate } from "@/lib/format"
 import {
   occupantFormSchema,
@@ -261,6 +261,8 @@ function OccupantForm({
       for (const fe of fieldErrors(err)) {
         if (fe.field in DEFAULT_VALUES) setError(fe.field as keyof OccupantFormValues, { message: fe.message })
       }
+      // Trùng CCCD trả lỗi nghiệp vụ, không có chi tiết theo trường
+      if (errorCode(err) === "ID_NUMBER_TAKEN") setError("idNumber", { message: errorMessage(err) })
       setServerError(errorMessage(err, "Thông tin chưa hợp lệ, vui lòng kiểm tra lại"))
     }
   }

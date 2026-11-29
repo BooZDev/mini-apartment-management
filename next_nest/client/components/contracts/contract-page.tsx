@@ -21,9 +21,9 @@ export function ContractPage({ roomId, contractId }: { roomId: string; contractI
 function RoomContract({ roomId, contractId, title }: { roomId: string; contractId?: string; title: string }) {
   const room = useRoom(roomId)
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {room.data && <p className="text-muted-foreground">Phòng {room.data.code} · Tầng {room.data.floor} · {room.data.areaM2} m²</p>}
       </header>
       {room.isPending ? <p>Đang tải thông tin phòng…</p> : room.isError ? (
@@ -34,6 +34,6 @@ function RoomContract({ roomId, contractId, title }: { roomId: string; contractI
       {(room.isError || room.data?.isUnderMaintenance) && (
         <Button asChild variant="outline"><Link href="/rooms">Quay lại danh sách phòng</Link></Button>
       )}
-    </main>
+    </div>
   )
 }
