@@ -187,6 +187,26 @@ export class ContractsService {
     return contract;
   }
 
+  async suggestTenantUsername(phone: string) {
+    if (typeof phone !== 'string' || !/^0\d{9}$/.test(phone)) {
+      throw new AppException('VALIDATION_ERROR', [
+        { field: 'phone', code: 'INVALID_FORMAT', message: 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0' },
+      ]);
+    }
+
+    const matches = await selectRows<{ username: string }>(
+      this.dataSource.manager,
+      "select username from public.users where username = $1 or username like ($1 || '.%')",
+      [phone],
+    );
+    const taken = new Set(matches.map(({ username }) => username));
+    if (!taken.has(phone)) return { username: phone };
+
+    let suffix = 2;
+    while (taken.has(`${phone}.${suffix}`)) suffix++;
+    return { username: `${phone}.${suffix}` };
+  }
+
   // CTR-02 Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê (một giao dịch)
   async create(dto: CreateContractDto, ctx: RequestContext, idempotencyKey?: string) {
     this.assertDistinctIdNumbers(dto);

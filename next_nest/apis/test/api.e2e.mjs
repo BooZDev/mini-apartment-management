@@ -241,6 +241,15 @@ async function main() {
   check('Idempotency-Key không phải UUID: 400', r.status === 400 && hasDetail(r, 'Idempotency-Key'), r.body);
 
   const later = { ...base, roomId: p101, contractNumber: null, startDate: addMonths(MONTH_START, 6), endDate: addMonths(MONTH_START, 18), initialReadings: readings, primaryTenant: { ...primary, fullName: 'Lê C', idNumber: '001200000003', phone: null }, additionalOccupants: [], services: [], tenantUsername: 'nguoithue.c' };
+  r = await manager.get('/contracts/tenant-username?phone=0912345678');
+  check('CTR-09 gợi ý hậu tố khi tên theo SĐT đã có', r.status === 200 && r.body.data.username === '0912345678.2', r.body);
+  r = await manager.get('/contracts/tenant-username?phone=0987654321');
+  check('CTR-09 dùng số điện thoại khi tên còn trống', r.status === 200 && r.body.data.username === '0987654321', r.body);
+  r = await manager.get('/contracts/tenant-username?phone=123');
+  check('CTR-09 số điện thoại sai: 400', r.status === 400 && hasDetail(r, 'phone', 'INVALID_FORMAT'), r.body);
+  r = await accountant.get('/contracts/tenant-username?phone=0912345678');
+  check('CTR-09 chỉ cho Quản lý gợi ý tên: 403', r.status === 403, r.body);
+
   r = await manager.post('/contracts', later);
   check('CTR-02 trùng thời gian hợp đồng khác của phòng: 409 CONTRACT_PERIOD_OVERLAP', r.status === 409 && code(r) === 'CONTRACT_PERIOD_OVERLAP', r.body);
   r = await manager.post('/contracts', { ...later, roomId: p102, startDate: C2_START, primaryTenant: { ...later.primaryTenant, idNumber: '036098000001' } });
