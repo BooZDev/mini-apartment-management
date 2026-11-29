@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, FileText, KeyRound, LogOut, UserCircle2, Users, Zap, type LucideIcon } from "lucide-react"
+import { Building2, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
-import { canViewRooms, formatPrimaryRole, type User } from "@/lib/types/auth"
+import { canManageUsers, canViewRooms, formatPrimaryRole, type User } from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
@@ -52,6 +52,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Đổi mật khẩu", href: "/change-password", icon: KeyRound, ready: true },
       { label: "Thông tin tài khoản", href: "/account", icon: UserCircle2 },
+      {
+        label: "Tài khoản nhân viên",
+        href: "/users",
+        icon: UserCog,
+        ready: true,
+        visible: (u) => canManageUsers(u.roles),
+      },
     ],
   },
   {

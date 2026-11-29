@@ -43,6 +43,9 @@ export const canViewRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "O
 // ROOM-02, ROOM-04
 export const canManageRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
 
+// USR-01..USR-05 (US-04)
+export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
+
 /** Vai trò hiển thị dưới tên người dùng; tài khoản nhiều vai trò lấy vai trò vận hành chính. */
 export function formatPrimaryRole(roles: Role[] | undefined): string {
   const priority: Role[] = ["MANAGER", "OWNER", "ACCOUNTANT", "SYSTEM_ADMIN", "TENANT"]
