@@ -205,6 +205,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 |---|---|---|---|---|
 | CTR-01 | GET | `/contracts` | Danh sách hợp đồng | MANAGER, OWNER, ACCOUNTANT |
 | CTR-02 | POST | `/contracts` | Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê | MANAGER |
+| CTR-09 | GET | `/contracts/tenant-username` | Gợi ý tên đăng nhập người thuê | MANAGER |
 | CTR-03 | GET | `/contracts/{contractId}` | Chi tiết hợp đồng | MANAGER, OWNER, ACCOUNTANT |
 | CTR-04 | POST | `/contracts/{contractId}/end` | Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc | MANAGER |
 | CTR-05 | PUT | `/contracts/{contractId}/services` | Cập nhật dịch vụ đăng ký | MANAGER |
@@ -1036,6 +1037,14 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 6. Trạng thái phòng thành `OCCUPIED` **từ `startDate`**. Nếu `startDate` trong tương lai, phòng vẫn `VACANT` đến ngày đó.
 
 **Nhập muộn**: `startDate` ở quá khứ thì phòng `OCCUPIED` ngay. Nếu kỳ đó đã phát hành cho các phòng khác, phòng này vẫn hiện `READY` ở BIL-04 và phát hành được bằng BIL-05.
+
+#### CTR-09 Gợi ý tên đăng nhập người thuê
+
+`GET /api/v1/contracts/tenant-username?phone=0912345678`, chỉ dành cho MANAGER. Màn hình M05 gọi API này để đáp ứng AC-07-09 vì Quản lý không có quyền tra cứu danh sách tài khoản.
+
+`phone` gồm 10 chữ số, bắt đầu bằng 0. Trả `200` với `data.username` là số điện thoại nếu còn dùng được, hoặc tên khả dụng đầu tiên có hậu tố `.2`, `.3`… Tài khoản đã khóa vẫn chiếm tên đăng nhập. API chỉ trả tên gợi ý. CTR-02 kiểm tra lại tính duy nhất khi lưu.
+
+Lỗi `400 VALIDATION_ERROR` khi số điện thoại sai định dạng, `403 FORBIDDEN` khi thiếu quyền. Ghi nhật ký: Không.
 
 #### CTR-03 Chi tiết hợp đồng
 

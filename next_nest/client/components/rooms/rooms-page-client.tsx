@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -326,7 +325,7 @@ function RoomsContent({ user }: { user: User }) {
                   </TableRow>
                 ) : (
                   rooms.map((room) => {
-                    const isVacantReady = room.status === "VACANT" && !room.upcomingContract && !room.activeContract
+                    const canCreateContract = !room.isUnderMaintenance
                     return (
                       <TableRow key={room.id} className="hover:bg-muted/40">
                         <TableCell className="px-5 py-3.5">
@@ -359,15 +358,23 @@ function RoomsContent({ user }: { user: User }) {
                                 </Link>
                               </Button>
                             )}
-                            {isVacantReady && canManage && (
+                            {canManage && [room.activeContract, room.upcomingContract].map((contract, index) => (
+                              contract && (
+                                <Button asChild key={contract.id} size="sm" variant="outline">
+                                  <Link href={`/rooms/${room.id}/contracts/${contract.id}/edit`}>
+                                    {index === 0 ? "Sửa hợp đồng hiện tại" : "Sửa hợp đồng sắp hiệu lực"}
+                                  </Link>
+                                </Button>
+                              )
+                            ))}
+                            {canCreateContract && canManage && (
                               <Button
-                                type="button"
-                                size="sm"
-                                className="h-8"
-                                onClick={() => toast.info("Chức năng lập hợp đồng đang phát triển")}
+                                asChild size="sm" className="h-8"
                               >
-                                <FileSignature className="size-3.5" />
-                                Lập hợp đồng
+                                <Link href={`/rooms/${room.id}/contracts/new`}>
+                                  <FileSignature className="size-3.5" />
+                                  Lập hợp đồng
+                                </Link>
                               </Button>
                             )}
                             <Button
