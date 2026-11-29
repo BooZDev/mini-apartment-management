@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.9, ngày 23/11/2026.
+Phiên bản 0.10, ngày 29/11/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -211,6 +211,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | CTR-06 | PATCH | `/contracts/{contractId}` | Sửa thông tin hợp đồng nhập sai | MANAGER |
 | CTR-07 | POST | `/contracts/{contractId}/renew` | Gia hạn hợp đồng theo phụ lục | MANAGER |
 | CTR-08 | POST | `/contracts/{contractId}/settlement-preview` | Xem trước thanh lý, không lưu | MANAGER |
+| CTR-09 | GET | `/contracts/tenant-username` | Gợi ý tên đăng nhập người thuê | MANAGER |
 
 ### 3.5. Người ở
 
@@ -1014,7 +1015,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 | `primaryTenant` | OccupantInput | Có | Đủ các trường bắt buộc của OccupantInput |
 | `additionalOccupants` | OccupantInput[] | Không | Người ở cùng; mỗi người cần `relationshipToPrimary` |
 | `services` | đối tượng[] | Không | Mỗi phần tử: `chargeTypeId` (khoản thu không bắt buộc, đang dùng), `quantity` (integer ≥ 1). Không trùng khoản thu |
-| `tenantUsername` | string | Có | Như `username` ở USR-02; gợi ý dùng SĐT của người đứng tên. Tên gợi ý đã tồn tại (ví dụ tài khoản cũ của người thuê quay lại) thì giao diện gợi ý thêm hậu tố `.2`, `.3`… |
+| `tenantUsername` | string | Có | Như `username` ở USR-02; gợi ý dùng SĐT của người đứng tên. Tên gợi ý đã tồn tại (ví dụ tài khoản cũ của người thuê quay lại) thì giao diện gợi ý thêm hậu tố `.2`, `.3`… (CTR-09) |
 | `note` | string | Không | Tối đa 500 ký tự |
 
 **Phản hồi**: `201`, `data` gồm `contract` (**Contract**) và `tenantAccount`: `userId`, `username`, `temporaryPassword` (chỉ trả một lần).
@@ -1036,6 +1037,29 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 6. Trạng thái phòng thành `OCCUPIED` **từ `startDate`**. Nếu `startDate` trong tương lai, phòng vẫn `VACANT` đến ngày đó.
 
 **Nhập muộn**: `startDate` ở quá khứ thì phòng `OCCUPIED` ngay. Nếu kỳ đó đã phát hành cho các phòng khác, phòng này vẫn hiện `READY` ở BIL-04 và phát hành được bằng BIL-05.
+
+#### CTR-09 Gợi ý tên đăng nhập người thuê
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `GET /api/v1/contracts/tenant-username` |
+| Vai trò | MANAGER |
+| Ghi nhật ký | Không |
+
+Quản lý không xem được danh sách tài khoản (USR-01), nên màn hình nhập hợp đồng dùng endpoint này để gợi ý `tenantUsername` cho CTR-02.
+
+**Tham số truy vấn**: `phone` (string, bắt buộc): số điện thoại của người đứng tên, 10 chữ số, bắt đầu bằng 0.
+
+**Phản hồi**: `200`, `data.username` (string) là tên gợi ý.
+
+**Lỗi**: `VALIDATION_ERROR` (400): `phone` sai định dạng.
+
+**Quy tắc xử lý**
+1. Chưa có tài khoản nào dùng tên bằng `phone` → gợi ý chính `phone`.
+2. Đã có (kể cả tài khoản đã khóa) → gợi ý tên đầu tiên còn trống theo thứ tự `phone.2`, `phone.3`…
+3. Chỉ gợi ý, không giữ chỗ tên: CTR-02 vẫn kiểm tra trùng khi lưu (`USERNAME_TAKEN`).
+
+**Ví dụ**: đã có tài khoản `0912345678` → gợi ý `0912345678.2`.
 
 #### CTR-03 Chi tiết hợp đồng
 

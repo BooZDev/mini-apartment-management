@@ -7,7 +7,8 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { useCurrentUser, useLogout } from "@/hooks/use-auth"
+import { redirect } from "next/navigation"
+import { useCurrentUser } from "@/hooks/use-auth"
 import { errorMessage, errorStatus } from "@/lib/api"
 import type { User } from "@/lib/types/auth"
 
@@ -27,14 +28,15 @@ function CenteredPage({ children }: { children: React.ReactNode }) {
 export function AuthGate({
   breadcrumbs,
   allow,
+  allowPasswordChange = false,
   children,
 }: {
   breadcrumbs: Crumb[]
   allow?: (user: User) => boolean
+  allowPasswordChange?: boolean
   children: (user: User) => React.ReactNode
 }) {
   const { data: user, isPending, error, refetch } = useCurrentUser()
-  const logout = useLogout()
 
   if (isPending) {
     return (
@@ -66,17 +68,8 @@ export function AuthGate({
     )
   }
 
-  if (user.mustChangePassword) {
-    return (
-      <AppShell user={user} breadcrumbs={[{ label: "Tài khoản & Hệ thống" }, { label: "Đổi mật khẩu" }]}>
-        <ForbiddenView
-          title="Cần đổi mật khẩu"
-          description="Tài khoản đang dùng mật khẩu được cấp. Hãy đổi mật khẩu trước khi dùng các chức năng khác."
-          actionLabel="Đăng xuất"
-          onAction={() => logout.mutate()}
-        />
-      </AppShell>
-    )
+  if (user.mustChangePassword && !allowPasswordChange) {
+    redirect("/change-password")
   }
 
   if (allow && !allow(user)) {

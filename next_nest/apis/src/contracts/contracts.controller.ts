@@ -53,6 +53,12 @@ export class ContractsController {
     return this.contractsService.create(dto, ctx, idempotencyKey);
   }
 
+  @Get('tenant-username')
+  @ApiOperation({ summary: 'Gợi ý tên đăng nhập người thuê từ số điện thoại' })
+  suggestTenantUsername(@Query('phone') phone: string) {
+    return this.contractsService.suggestTenantUsername(phone);
+  }
+
   // CTR-03 Chi tiết hợp đồng
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get(':contractId')

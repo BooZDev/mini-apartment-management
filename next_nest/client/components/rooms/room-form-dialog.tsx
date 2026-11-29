@@ -126,7 +126,6 @@ function RoomFormDialogContent({
 
     if (code === "ROOM_HAS_ACTIVE_CONTRACT") {
       setServerError(msg)
-      toast.error(msg)
       return
     }
 
@@ -146,7 +145,6 @@ function RoomFormDialogContent({
     }
 
     setServerError(msg)
-    toast.error(msg)
   }
 
   const onValidSubmit = (values: RoomFormValues) => {
@@ -213,7 +211,7 @@ function RoomFormDialogContent({
   }
 
   return (
-    <DialogContent className="sm:max-w-lg">
+    <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-foreground">
             {isEdit ? `Cập nhật phòng ${room.code}` : "Thêm phòng mới"}

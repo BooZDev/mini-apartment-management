@@ -484,7 +484,9 @@ function OccupantsContent({ user, initialRoomId }: { user: User; initialRoomId?:
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Badge variant="secondary">Đang ở</Badge>
+                            <Badge variant="secondary">
+                              {tenantRoomQuery.data.contract.status === "UPCOMING" ? "Sắp vào ở" : "Đang ở"}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}

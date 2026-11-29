@@ -9,6 +9,8 @@ import {
   ChevronRight,
   Eye,
   FileSignature,
+  FileText,
+  MoreHorizontal,
   Pencil,
   Plus,
   RotateCcw,
@@ -17,10 +19,16 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -326,7 +334,9 @@ function RoomsContent({ user }: { user: User }) {
                   </TableRow>
                 ) : (
                   rooms.map((room) => {
-                    const isVacantReady = room.status === "VACANT" && !room.upcomingContract && !room.activeContract
+                    const hasContract = Boolean(room.activeContract || room.upcomingContract)
+                    // CTR-02: phòng bảo trì không lập được hợp đồng; phòng đang có hợp đồng vẫn lập được hợp đồng nối tiếp
+                    const canCreateContract = canManage && !room.isUnderMaintenance
                     return (
                       <TableRow key={room.id} className="hover:bg-muted/40">
                         <TableCell className="px-5 py-3.5">
@@ -351,7 +361,7 @@ function RoomsContent({ user }: { user: User }) {
                         </TableCell>
                         <TableCell className="px-5 py-3.5 text-right">
                           <div className="inline-flex items-center justify-end gap-2">
-                            {canViewOccupants && (room.activeContract || room.upcomingContract) && (
+                            {canViewOccupants && hasContract && (
                               <Button asChild variant="outline" size="sm" className="h-8">
                                 <Link href={`/rooms/${room.id}/occupants`}>
                                   <Users className="size-3.5" />
@@ -359,15 +369,12 @@ function RoomsContent({ user }: { user: User }) {
                                 </Link>
                               </Button>
                             )}
-                            {isVacantReady && canManage && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="h-8"
-                                onClick={() => toast.info("Chức năng lập hợp đồng đang phát triển")}
-                              >
-                                <FileSignature className="size-3.5" />
-                                Lập hợp đồng
+                            {canCreateContract && !hasContract && (
+                              <Button asChild size="sm" className="h-8">
+                                <Link href={`/rooms/${room.id}/contracts/new`}>
+                                  <FileSignature className="size-3.5" />
+                                  Lập hợp đồng
+                                </Link>
                               </Button>
                             )}
                             <Button
@@ -381,16 +388,52 @@ function RoomsContent({ user }: { user: User }) {
                               <Eye className="size-4 text-muted-foreground" />
                             </Button>
                             {canManage && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openEditDialog(room)}
-                                className="h-8"
-                              >
-                                <Pencil className="size-3.5" />
-                                Sửa
-                              </Button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-sm"
+                                    title="Thao tác khác"
+                                    aria-label={`Thao tác khác với phòng ${room.code}`}
+                                  >
+                                    <MoreHorizontal className="size-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                  <DropdownMenuItem onSelect={() => openEditDialog(room)}>
+                                    <Pencil />
+                                    Sửa thông tin phòng
+                                  </DropdownMenuItem>
+                                  {room.activeContract && (
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/rooms/${room.id}/contracts/${room.activeContract.id}/edit`}>
+                                        <FileText />
+                                        Sửa hợp đồng hiện tại
+                                      </Link>
+                                    </DropdownMenuItem>
+                                  )}
+                                  {room.upcomingContract && (
+                                    <DropdownMenuItem asChild>
+                                      <Link href={`/rooms/${room.id}/contracts/${room.upcomingContract.id}/edit`}>
+                                        <FileText />
+                                        Sửa hợp đồng sắp hiệu lực
+                                      </Link>
+                                    </DropdownMenuItem>
+                                  )}
+                                  {canCreateContract && hasContract && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem asChild>
+                                        <Link href={`/rooms/${room.id}/contracts/new`}>
+                                          <FileSignature />
+                                          Lập hợp đồng nối tiếp
+                                        </Link>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             )}
                           </div>
                         </TableCell>
