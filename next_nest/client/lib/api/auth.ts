@@ -17,3 +17,7 @@ export async function login(payload: { username: string; password: string }): Pr
 export async function logout(): Promise<void> {
   await api.post("/auth/logout")
 }
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.post("/auth/change-password", { currentPassword, newPassword })
+}
