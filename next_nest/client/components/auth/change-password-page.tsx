@@ -20,7 +20,7 @@ const strengthMessage = "Mật khẩu mới cần ít nhất 8 ký tự, gồm c
 
 export function ChangePasswordPage() {
   return (
-    <AuthGate breadcrumbs={breadcrumbs}>
+    <AuthGate breadcrumbs={breadcrumbs} allowPasswordChange>
       {(user) => <ChangePasswordForm key={user.id} user={user} />}
     </AuthGate>
   )
@@ -90,20 +90,29 @@ function ChangePasswordForm({ user }: { user: User }) {
     <main className="w-full max-w-xl space-y-6 p-4 md:p-8">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">Đổi mật khẩu</h1>
-        <p className="text-sm text-muted-foreground">Cập nhật mật khẩu cho tài khoản của bạn.</p>
+        <p className="text-sm text-muted-foreground">
+          {user.mustChangePassword ? "Thiết lập mật khẩu mới để tiếp tục sử dụng hệ thống." : "Cập nhật mật khẩu cho tài khoản của bạn."}
+        </p>
       </div>
       <Card>
         <CardContent>
           <form key={formVersion} onSubmit={submit} noValidate className="space-y-4">
+            {user.mustChangePassword && (
+              <Alert>
+                <AlertDescription>
+                  Bạn đang dùng mật khẩu tạm được cấp. Hãy nhập mật khẩu đó và thiết lập mật khẩu mới.
+                </AlertDescription>
+              </Alert>
+            )}
             {message && <Alert variant="destructive" role="alert"><AlertDescription>{message}</AlertDescription></Alert>}
             <fieldset disabled={pending} className="space-y-4">
-              <PasswordField id="currentPassword" label="Mật khẩu hiện tại" autoComplete="current-password" error={errors.currentPassword} />
+              <PasswordField id="currentPassword" label={user.mustChangePassword ? "Mật khẩu tạm hiện tại" : "Mật khẩu hiện tại"} autoComplete="current-password" error={errors.currentPassword} />
               <PasswordField id="newPassword" label="Mật khẩu mới" autoComplete="new-password" error={errors.newPassword}
                 hint="Ít nhất 8 ký tự, gồm chữ và số, khác mật khẩu hiện tại." />
               <PasswordField id="confirmation" label="Xác nhận mật khẩu mới" autoComplete="new-password" error={errors.confirmation} />
               <div className="flex flex-wrap gap-2">
-                <Button type="submit">{pending ? "Đang lưu…" : "Lưu mật khẩu"}</Button>
-                <Button variant="outline" asChild><Link href="/">Hủy bỏ</Link></Button>
+                <Button type="submit">{pending ? "Đang lưu…" : user.mustChangePassword ? "Kích hoạt tài khoản" : "Lưu mật khẩu"}</Button>
+                {!user.mustChangePassword && <Button variant="outline" asChild><Link href="/">Hủy bỏ</Link></Button>}
               </div>
             </fieldset>
           </form>
