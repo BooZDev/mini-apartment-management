@@ -1,7 +1,8 @@
 "use client"
 
-import { ArrowLeft, Pencil, Users } from "lucide-react"
+import { ArrowLeft, KeyRound, Pencil, Users } from "lucide-react"
 import Link from "next/link"
+import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import { useContract } from "@/hooks/use-contracts"
 import { errorMessage, errorStatus } from "@/lib/api"
 import { canManageRooms, canViewContracts, type User } from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
+import { ResetPasswordDialog, type ResetPasswordTarget } from "@/components/users/reset-password-dialog"
 import { ContractDetailView } from "./contract-detail-view"
 
 const BREADCRUMBS = [
@@ -39,6 +41,7 @@ function BackLink() {
 
 function ContractDetailContent({ user, contractId }: { user: User; contractId: string }) {
   const contractQuery = useContract(contractId)
+  const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null)
   const canManage = canManageRooms(user.roles)
   const visibility = getOccupantVisibility(user.roles)
   const canViewOccupants = visibility === "FULL" || visibility === "BASIC"
@@ -96,6 +99,22 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
                 </Link>
               </Button>
             )}
+            {canManage && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9"
+                onClick={() =>
+                  setResetTarget({
+                    userId: contract.tenantUserId,
+                    accountLabel: `người thuê ${contract.primaryTenant.fullName}, phòng ${contract.roomCode}`,
+                  })
+                }
+              >
+                <KeyRound className="size-4" />
+                Đặt lại mật khẩu người thuê
+              </Button>
+            )}
             {canManage && contract.status !== "ENDED" && (
               <Button asChild className="h-9">
                 <Link href={`/rooms/${contract.roomId}/contracts/${contract.id}/edit`}>
@@ -107,6 +126,7 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
           </>
         }
       />
+      {canManage && <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} />}
     </div>
   )
 }

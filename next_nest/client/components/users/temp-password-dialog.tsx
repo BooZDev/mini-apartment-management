@@ -13,24 +13,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import type { CreateUserResult } from "@/lib/types/users"
+/** Mật khẩu tạm vừa cấp (USR-02) hoặc vừa đặt lại (USR-08). */
+export type TempPasswordInfo = {
+  kind: "created" | "reset"
+  /** Tên hiển thị của tài khoản, ví dụ "quanly02 (Lê Văn Bình)". */
+  accountLabel: string
+  temporaryPassword: string
+}
 
-/** USR-02: mật khẩu tạm chỉ trả một lần, nên hiện riêng cho quản trị viên sao chép. */
+/** Mật khẩu tạm chỉ trả một lần, nên hiện riêng cho người cấp sao chép. */
 export function TempPasswordDialog({
   result,
   onClose,
 }: {
-  result: CreateUserResult | null
+  result: TempPasswordInfo | null
   onClose: () => void
 }) {
   return (
     <Dialog open={Boolean(result)} onOpenChange={(open) => !open && onClose()}>
-      {result && <TempPasswordContent key={result.user.id} result={result} onClose={onClose} />}
+      {result && <TempPasswordContent key={result.temporaryPassword} result={result} onClose={onClose} />}
     </Dialog>
   )
 }
 
-function TempPasswordContent({ result, onClose }: { result: CreateUserResult; onClose: () => void }) {
+function TempPasswordContent({ result, onClose }: { result: TempPasswordInfo; onClose: () => void }) {
+  const created = result.kind === "created"
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -46,10 +53,12 @@ function TempPasswordContent({ result, onClose }: { result: CreateUserResult; on
   return (
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
-        <DialogTitle className="text-lg font-bold text-foreground">Tạo tài khoản thành công</DialogTitle>
+        <DialogTitle className="text-lg font-bold text-foreground">
+          {created ? "Tạo tài khoản thành công" : "Đặt lại mật khẩu thành công"}
+        </DialogTitle>
         <DialogDescription>
-          Tài khoản <strong>{result.user.username}</strong> ({result.user.fullName}) đã được tạo. Gửi mật khẩu tạm
-          dưới đây cho nhân viên.
+          {created ? "Đã tạo tài khoản " : "Đã đặt lại mật khẩu cho "}
+          <strong>{result.accountLabel}</strong>. Gửi mật khẩu tạm dưới đây cho người dùng.
         </DialogDescription>
       </DialogHeader>
 
@@ -70,7 +79,8 @@ function TempPasswordContent({ result, onClose }: { result: CreateUserResult; on
         <Alert>
           <Info className="size-4" />
           <AlertDescription>
-            Mật khẩu này chỉ hiển thị <strong>một lần</strong>. Nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.
+            Mật khẩu này chỉ hiển thị <strong>một lần</strong>. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp
+            {created ? "." : "; các phiên đang đăng nhập của tài khoản đã bị đăng xuất."}
           </AlertDescription>
         </Alert>
       </div>

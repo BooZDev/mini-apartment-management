@@ -6,7 +6,12 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  KeyRound,
+  Lock,
+  LockOpen,
   MoreHorizontal,
+  Pencil,
   ShieldCheck,
   Plus,
   RotateCcw,
@@ -22,6 +27,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -35,8 +41,12 @@ import { formatVnDateTime } from "@/lib/format"
 import { canManageUsers, ROLE_LABELS, type Role, type UserStatus } from "@/lib/types/auth"
 import { USER_STATUS_OPTIONS, type CreateUserResult, type User, type UserSortField } from "@/lib/types/users"
 import { cn } from "@/lib/utils"
+import { ResetPasswordDialog, type ResetPasswordTarget } from "./reset-password-dialog"
 import { TempPasswordDialog } from "./temp-password-dialog"
+import { UserDetailDialog } from "./user-detail-dialog"
+import { UserEditDialog } from "./user-edit-dialog"
 import { UserFormDialog } from "./user-form-dialog"
+import { UserLockDialog } from "./user-lock-dialog"
 import { UserRolesDialog } from "./user-roles-dialog"
 import { UserStatusBadge } from "./user-status-badge"
 
@@ -67,6 +77,17 @@ function UsersContent({ currentUser }: { currentUser: User }) {
   const [formOpen, setFormOpen] = useState(false)
   const [createdResult, setCreatedResult] = useState<CreateUserResult | null>(null)
   const [rolesUser, setRolesUser] = useState<User | null>(null)
+  const [detailUserId, setDetailUserId] = useState<string | null>(null)
+  const [editUser, setEditUser] = useState<User | null>(null)
+  const [lockTarget, setLockTarget] = useState<User | null>(null)
+  const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null)
+
+  const accountLabel = (user: User) => `${user.username} (${user.fullName})`
+  // Mở thao tác từ hộp chi tiết thì đóng hộp chi tiết trước
+  const fromDetail = (action: (user: User) => void) => (user: User) => {
+    setDetailUserId(null)
+    action(user)
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -140,7 +161,7 @@ function UsersContent({ currentUser }: { currentUser: User }) {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Quản lý tài khoản</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Mọi tài khoản trong hệ thống. Tạo tài khoản nhân viên và gán vai trò để mỗi người chỉ làm phần việc của mình.
+              Mọi tài khoản trong hệ thống. Tạo tài khoản nhân viên, gán vai trò, khóa tài khoản và cấp lại mật khẩu khi cần.
             </p>
           </div>
           <Button type="button" onClick={() => setFormOpen(true)} className="h-10 shrink-0 px-4 shadow-xs">
@@ -312,7 +333,9 @@ function UsersContent({ currentUser }: { currentUser: User }) {
                     return (
                       <TableRow key={user.id} className="hover:bg-muted/40">
                         <TableCell className="px-5 py-3.5 font-bold tracking-tight">
-                          {user.username}
+                          <button type="button" onClick={() => setDetailUserId(user.id)} className="hover:underline">
+                            {user.username}
+                          </button>
                           {user.id === currentUser.id && (
                             <span className="ml-2 text-xs font-normal text-muted-foreground">(bạn)</span>
                           )}
@@ -338,27 +361,53 @@ function UsersContent({ currentUser }: { currentUser: User }) {
                           {formatVnDateTime(user.lastLoginAt)}
                         </TableCell>
                         <TableCell className="px-5 py-3.5 text-right">
-                          {!isTenant && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  title="Thao tác khác"
-                                  aria-label={`Thao tác khác với tài khoản ${user.username}`}
-                                >
-                                  <MoreHorizontal className="size-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                title="Thao tác khác"
+                                aria-label={`Thao tác khác với tài khoản ${user.username}`}
+                              >
+                                <MoreHorizontal className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-52">
+                              <DropdownMenuItem onSelect={() => setDetailUserId(user.id)}>
+                                <Eye />
+                                Xem chi tiết
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setEditUser(user)}>
+                                <Pencil />
+                                Sửa thông tin
+                              </DropdownMenuItem>
+                              {!isTenant && (
                                 <DropdownMenuItem onSelect={() => setRolesUser(user)}>
                                   <ShieldCheck />
                                   Gán lại vai trò
                                 </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
+                              )}
+                              {user.id !== currentUser.id && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onSelect={() => setResetTarget({ userId: user.id, accountLabel: accountLabel(user) })}
+                                  >
+                                    <KeyRound />
+                                    Đặt lại mật khẩu
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    variant={user.status === "LOCKED" ? "default" : "destructive"}
+                                    onSelect={() => setLockTarget(user)}
+                                  >
+                                    {user.status === "LOCKED" ? <LockOpen /> : <Lock />}
+                                    {user.status === "LOCKED" ? "Mở khóa" : "Khóa tài khoản"}
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     )
@@ -432,8 +481,28 @@ function UsersContent({ currentUser }: { currentUser: User }) {
       </div>
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={setCreatedResult} />
-      <TempPasswordDialog result={createdResult} onClose={() => setCreatedResult(null)} />
+      <TempPasswordDialog
+        result={
+          createdResult && {
+            kind: "created",
+            accountLabel: accountLabel(createdResult.user),
+            temporaryPassword: createdResult.temporaryPassword,
+          }
+        }
+        onClose={() => setCreatedResult(null)}
+      />
       <UserRolesDialog user={rolesUser} onOpenChange={(open) => !open && setRolesUser(null)} />
+      <UserDetailDialog
+        userId={detailUserId}
+        currentUserId={currentUser.id}
+        onOpenChange={(open) => !open && setDetailUserId(null)}
+        onEdit={fromDetail(setEditUser)}
+        onToggleLock={fromDetail(setLockTarget)}
+        onResetPassword={fromDetail((user) => setResetTarget({ userId: user.id, accountLabel: accountLabel(user) }))}
+      />
+      <UserEditDialog user={editUser} onOpenChange={(open) => !open && setEditUser(null)} />
+      <UserLockDialog user={lockTarget} onOpenChange={(open) => !open && setLockTarget(null)} />
+      <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} />
     </>
   )
 }

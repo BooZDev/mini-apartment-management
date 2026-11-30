@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { authKeys } from "@/hooks/use-auth"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { changePassword } from "@/lib/api/auth"
-import type { User } from "@/lib/types/auth"
+import { homePathFor, type User } from "@/lib/types/auth"
 
 const breadcrumbs = [{ label: "Tài khoản & Hệ thống" }, { label: "Đổi mật khẩu" }]
 const strengthMessage = "Mật khẩu mới cần ít nhất 8 ký tự, gồm cả chữ và số, khác mật khẩu cũ"
@@ -27,6 +28,7 @@ export function ChangePasswordPage() {
 }
 
 function ChangePasswordForm({ user }: { user: User }) {
+  const router = useRouter()
   const queryClient = useQueryClient()
   const submitting = useRef(false)
   const [pending, setPending] = useState(false)
@@ -73,6 +75,8 @@ function ChangePasswordForm({ user }: { user: User }) {
       void queryClient.invalidateQueries({ queryKey: authKeys.me })
       setFormVersion((value) => value + 1)
       toast.success("Đổi mật khẩu thành công!")
+      // Lần đầu đăng nhập bằng mật khẩu tạm: đổi xong thì vào trang chính của vai trò
+      if (user.mustChangePassword) router.replace(homePathFor({ ...user, mustChangePassword: false }))
     } catch (error) {
       const code = errorCode(error)
       const fields = Object.fromEntries(fieldErrors(error).map(({ field, message }) => [field, message]))

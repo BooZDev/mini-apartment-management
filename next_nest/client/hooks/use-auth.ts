@@ -34,9 +34,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSettled: () => {
-      // Không để lại dữ liệu của phiên cũ cho người đăng nhập sau
+      // Không để lại dữ liệu của phiên cũ cho người đăng nhập sau; tải lại hẳn trang đăng nhập
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" })
-      queryClient.setQueryData(authKeys.me, null)
+      window.location.replace("/login")
     },
   })
 }

@@ -9,6 +9,7 @@ import {
   Eye,
   FilePlus2,
   FileText,
+  KeyRound,
   MoreHorizontal,
   Pencil,
   RotateCcw,
@@ -24,6 +25,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -38,6 +40,7 @@ import { canManageRooms, canViewContracts, isTenant, type User } from "@/lib/typ
 import { daysUntil, type ContractSortField, type ContractsQueryParams } from "@/lib/types/contracts"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 import { cn } from "@/lib/utils"
+import { ResetPasswordDialog, type ResetPasswordTarget } from "@/components/users/reset-password-dialog"
 import { EXPIRING_SOON_DAYS } from "./contract-detail-view"
 import { ContractStatusBadge, ExpiringBadge } from "./contract-status-badge"
 import { MyContract } from "./my-contract"
@@ -121,6 +124,7 @@ function ContractsContent({ user }: { user: User }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [pickRoomOpen, setPickRoomOpen] = useState(false)
+  const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -400,6 +404,22 @@ function ContractsContent({ user }: { user: User }) {
                                       </Link>
                                     </DropdownMenuItem>
                                   )}
+                                  {canManage && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        onSelect={() =>
+                                          setResetTarget({
+                                            userId: contract.tenantUserId,
+                                            accountLabel: `người thuê ${contract.primaryTenant.fullName}, phòng ${contract.roomCode}`,
+                                          })
+                                        }
+                                      >
+                                        <KeyRound className="size-4" />
+                                        Đặt lại mật khẩu người thuê
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             )}
@@ -470,6 +490,7 @@ function ContractsContent({ user }: { user: User }) {
       </div>
 
       {canManage && <PickRoomDialog open={pickRoomOpen} onOpenChange={setPickRoomOpen} />}
+      {canManage && <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} />}
     </>
   )
 }
