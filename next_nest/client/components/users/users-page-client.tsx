@@ -51,7 +51,7 @@ const ALL_VALUE = "ALL"
 const DEFAULT_PAGE_SIZE = 10
 const ROLE_FILTER_OPTIONS: Role[] = ["SYSTEM_ADMIN", "OWNER", "MANAGER", "ACCOUNTANT", "TENANT"]
 
-const BREADCRUMBS = [{ label: "Tài khoản & Hệ thống" }, { label: "Tài khoản nhân viên" }]
+const BREADCRUMBS = [{ label: "Tài khoản & Hệ thống" }, { label: "Quản lý tài khoản" }]
 
 export function UsersPageClient() {
   return (
@@ -148,9 +148,9 @@ function UsersContent({ currentUser }: { currentUser: User }) {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Tài khoản nhân viên</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Quản lý tài khoản</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Tạo tài khoản nhân viên và gán vai trò để mỗi người chỉ làm phần việc của mình.
+              Mọi tài khoản trong hệ thống. Tạo tài khoản nhân viên và gán vai trò để mỗi người chỉ làm phần việc của mình.
             </p>
           </div>
           <Button type="button" onClick={() => setFormOpen(true)} className="h-10 shrink-0 px-4 shadow-xs">

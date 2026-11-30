@@ -53,7 +53,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: "Đổi mật khẩu", href: "/change-password", icon: KeyRound, ready: true },
       { label: "Thông tin tài khoản", href: "/account", icon: UserCircle2 },
       {
-        label: "Tài khoản nhân viên",
+        label: "Quản lý tài khoản",
         href: "/users",
         icon: UserCog,
         ready: true,
