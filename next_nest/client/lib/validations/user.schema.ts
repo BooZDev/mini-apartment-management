@@ -39,3 +39,11 @@ export const userFormSchema = z.object({
 
 export type UserFormInput = z.input<typeof userFormSchema>
 export type UserFormValues = z.output<typeof userFormSchema>
+
+// USR-04: sửa họ tên, SĐT, email (không đổi username, vai trò đi qua USR-05)
+export const userEditSchema = userFormSchema.pick({ fullName: true, phone: true, email: true })
+
+export type UserEditInput = z.input<typeof userEditSchema>
+export type UserEditValues = z.output<typeof userEditSchema>
+
+export const LOCK_REASON_MAX = 200

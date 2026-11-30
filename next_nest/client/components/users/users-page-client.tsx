@@ -6,9 +6,13 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  Lock,
+  LockOpen,
   MoreHorizontal,
-  ShieldCheck,
+  Pencil,
   Plus,
+  ShieldCheck,
   RotateCcw,
   Search,
   Users,
@@ -36,7 +40,10 @@ import { canManageUsers, ROLE_LABELS, type Role, type UserStatus } from "@/lib/t
 import { USER_STATUS_OPTIONS, type CreateUserResult, type User, type UserSortField } from "@/lib/types/users"
 import { cn } from "@/lib/utils"
 import { TempPasswordDialog } from "./temp-password-dialog"
+import { UserDetailDialog } from "./user-detail-dialog"
+import { UserEditDialog } from "./user-edit-dialog"
 import { UserFormDialog } from "./user-form-dialog"
+import { UserLockDialog, type LockTarget } from "./user-lock-dialog"
 import { UserRolesDialog } from "./user-roles-dialog"
 import { UserStatusBadge } from "./user-status-badge"
 
@@ -67,6 +74,9 @@ function UsersContent({ currentUser }: { currentUser: User }) {
   const [formOpen, setFormOpen] = useState(false)
   const [createdResult, setCreatedResult] = useState<CreateUserResult | null>(null)
   const [rolesUser, setRolesUser] = useState<User | null>(null)
+  const [detailUserId, setDetailUserId] = useState<string | null>(null)
+  const [editUser, setEditUser] = useState<User | null>(null)
+  const [lockTarget, setLockTarget] = useState<LockTarget | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -312,7 +322,13 @@ function UsersContent({ currentUser }: { currentUser: User }) {
                     return (
                       <TableRow key={user.id} className="hover:bg-muted/40">
                         <TableCell className="px-5 py-3.5 font-bold tracking-tight">
-                          {user.username}
+                          <button
+                            type="button"
+                            onClick={() => setDetailUserId(user.id)}
+                            className="text-left hover:text-primary hover:underline"
+                          >
+                            {user.username}
+                          </button>
                           {user.id === currentUser.id && (
                             <span className="ml-2 text-xs font-normal text-muted-foreground">(bạn)</span>
                           )}
@@ -338,27 +354,52 @@ function UsersContent({ currentUser }: { currentUser: User }) {
                           {formatVnDateTime(user.lastLoginAt)}
                         </TableCell>
                         <TableCell className="px-5 py-3.5 text-right">
-                          {!isTenant && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  title="Thao tác khác"
-                                  aria-label={`Thao tác khác với tài khoản ${user.username}`}
-                                >
-                                  <MoreHorizontal className="size-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                title="Thao tác khác"
+                                aria-label={`Thao tác khác với tài khoản ${user.username}`}
+                              >
+                                <MoreHorizontal className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-52">
+                              <DropdownMenuItem onSelect={() => setDetailUserId(user.id)}>
+                                <Eye />
+                                Xem chi tiết
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setEditUser(user)}>
+                                <Pencil />
+                                Sửa thông tin
+                              </DropdownMenuItem>
+                              {!isTenant && (
                                 <DropdownMenuItem onSelect={() => setRolesUser(user)}>
                                   <ShieldCheck />
                                   Gán lại vai trò
                                 </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
+                              )}
+                              {user.status === "LOCKED" ? (
+                                <DropdownMenuItem onSelect={() => setLockTarget({ user, mode: "unlock" })}>
+                                  <LockOpen />
+                                  Mở khóa
+                                </DropdownMenuItem>
+                              ) : (
+                                // CANNOT_LOCK_SELF: ẩn nút khóa với chính mình (API vẫn chặn)
+                                user.id !== currentUser.id && (
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onSelect={() => setLockTarget({ user, mode: "lock" })}
+                                  >
+                                    <Lock />
+                                    Khóa tài khoản
+                                  </DropdownMenuItem>
+                                )
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     )
@@ -434,6 +475,9 @@ function UsersContent({ currentUser }: { currentUser: User }) {
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={setCreatedResult} />
       <TempPasswordDialog result={createdResult} onClose={() => setCreatedResult(null)} />
       <UserRolesDialog user={rolesUser} onOpenChange={(open) => !open && setRolesUser(null)} />
+      <UserDetailDialog userId={detailUserId} onOpenChange={(open) => !open && setDetailUserId(null)} />
+      <UserEditDialog user={editUser} onOpenChange={(open) => !open && setEditUser(null)} />
+      <UserLockDialog target={lockTarget} onOpenChange={(open) => !open && setLockTarget(null)} />
     </>
   )
 }

@@ -2,7 +2,9 @@ import { api, type ApiData, type Paginated } from "@/lib/api"
 import type {
   CreateUserPayload,
   CreateUserResult,
+  LockUserPayload,
   UpdateRolesPayload,
+  UpdateUserPayload,
   User,
   UsersQueryParams,
 } from "@/lib/types/users"
@@ -21,8 +23,32 @@ export async function createUser(payload: CreateUserPayload): Promise<CreateUser
   return res.data.data
 }
 
+// USR-03
+export async function getUser(userId: string): Promise<User> {
+  const res = await api.get<ApiData<User>>(`/users/${userId}`)
+  return res.data.data
+}
+
+// USR-04
+export async function updateUser(userId: string, payload: UpdateUserPayload): Promise<User> {
+  const res = await api.patch<ApiData<User>>(`/users/${userId}`, payload)
+  return res.data.data
+}
+
 // USR-05: danh sách gửi lên thay thế toàn bộ vai trò hiện có
 export async function replaceUserRoles(userId: string, payload: UpdateRolesPayload): Promise<User> {
   const res = await api.put<ApiData<User>>(`/users/${userId}/roles`, payload)
+  return res.data.data
+}
+
+// USR-06
+export async function lockUser(userId: string, payload: LockUserPayload = {}): Promise<User> {
+  const res = await api.post<ApiData<User>>(`/users/${userId}/lock`, payload)
+  return res.data.data
+}
+
+// USR-07
+export async function unlockUser(userId: string, payload: LockUserPayload = {}): Promise<User> {
+  const res = await api.post<ApiData<User>>(`/users/${userId}/unlock`, payload)
   return res.data.data
 }
