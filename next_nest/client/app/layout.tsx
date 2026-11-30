@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: { default: "BlueMoon", template: "%s | BlueMoon" },
-  description: "Phần mềm quản lý chung cư mini cho thuê",
+  title: { default: "ASHES", template: "%s | ASHES" },
+  description: "ASHES, phần mềm quản lý chung cư mini cho thuê",
+  applicationName: "ASHES",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

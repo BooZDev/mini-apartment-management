@@ -197,7 +197,7 @@ async function main() {
   r = await accountant.post('/payments', { ...payBody, amount: 1000 }, { 'Idempotency-Key': key() });
   check('PAY-01 hóa đơn đã trả đủ: 409 INVOICE_ALREADY_PAID', r.status === 409 && code(r) === 'INVOICE_ALREADY_PAID', r.body);
   r = await manager.get(`/payments/${pay2.id}/receipt`);
-  check('PAY-04 biên lai: đã trả tính đến lần này, còn nợ sau', r.status === 200 && r.body.data.paidToDate === inv1.totalAmount && r.body.data.balanceAfter === 0 && r.body.data.buildingName === 'BlueMoon', r.body);
+  check('PAY-04 biên lai: đã trả tính đến lần này, còn nợ sau', r.status === 200 && r.body.data.paidToDate === inv1.totalAmount && r.body.data.balanceAfter === 0 && r.body.data.buildingName === 'ASHES', r.body);
   r = await owner.get(`/payments?invoiceId=${inv1.id}`);
   check('PAY-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
 

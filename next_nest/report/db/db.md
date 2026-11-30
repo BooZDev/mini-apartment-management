@@ -441,7 +441,7 @@ Bảng đơn dòng (`id = 1`) lưu thông tin chung của tòa chung cư mini v�
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `SMALLINT` | Có | `1` | **PK**. Ràng buộc `CHECK (id = 1)` (chỉ 1 dòng duy nhất cho 1 tòa nhà) |
-| `building_name` | `VARCHAR(100)` | Có | `'BlueMoon'` | Tên tòa nhà hiển thị trên hóa đơn, biên lai |
+| `building_name` | `VARCHAR(100)` | Có | `'ASHES'` | Tên tòa nhà hiển thị trên hóa đơn, biên lai |
 | `address` | `VARCHAR(255)` | Không | `NULL` | Địa chỉ tòa nhà |
 | `default_billing_day` | `SMALLINT` | Có | `1` | Ngày thu gợi ý trong tháng (`1..31`) |
 | `default_payment_term_days` | `SMALLINT` | Có | `10` | Số ngày từ ngày thu đến hạn thanh toán mặc định (`0..60`) |

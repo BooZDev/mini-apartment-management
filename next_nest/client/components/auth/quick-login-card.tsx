@@ -1,8 +1,9 @@
 "use client"
 
-import { Building2, LogIn } from "lucide-react"
+import { LogIn } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { AshesMark } from "@/components/brand/ashes-mark"
 import { PasswordInput } from "@/components/password-input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -37,11 +38,10 @@ export function QuickLoginCard() {
   return (
     <div className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-xs">
       <div className="mb-6 flex flex-col items-center text-center">
-        <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Building2 className="size-6" />
-        </div>
-        <h1 className="text-xl font-bold">Đăng nhập hệ thống</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Vui lòng đăng nhập để tiếp tục.</p>
+        <AshesMark className="mb-3 size-14" />
+        <p className="text-sm font-extrabold tracking-[0.25em] text-primary">ASHES</p>
+        <h1 className="mt-1 text-xl font-bold">Đăng nhập hệ thống</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Phần mềm quản lý chung cư ASHES. Vui lòng đăng nhập để tiếp tục.</p>
       </div>
 
       {formError && (

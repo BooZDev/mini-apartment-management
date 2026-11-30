@@ -43,6 +43,12 @@ export const canViewRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "O
 // ROOM-02, ROOM-04
 export const canManageRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
 
+// CTR-01, CTR-03
+export const canViewContracts = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
+
+// TEN-01..TEN-08
+export const isTenant = (roles?: Role[]) => hasAnyRole(roles, ["TENANT"])
+
 // USR-01..USR-05 (US-04)
 export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
 

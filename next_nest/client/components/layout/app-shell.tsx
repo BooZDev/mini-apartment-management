@@ -30,9 +30,10 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { AshesMark } from "@/components/brand/ashes-mark"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
-import { canManageUsers, canViewRooms, formatPrimaryRole, type User } from "@/lib/types/auth"
+import { canManageUsers, canViewContracts, canViewRooms, formatPrimaryRole, isTenant, type User } from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
@@ -51,7 +52,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Tài khoản & Hệ thống",
     items: [
       { label: "Đổi mật khẩu", href: "/change-password", icon: KeyRound, ready: true },
-      { label: "Thông tin tài khoản", href: "/account", icon: UserCircle2 },
+      { label: "Thông tin tài khoản", href: "/account", icon: UserCircle2, ready: true },
       {
         label: "Quản lý tài khoản",
         href: "/users",
@@ -72,7 +73,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => getOccupantVisibility(u.roles) !== "NONE",
       },
-      { label: "Hợp đồng thuê", href: "/contracts", icon: FileText },
+      {
+        label: "Hợp đồng thuê",
+        href: "/contracts",
+        icon: FileText,
+        ready: true,
+        visible: (u) => canViewContracts(u.roles) || isTenant(u.roles),
+      },
       { label: "Dịch vụ & Điện nước", href: "/utilities", icon: Zap },
     ],
   },
@@ -102,12 +109,11 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
     <SidebarProvider>
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center border-b">
-          <Link href="/" className="flex items-center gap-2.5 px-1">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Building2 className="size-4" />
-            </div>
-            <span className="truncate text-sm font-bold tracking-tight text-primary group-data-[collapsible=icon]:hidden">
-              QUẢN LÝ CHUNG CƯ MINI
+          <Link href="/" className="flex items-center gap-2.5 px-0.5">
+            <AshesMark className="size-8" />
+            <span className="min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="block text-base font-extrabold tracking-[0.18em] text-primary">ASHES</span>
+              <span className="block truncate text-[11px] text-muted-foreground">Quản lý chung cư mini</span>
             </span>
           </Link>
         </SidebarHeader>

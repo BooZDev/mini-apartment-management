@@ -28,7 +28,7 @@
 | Thông tin | Nội dung | Nguồn |
 |---|---|---|
 | Đối tượng | **Một tòa** chung cư mini cho thuê, chỉ có căn hộ mini (không có kiot, penthouse) | [QĐ Q-09, Q-10] |
-| Tên tòa | Giữ tên **BlueMoon** cho thống nhất với tài liệu học phần | [Giả định] |
+| Tên tòa | Tên tòa và tên ứng dụng là **ASHES** (đổi ngày 30/11/2026; trước đó giữ tên BlueMoon của đề gốc) | [Giả định] |
 | Số phòng | Chưa xác định; dữ liệu mẫu dự kiến khoảng 20 phòng | [QĐ Q-39] |
 | Người vận hành | Chủ nhà, Quản lý, Kế toán; một người có thể kiêm nhiều vai trò | [QĐ Q-01] |
 | Khách hàng của tòa | Người thuê phòng: người đứng tên hợp đồng và người ở cùng | [QĐ Q-11] |
@@ -124,7 +124,7 @@ Nhóm quyết định **bắt đầu với dữ liệu mới** [QĐ Q-39]; tài 
 | ID | Giả định | Ảnh hưởng nếu sai |
 |---|---|---|
 | A-01 | Quy trình as-is ở mục 1.3 phản ánh đúng cách quản lý chung cư mini thủ công | Pain point có thể sai trọng tâm |
-| A-02 | Giữ tên tòa BlueMoon | Chỉ ảnh hưởng tên gọi |
+| A-02 | Tên tòa và tên ứng dụng là ASHES | Chỉ ảnh hưởng tên gọi |
 | A-03 | Quy mô khoảng 20 phòng, dưới 50 người dùng đồng thời | Yêu cầu hiệu năng |
 | A-04 | Các câu Q-48…Q-60 dùng **mặc định tạm** cho tới khi nhóm quyết định trong sprint | Có thể phải sửa hóa đơn, thanh toán, hợp đồng |
 

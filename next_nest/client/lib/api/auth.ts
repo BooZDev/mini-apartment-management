@@ -21,3 +21,9 @@ export async function logout(): Promise<void> {
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await api.post("/auth/change-password", { currentPassword, newPassword })
 }
+
+// USR-09: chỉ gửi trường cần đổi; `null` là xóa
+export async function updateProfile(payload: { phone?: string | null; email?: string | null }): Promise<User> {
+  const res = await api.patch<ApiData<User>>("/me/profile", payload)
+  return res.data.data
+}

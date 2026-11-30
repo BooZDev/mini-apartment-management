@@ -9,6 +9,7 @@ Lược đồ theo `report/db/db.md`: 27 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261118100200_security_rls.sql` | Bật RLS, thu hồi quyền của `anon`, `authenticated` |
 | `migrations/20261118100300_system_data.sql` | Một dòng `building_settings`, khoản thu "Tiền phòng" |
 | `migrations/20261123100000_sessions_note_login_ip.sql` | Bảng `user_sessions` (refresh token), `contracts.note`, `login_attempts` theo tên đăng nhập và IP |
+| `migrations/20261130100000_rename_building_ashes.sql` | Đổi tên tòa nhà thành ASHES |
 | `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy |
 
 Đẩy lên Supabase:
