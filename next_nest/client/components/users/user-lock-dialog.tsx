@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, Lock, LockOpen } from "lucide-react"
+import { AlertCircle, Info, Lock, LockOpen } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -18,8 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useSetUserLocked } from "@/hooks/use-users"
 import { errorMessage, fieldErrors } from "@/lib/api"
 import type { User } from "@/lib/types/users"
-
-const REASON_MAX = 200
+import { LOCK_REASON_MAX } from "@/lib/validations/user.schema"
 
 /** USR-06 khóa, USR-07 mở khóa tài khoản; lý do không bắt buộc, được ghi nhật ký. */
 export function UserLockDialog({ user, onOpenChange }: { user: User | null; onOpenChange: (open: boolean) => void }) {
@@ -37,8 +36,8 @@ function UserLockContent({ user, onClose }: { user: User; onClose: () => void })
   const mutation = useSetUserLocked()
 
   const submit = () => {
-    if (reason.trim().length > REASON_MAX) {
-      setError(`Lý do tối đa ${REASON_MAX} ký tự`)
+    if (reason.trim().length > LOCK_REASON_MAX) {
+      setError(`Lý do tối đa ${LOCK_REASON_MAX} ký tự`)
       return
     }
     setError(null)
@@ -63,10 +62,17 @@ function UserLockContent({ user, onClose }: { user: User; onClose: () => void })
         </DialogTitle>
         <DialogDescription>
           {locking
-            ? `${user.fullName} sẽ không đăng nhập được nữa; mọi phiên đang mở của tài khoản bị đăng xuất ngay.`
+            ? `${user.fullName} sẽ không đăng nhập được nữa cho đến khi được mở khóa.`
             : `${user.fullName} sẽ đăng nhập lại được bằng mật khẩu hiện có.`}
         </DialogDescription>
       </DialogHeader>
+
+      {locking && (
+        <Alert>
+          <Info className="size-4" />
+          <AlertDescription>Mọi phiên đang đăng nhập của tài khoản này sẽ hết hiệu lực ngay lập tức.</AlertDescription>
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="destructive">
@@ -81,12 +87,12 @@ function UserLockContent({ user, onClose }: { user: User; onClose: () => void })
           id="lock-reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          maxLength={REASON_MAX}
+          maxLength={LOCK_REASON_MAX}
           placeholder={locking ? "Ví dụ: Nhân viên nghỉ việc" : "Ví dụ: Nhân viên đi làm lại"}
           disabled={mutation.isPending}
         />
         <p className="text-right text-xs text-muted-foreground">
-          {reason.length}/{REASON_MAX}
+          {reason.length}/{LOCK_REASON_MAX}
         </p>
       </div>
 

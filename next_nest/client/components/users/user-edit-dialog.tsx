@@ -5,7 +5,6 @@ import { AlertCircle } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import type { z } from "zod"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,14 +20,11 @@ import { Label } from "@/components/ui/label"
 import { useUpdateUser } from "@/hooks/use-users"
 import { errorMessage, fieldErrors } from "@/lib/api"
 import type { UpdateUserPayload, User } from "@/lib/types/users"
-import { userFormSchema } from "@/lib/validations/user.schema"
+import { userEditSchema, type UserEditInput, type UserEditValues } from "@/lib/validations/user.schema"
 
-// USR-04: ràng buộc như USR-02, không đổi được tên đăng nhập
-const editSchema = userFormSchema.pick({ fullName: true, phone: true, email: true })
-type EditInput = z.input<typeof editSchema>
-type EditValues = z.output<typeof editSchema>
 const FIELDS = ["fullName", "phone", "email"] as const
 
+/** USR-04: ràng buộc như USR-02, không đổi được tên đăng nhập. */
 export function UserEditDialog({ user, onOpenChange }: { user: User | null; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={Boolean(user)} onOpenChange={onOpenChange}>
@@ -45,12 +41,12 @@ function UserEditContent({ user, onClose }: { user: User; onClose: () => void })
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<EditInput, unknown, EditValues>({
-    resolver: zodResolver(editSchema),
+  } = useForm<UserEditInput, unknown, UserEditValues>({
+    resolver: zodResolver(userEditSchema),
     defaultValues: { fullName: user.fullName, phone: user.phone ?? "", email: user.email ?? "" },
   })
 
-  const onSubmit = (values: EditValues) => {
+  const onSubmit = (values: UserEditValues) => {
     setServerError(null)
     const payload: UpdateUserPayload = {}
     if (values.fullName !== user.fullName) payload.fullName = values.fullName

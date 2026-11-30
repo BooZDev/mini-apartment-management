@@ -34,6 +34,18 @@ export type CreateUserResult = {
   temporaryPassword: string
 }
 
+// USR-04: chỉ gửi trường cần đổi, null để xóa SĐT hoặc email
+export type UpdateUserPayload = {
+  fullName?: string
+  phone?: string | null
+  email?: string | null
+}
+
+// USR-06, USR-07
+export type LockUserPayload = {
+  reason?: string | null
+}
+
 // USR-05
 export type UpdateRolesPayload = {
   roles: StaffRole[]
@@ -49,18 +61,6 @@ export const USER_STATUS_OPTIONS = (Object.keys(USER_STATUS_LABELS) as User["sta
   value,
   label: USER_STATUS_LABELS[value],
 }))
-
-// USR-04: chỉ gửi trường cần đổi; `null` là xóa
-export type UpdateUserPayload = {
-  fullName?: string
-  phone?: string | null
-  email?: string | null
-}
-
-// USR-06, USR-07
-export type LockUserPayload = {
-  reason?: string | null
-}
 
 // USR-08: mật khẩu tạm chỉ trả một lần
 export type ResetPasswordResult = {
