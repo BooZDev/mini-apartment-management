@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
+import { Building2, CircleDollarSign, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
@@ -81,6 +81,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         visible: (u) => canViewContracts(u.roles) || isTenant(u.roles),
       },
       { label: "Dịch vụ & Điện nước", href: "/utilities", icon: Zap },
+      {
+        label: "Bảng giá khoản thu",
+        href: "/charge-types",
+        icon: CircleDollarSign,
+        ready: true,
+        visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
     ],
   },
 ]
