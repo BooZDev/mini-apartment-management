@@ -77,6 +77,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       {
         label: "Bảng giá khoản thu",
         href: "/charge-types",
+        icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
       },

@@ -70,7 +70,9 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
   const [priceToDelete, setPriceToDelete] = useState<ChargePrice | null>(null)
   const pricesQuery = useChargePrices(historyTarget?.id ?? null)
   const deletePriceMutation = useDeleteChargePrice()
-  const chargeTypes = chargeTypesQuery.data ?? []
+  const chargeTypes = (chargeTypesQuery.data ?? []).filter(
+    (chargeType) => chargeType.calculationMethod !== "CONTRACT_RENT",
+  )
 
   const closeForm = () => {
     setDialogOpen(false)
