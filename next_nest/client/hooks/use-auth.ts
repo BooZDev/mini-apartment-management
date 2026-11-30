@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { getMe, login, logout } from "@/lib/api/auth"
+import { getMe, login, logout, updateProfile } from "@/lib/api/auth"
 import type { User } from "@/lib/types/auth"
 
 export const authKeys = {
@@ -34,9 +34,22 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSettled: () => {
-      // Không để lại dữ liệu của phiên cũ cho người đăng nhập sau
+      // Không để lại dữ liệu của phiên cũ cho người đăng nhập sau; tải lại hẳn trang đăng nhập
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "auth" })
-      queryClient.setQueryData(authKeys.me, null)
+      window.location.replace("/login")
+    },
+  })
+}
+
+// USR-09: giữ nguyên phần `tenant` của AUTH-03, chỉ thay số điện thoại và email
+export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateProfile,
+    onSuccess: (updated) => {
+      queryClient.setQueryData<User | null>(authKeys.me, (current) =>
+        current ? { ...current, phone: updated.phone, email: updated.email } : current,
+      )
     },
   })
 }

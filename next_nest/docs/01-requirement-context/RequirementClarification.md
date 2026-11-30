@@ -1,8 +1,8 @@
 # Bước 2 – Requirement Clarification Log
 
 > Template WB-4, Bước 2.
-> **Cập nhật 27/10/2026 (v0.2)**: nhóm đã chốt câu trả lời cho Q-01…Q-46. Các câu trả lời **đổi bài toán** từ "Ban quản trị chung cư BlueMoon thu phí, quản lý hộ khẩu" sang **"phần mềm quản lý chung cư mini cho thuê"**; giảng viên đã đồng ý. Câu hỏi được giữ nguyên văn để truy vết, cột *Câu trả lời / Quyết định* phản ánh bài toán mới.
-> Bản điền chi tiết (kèm ý kiến ban đầu của nhóm) nằm trong [`ClarificationLog_TraLoi.xlsx`](ClarificationLog_TraLoi.xlsx). Bản phân tích theo đề cũ được lưu ở `doc/99-archive/v0.1-bluemoon-ban-quan-tri/`.
+> **Cập nhật 27/10/2026 (v0.2)**: nhóm đã chốt câu trả lời cho Q-01…Q-46. Các câu trả lời xác định bài toán **phần mềm quản lý chung cư mini cho thuê ASHES**; giảng viên đã đồng ý. Cột *Câu trả lời / Quyết định* là quyết định cuối cùng của nhóm.
+> Bản điền chi tiết (kèm ý kiến ban đầu của nhóm) nằm trong [`ClarificationLog_TraLoi.xlsx`](ClarificationLog_TraLoi.xlsx).
 
 **Ký hiệu stakeholder**
 
@@ -29,7 +29,7 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 |---|---|---|---|---|---|---|---|
 | Q-01 | Danh sách vai trò người dùng không thống nhất: "Ban quản trị" [GT], "Tổ trưởng/Tổ phó, Kế toán" [C6], "nhân viên quản lý" [TLĐ][C7], "ban quản lý tòa nhà" [TLĐ], tài khoản "admin" [C9] | Hệ thống có chính xác những vai trò nào? Mỗi vai trò làm những việc gì? "Nhân viên quản lý" và "ban quản lý tòa nhà" có phải người dùng không? | Quyết định toàn bộ use case, phân quyền và màn hình | KH, GV | Cao | 5 vai trò: Quản trị hệ thống (tài khoản, phân quyền, cấu hình); Chủ nhà (doanh thu, chi phí, lợi nhuận, công nợ, báo cáo); Quản lý (phòng, người thuê, hợp đồng, hóa đơn, xử lý yêu cầu); Kế toán (ghi nhận thanh toán, hóa đơn, khoản thu, khoản chi, công nợ); Người thuê (xem hợp đồng, hóa đơn của mình, gửi yêu cầu sửa chữa, phản ánh). Một người có thể giữ nhiều vai trò. | Answered |
 | Q-02 | Cư dân có dùng hệ thống hay không | Cư dân có được đăng nhập để xem lịch sử phí hoặc tự nộp phí như các story ở [C3] không, hay chỉ Ban quản trị dùng như [GT][TLĐ]? | Thay đổi lớn về phạm vi, bảo mật, kiến trúc | KH, GV | Cao | Có. Người thuê đăng nhập để xem hợp đồng, hóa đơn, lịch sử thanh toán và gửi yêu cầu. Thanh toán trực tuyến để phiên bản sau. | Answered |
-| Q-03 | Quan hệ giữa Ban quản trị chung cư và tổ dân phố | Tổ trưởng/Tổ phó ở [C6] có phải thành viên Ban quản trị BlueMoon không? Toàn bộ chung cư là một tổ dân phố, hay một tổ gồm nhiều tòa? UC002 nói "các hộ trong tổ dân phố" | Xác định tập hộ thuộc phạm vi quản lý và tính phí | KH, TT | Cao | Không áp dụng: chỉ một tòa chung cư mini, không có tổ dân phố. | Không áp dụng |
+| Q-03 | Quan hệ giữa Ban quản trị chung cư và tổ dân phố | Tổ trưởng/Tổ phó ở [C6] có phải thành viên Ban quản trị chung cư không? Toàn bộ chung cư là một tổ dân phố, hay một tổ gồm nhiều tòa? UC002 nói "các hộ trong tổ dân phố" | Xác định tập hộ thuộc phạm vi quản lý và tính phí | KH, TT | Cao | Không áp dụng: chỉ một tòa chung cư mini, không có tổ dân phố. | Không áp dụng |
 | Q-04 | Quyền của Tổ phó | Tổ phó có được cập nhật dữ liệu hộ khẩu, hay chỉ tra cứu, thống kê (Hình 6-1 chỉ cho Tổ phó tra cứu, thống kê)? | Phân quyền | TT | TB | Không áp dụng: không còn vai trò Tổ phó. | Không áp dụng |
 | Q-05 | Quyền xem chéo giữa hai module | Kế toán có được xem hoặc sửa thông tin nhân khẩu không? Tổ trưởng có được ghi nhận thu phí, xem số liệu thu không? | Phân quyền, bảo vệ dữ liệu cá nhân | KH | TB | Kế toán chỉ truy cập dữ liệu tài chính; thấy tên người thuê và số phòng, không thấy CCCD hay thông tin cá nhân khác. | Answered |
 | Q-06 | Cách tạo tài khoản | Luồng (1) là "Đăng ký tài khoản" [GT] hay "Đăng nhập" [C9]? Tài khoản do người dùng tự đăng ký (màn hình Hình 7-13) hay được cấp sẵn ("tài khoản đã cung cấp" [GT]; Tổ trưởng phân quyền [C6])? Nếu tự đăng ký thì ai duyệt? | Quyết định có chức năng đăng ký hay không; rủi ro truy cập trái phép | KH, GV | Cao | Không có tự đăng ký. Quản trị hệ thống tạo tài khoản nhân viên; Quản lý tạo tài khoản người thuê khi ký hợp đồng; tài khoản người thuê bị khóa khi hợp đồng kết thúc. Người thuê chỉ xem dữ liệu tài chính nhưng được gửi yêu cầu. | Answered |
@@ -49,7 +49,7 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 | ID | Thông tin còn thiếu | Câu hỏi cần làm rõ | Vì sao quan trọng | Stakeholder | Ưu tiên | Câu trả lời / Quyết định | Status |
 |---|---|---|---|---|---|---|---|
 | Q-12 | Danh mục phí bắt buộc | v1.0 gồm những khoản bắt buộc nào: phí dịch vụ, phí quản lý [GT], phí vệ sinh [C6]? Phí vệ sinh có nằm trong phí dịch vụ không ([GT] liệt kê vệ sinh là một phần công dụng của phí dịch vụ)? | Hai nguồn mô tả hai cơ chế thu khác nhau | KH, KT, GV | Cao | Danh mục: tiền phòng (theo hợp đồng); điện (chỉ số công tơ × đơn giá); nước (theo khối hoặc theo người); dịch vụ – wifi, vệ sinh, thang máy (theo phòng hoặc theo người); gửi xe (theo xe); phát sinh (nhập tay). | Answered |
-| Q-13 | Đơn giá | Đơn giá phí dịch vụ của BlueMoon là bao nhiêu trong khoảng 2.500–16.500 đ/m²? Phí quản lý "từ 7.000 đ/m²" là một con số cố định hay thay đổi theo loại căn? Khi đổi đơn giá thì áp dụng từ kỳ nào? | Tính đúng số tiền; lịch sử đơn giá | KT | Cao | Chủ nhà nhập bảng giá; mỗi mức giá có ngày bắt đầu hiệu lực; đổi giá không ảnh hưởng hóa đơn đã phát hành. | Answered |
+| Q-13 | Đơn giá | Đơn giá phí dịch vụ của chung cư là bao nhiêu trong khoảng 2.500–16.500 đ/m²? Phí quản lý "từ 7.000 đ/m²" là một con số cố định hay thay đổi theo loại căn? Khi đổi đơn giá thì áp dụng từ kỳ nào? | Tính đúng số tiền; lịch sử đơn giá | KT | Cao | Chủ nhà nhập bảng giá; mỗi mức giá có ngày bắt đầu hiệu lực; đổi giá không ảnh hưởng hóa đơn đã phát hành. | Answered |
 | Q-14 | Chu kỳ thu | Phí thu hằng tháng [GT] hay một lần mỗi năm (phí vệ sinh, "hàng năm khu chung cư thực hiện thu" [C6])? Hộ có được đóng trước nhiều kỳ không? | Đơn vị thời gian của khoản thu và đợt thu | KT | Cao | Hóa đơn theo tháng; được đóng trước nhiều kỳ tiền phòng. | Answered |
 | Q-15 | Làm tròn | Diện tích lẻ (vd 82,3 m²) nhân đơn giá ra số lẻ thì làm tròn thế nào? | Số tiền chính xác, tránh tranh chấp | KT | TB | Tính chính xác đến đồng; tổng hóa đơn làm tròn đến 1.000 đ. | Answered |
 | Q-16 | Ý nghĩa trường "Số tiền" | Trường "Số tiền" trên màn hình Tạo khoản thu (Hình 7-17) và trong bảng khoản thu [C7][C9] là đơn giá, số tiền cố định mỗi hộ, hay tổng số tiền? | Diễn giải dữ liệu nhập | KT, GV | Cao | 'Số tiền' của khoản thu là đơn giá trong bảng giá; số tiền trên hóa đơn được tính từ đơn giá. | Answered |
@@ -74,7 +74,7 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 | ID | Thông tin còn thiếu | Câu hỏi cần làm rõ | Vì sao quan trọng | Stakeholder | Ưu tiên | Câu trả lời / Quyết định | Status |
 |---|---|---|---|---|---|---|---|
 | Q-27 | Số tiền đóng góp | Khoản đóng góp có "số tiền tối thiểu, mặc định 0đ" (UC002 [C6]) hay "không quy định số tiền" [C6, mục 6.1]? Một hộ có được đóng nhiều lần trong một đợt không? | Kiểm tra số tiền, cách ghi nhận | KT | TB | Không áp dụng: chung cư mini cho thuê không có khoản đóng góp tự nguyện. | Không áp dụng |
-| Q-28 | Hộ từ chối, báo cáo cho chính quyền | Có cần ghi nhận việc hộ từ chối ủng hộ không (Hình 6-3)? Số liệu đóng góp có phải báo cáo lại cho chính quyền hoặc tổ dân phố theo mẫu như Hình 1-1 không? | Dữ liệu cần lưu, mẫu báo cáo | KH, KT | TB | Không áp dụng (như Q-27). Luồng 'thống kê đóng góp' của đề gốc được thay bằng thống kê khoản thu và công nợ. | Không áp dụng |
+| Q-28 | Hộ từ chối, báo cáo cho chính quyền | Có cần ghi nhận việc hộ từ chối ủng hộ không (Hình 6-3)? Số liệu đóng góp có phải báo cáo lại cho chính quyền hoặc tổ dân phố theo mẫu như Hình 1-1 không? | Dữ liệu cần lưu, mẫu báo cáo | KH, KT | TB | Không áp dụng (như Q-27). Luồng 'thống kê đóng góp' của học phần được đáp ứng bằng thống kê khoản thu và công nợ. | Không áp dụng |
 | Q-29 | Nhiều quỹ trong một đợt | Một đợt vận động có thể gồm nhiều quỹ cùng lúc như sổ ở Hình 1-1 không? | Cấu trúc khoản thu đóng góp | KT | Thấp | Không áp dụng (như Q-27). | Không áp dụng |
 
 ### F. Thông báo
@@ -128,7 +128,7 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 
 ### L. Câu hỏi để sau (xử lý trong sprint phát triển)
 
-Phát sinh sau khi đổi bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn.
+Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn.
 
 | ID | Thông tin còn thiếu | Câu hỏi cần làm rõ | Vì sao quan trọng | Stakeholder | Ưu tiên | Câu trả lời / Quyết định | Status |
 |---|---|---|---|---|---|---|---|
@@ -175,5 +175,5 @@ Toàn bộ 22 câu mức **Cao** ban đầu đã được trả lời hoặc xá
 |---|---|
 | Review và hoàn thiện Clarification Log | ☑ Nhóm chốt ngày 27/10/2026, đồng ý toàn bộ đề xuất (kể cả cách xử lý 5 mâu thuẫn) |
 | Bổ sung câu hỏi còn thiếu, loại bỏ câu hỏi không phù hợp | ☑ Thêm Q-48…Q-60 (để sau); 5 câu chuyển sang Không áp dụng |
-| Xác định stakeholder và thu thập câu trả lời | ☑ Chủ đề tự chọn: nhóm là bên quyết định; giảng viên đồng ý đổi đề |
+| Xác định stakeholder và thu thập câu trả lời | ☑ Chủ đề tự chọn: nhóm là bên quyết định; giảng viên đồng ý chủ đề |
 | Cập nhật log và chuyển sang bước User Stories | ☑ `UserStories.md` đã viết lại theo bài toán mới (v0.2) |

@@ -1,5 +1,5 @@
 # Cấu hình Supabase CLI cho môi trường chạy trên máy (supabase start)
-project_id = "bluemoon_next_nest"
+project_id = "ashes_next_nest"
 
 [api]
 enabled = true

@@ -43,6 +43,12 @@ export const canViewRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "O
 // ROOM-02, ROOM-04
 export const canManageRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
 
+// CTR-01, CTR-03
+export const canViewContracts = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
+
+// TEN-01..TEN-08
+export const isTenant = (roles?: Role[]) => hasAnyRole(roles, ["TENANT"])
+
 // USR-01..USR-05 (US-04)
 export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
 
@@ -51,4 +57,20 @@ export function formatPrimaryRole(roles: Role[] | undefined): string {
   const priority: Role[] = ["MANAGER", "OWNER", "ACCOUNTANT", "SYSTEM_ADMIN", "TENANT"]
   const primary = priority.find((role) => roles?.includes(role))
   return primary ? ROLE_LABELS[primary] : "Người dùng"
+}
+
+/** Trang đầu tiên sau khi đăng nhập, theo vai trò (AC-01-01, AC-01-06). */
+export function homePathFor(user: Pick<User, "roles" | "mustChangePassword">): string {
+  if (user.mustChangePassword) return "/change-password"
+  if (canViewRooms(user.roles)) return "/rooms"
+  if (isTenant(user.roles)) return "/contracts"
+  if (canManageUsers(user.roles)) return "/users"
+  return "/account"
+}
+
+/** Chỉ quay lại đường dẫn nội bộ, tránh chuyển hướng ra trang ngoài qua tham số `next`. */
+export function safeNextPath(next: string | null | undefined): string | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null
+  if (next === "/login" || next.startsWith("/login?")) return null
+  return next
 }

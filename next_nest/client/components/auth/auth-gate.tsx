@@ -1,16 +1,16 @@
 "use client"
 
 import { ForbiddenView } from "@/components/auth/forbidden-view"
-import { QuickLoginCard } from "@/components/auth/quick-login-card"
 import { AppShell, type Crumb } from "@/components/layout/app-shell"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { redirect } from "next/navigation"
+import { redirect, useRouter } from "next/navigation"
+import { useEffect } from "react"
 import { useCurrentUser } from "@/hooks/use-auth"
 import { errorMessage, errorStatus } from "@/lib/api"
-import type { User } from "@/lib/types/auth"
+import { homePathFor, type User } from "@/lib/types/auth"
 
 function CenteredPage({ children }: { children: React.ReactNode }) {
   return (
@@ -22,8 +22,8 @@ function CenteredPage({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Trang cần đăng nhập: chưa đăng nhập thì hiện form đăng nhập; đang dùng mật khẩu được cấp
- * thì chặn (AUTH-04); vai trò không phù hợp thì báo không có quyền.
+ * Trang cần đăng nhập: chưa đăng nhập thì chuyển sang màn đăng nhập rồi quay lại (AC-01-07);
+ * đang dùng mật khẩu được cấp thì chặn (AUTH-04); vai trò không phù hợp thì báo không có quyền.
  */
 export function AuthGate({
   breadcrumbs,
@@ -36,9 +36,17 @@ export function AuthGate({
   allowPasswordChange?: boolean
   children: (user: User) => React.ReactNode
 }) {
+  const router = useRouter()
   const { data: user, isPending, error, refetch } = useCurrentUser()
+  const signedOut = !isPending && !user && (!error || errorStatus(error) === 401)
 
-  if (isPending) {
+  useEffect(() => {
+    if (!signedOut) return
+    const next = `${window.location.pathname}${window.location.search}`
+    router.replace(`/login?next=${encodeURIComponent(next)}`)
+  }, [signedOut, router])
+
+  if (isPending || signedOut) {
     return (
       <CenteredPage>
         <Spinner className="size-6 text-primary" />
@@ -47,23 +55,16 @@ export function AuthGate({
   }
 
   if (!user) {
-    if (error && errorStatus(error) !== 401) {
-      return (
-        <CenteredPage>
-          <Alert variant="destructive" className="max-w-md">
-            <AlertDescription className="flex items-center justify-between gap-4">
-              <span>{errorMessage(error, "Không kết nối được máy chủ, vui lòng thử lại")}</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                Thử lại
-              </Button>
-            </AlertDescription>
-          </Alert>
-        </CenteredPage>
-      )
-    }
     return (
       <CenteredPage>
-        <QuickLoginCard />
+        <Alert variant="destructive" className="max-w-md">
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>{errorMessage(error, "Không kết nối được máy chủ, vui lòng thử lại")}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+              Thử lại
+            </Button>
+          </AlertDescription>
+        </Alert>
       </CenteredPage>
     )
   }
@@ -75,7 +76,7 @@ export function AuthGate({
   if (allow && !allow(user)) {
     return (
       <AppShell user={user} breadcrumbs={breadcrumbs}>
-        <ForbiddenView />
+        <ForbiddenView actionLabel="Về trang chính" onAction={() => router.push(homePathFor(user))} />
       </AppShell>
     )
   }

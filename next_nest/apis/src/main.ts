@@ -56,7 +56,7 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('BlueMoon Api')
+        .setTitle('ASHES API')
         .setDescription(
           'API phần mềm quản lý chung cư mini cho thuê. Thành công: `{ data, meta }`; lỗi: `{ error: { code, message, details, requestId } }`. Đăng nhập bằng AUTH-01, cookie phiên được trình duyệt tự gửi kèm.',
         )
@@ -67,7 +67,7 @@ async function bootstrap() {
     SwaggerModule.setup('server-api', app, document, {
       jsonDocumentUrl: 'server-api-json',
       swaggerOptions: { withCredentials: true, docExpansion: 'list', tagsSorter: 'alpha' },
-      customSiteTitle: 'BlueMoon Api',
+      customSiteTitle: 'ASHES API',
     });
   }
 

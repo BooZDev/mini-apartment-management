@@ -53,7 +53,7 @@ create table public.user_roles (
 -- E03: cấu hình tòa nhà (một dòng duy nhất)
 create table public.building_settings (
   id                         smallint     primary key default 1,
-  building_name              varchar(100) not null default 'BlueMoon',
+  building_name              varchar(100) not null default 'ASHES',
   address                    varchar(255),
   default_billing_day        smallint     not null default 1,
   default_payment_term_days  smallint     not null default 10,
