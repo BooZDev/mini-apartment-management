@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, History, CalendarDays, CircleDollarSign, Trash2 } from "lucide-react"
+import { Plus, History, CalendarDays, CircleDollarSign, MoreHorizontal, Pencil, Power, PowerOff, Trash2 } from "lucide-react"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -24,12 +24,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   useChargePrices,
   useChargeTypes,
   useDeleteChargePrice,
+  useUpdateChargeType,
   type ChargePrice,
   type ChargeType,
 } from "@/hooks/use-charge-types"
@@ -37,6 +46,7 @@ import { errorMessage } from "@/lib/api"
 import { formatVnd, formatVnDate } from "@/lib/format"
 import { toast } from "sonner"
 import { ChargeTypeDialog } from "./charge-type-dialog"
+import { ChargeTypeEditDialog } from "./charge-type-edit-dialog"
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Bảng giá khoản thu" }]
 
@@ -62,12 +72,24 @@ export function ChargeTypesWorkspace() {
   )
 }
 
+type StatusFilter = "ACTIVE" | "INACTIVE" | "ALL"
+
+const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: "ACTIVE", label: "Đang áp dụng" },
+  { value: "INACTIVE", label: "Ngừng áp dụng" },
+  { value: "ALL", label: "Tất cả khoản thu" },
+]
+
 function ChargeTypesContent({ canManage }: { canManage: boolean }) {
-  const chargeTypesQuery = useChargeTypes()
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ACTIVE")
+  const chargeTypesQuery = useChargeTypes(statusFilter === "ALL" ? undefined : statusFilter === "ACTIVE")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [priceTarget, setPriceTarget] = useState<ChargeType | null>(null)
   const [historyTarget, setHistoryTarget] = useState<ChargeType | null>(null)
   const [priceToDelete, setPriceToDelete] = useState<ChargePrice | null>(null)
+  const [editTarget, setEditTarget] = useState<ChargeType | null>(null)
+  const [toggleTarget, setToggleTarget] = useState<ChargeType | null>(null)
+  const updateMutation = useUpdateChargeType()
   const pricesQuery = useChargePrices(historyTarget?.id ?? null)
   const deletePriceMutation = useDeleteChargePrice()
   const chargeTypes = (chargeTypesQuery.data ?? []).filter(
@@ -104,7 +126,24 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
       </div>
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="space-y-4 pt-6">
+          <div className="flex items-center justify-end gap-2">
+            <Label htmlFor="filter-charge-status" className="text-xs font-semibold">
+              Tình trạng
+            </Label>
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>
+              <SelectTrigger id="filter-charge-status" className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="end">
+                {STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           {chargeTypesQuery.isPending ? (
             <div className="space-y-3">
               <Skeleton className="h-10 w-full" />
@@ -116,14 +155,16 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
               <AlertDescription>{errorMessage(chargeTypesQuery.error, "Không thể tải bảng giá khoản thu")}</AlertDescription>
             </Alert>
           ) : chargeTypes.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Chưa có khoản thu nào.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              {statusFilter === "INACTIVE" ? "Không có khoản thu nào đã ngừng áp dụng." : "Chưa có khoản thu nào."}
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Khoản thu</TableHead>
-                    <TableHead>Cách tính</TableHead>
+                    <TableHead>Cách tính, phạm vi</TableHead>
                     <TableHead>Đơn giá hiện hành</TableHead>
                     <TableHead>Hiệu lực từ</TableHead>
                     <TableHead>Trạng thái</TableHead>
@@ -141,8 +182,11 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
                             ({chargeType.meterType === "ELECTRICITY" ? "điện" : "nước"})
                           </span>
                         )}
+                        <span className="block text-xs text-muted-foreground">
+                          {chargeType.isMandatory ? "Mọi hợp đồng" : "Hợp đồng có đăng ký"}
+                        </span>
                       </TableCell>
-                      <TableCell className="font-mono">
+                      <TableCell className="font-medium whitespace-nowrap tabular-nums">
                         {chargeType.currentPrice ? (
                           <>{formatVnd(chargeType.currentPrice.unitPrice)} / {chargeType.unit}</>
                         ) : chargeType.calculationMethod === "CONTRACT_RENT" ? (
@@ -176,6 +220,34 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
                               <Plus className="size-3.5" />
                               Thêm giá
                             </Button>
+                          )}
+                          {canManage && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  title="Thao tác khác"
+                                  aria-label={`Thao tác khác với khoản thu ${chargeType.name}`}
+                                >
+                                  <MoreHorizontal className="size-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuItem onSelect={() => setEditTarget(chargeType)}>
+                                  <Pencil />
+                                  Sửa khoản thu
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant={chargeType.isActive ? "destructive" : "default"}
+                                  onSelect={() => setToggleTarget(chargeType)}
+                                >
+                                  {chargeType.isActive ? <PowerOff /> : <Power />}
+                                  {chargeType.isActive ? "Ngừng áp dụng" : "Áp dụng lại"}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           )}
                         </div>
                       </TableCell>
@@ -273,6 +345,51 @@ function ChargeTypesContent({ canManage }: { canManage: boolean }) {
           )}
         </DialogContent>
       </Dialog>
+
+      <ChargeTypeEditDialog chargeType={editTarget} onOpenChange={(open) => !open && setEditTarget(null)} />
+
+      {/* Ngừng hoặc áp dụng lại khoản thu cho các kỳ mới */}
+      <AlertDialog
+        open={Boolean(toggleTarget)}
+        onOpenChange={(open) => !open && !updateMutation.isPending && setToggleTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {toggleTarget?.isActive ? "Ngừng áp dụng khoản thu?" : "Áp dụng lại khoản thu?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {toggleTarget?.isActive
+                ? `"${toggleTarget?.name}" sẽ không được tính trong các kỳ lập hóa đơn mới. Hóa đơn đã phát hành giữ nguyên.`
+                : `"${toggleTarget?.name}" sẽ được tính lại từ kỳ lập hóa đơn kế tiếp.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={updateMutation.isPending}>Hủy</AlertDialogCancel>
+            <Button
+              type="button"
+              variant={toggleTarget?.isActive ? "destructive" : "default"}
+              disabled={updateMutation.isPending}
+              onClick={() => {
+                if (!toggleTarget) return
+                const nextActive = !toggleTarget.isActive
+                updateMutation.mutate(
+                  { chargeTypeId: toggleTarget.id, payload: { isActive: nextActive } },
+                  {
+                    onSuccess: () => {
+                      toast.success(nextActive ? "Đã áp dụng lại khoản thu." : "Đã ngừng áp dụng khoản thu.")
+                      setToggleTarget(null)
+                    },
+                    onError: (error) => toast.error(errorMessage(error, "Không cập nhật được khoản thu")),
+                  },
+                )
+              }}
+            >
+              {updateMutation.isPending ? "Đang lưu..." : toggleTarget?.isActive ? "Ngừng áp dụng" : "Áp dụng lại"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={Boolean(priceToDelete)} onOpenChange={(open) => !open && setPriceToDelete(null)}>
         <AlertDialogContent>

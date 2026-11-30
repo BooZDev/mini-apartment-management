@@ -286,11 +286,11 @@ function ContractsContent({ user }: { user: User }) {
               <TableHeader>
                 <TableRow className="bg-muted/60 hover:bg-muted/60">
                   <TableHead className="h-11 px-5 text-xs font-semibold">{sortableHead("roomCode", "Phòng")}</TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold">Người thuê chính</TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold">{sortableHead("startDate", "Thời hạn")}</TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold">{sortableHead("endDate", "Kết thúc")}</TableHead>
-                  <TableHead className="h-11 px-4 text-right text-xs font-semibold">Giá thuê / tháng</TableHead>
-                  <TableHead className="h-11 px-4 text-xs font-semibold">Tình trạng</TableHead>
+                  <TableHead className="h-11 px-3 text-xs font-semibold">Người thuê chính</TableHead>
+                  <TableHead className="h-11 px-3 text-xs font-semibold">{sortableHead("startDate", "Thời hạn")}</TableHead>
+                  <TableHead className="h-11 px-3 text-xs font-semibold">{sortableHead("endDate", "Kết thúc")}</TableHead>
+                  <TableHead className="h-11 px-3 text-right text-xs font-semibold">Giá thuê / tháng</TableHead>
+                  <TableHead className="h-11 px-3 text-xs font-semibold">Tình trạng</TableHead>
                   <TableHead className="h-11 px-5 text-right text-xs font-semibold">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
@@ -299,7 +299,7 @@ function ContractsContent({ user }: { user: User }) {
                   Array.from({ length: 5 }).map((_, idx) => (
                     <TableRow key={idx}>
                       {Array.from({ length: 7 }).map((__, cell) => (
-                        <TableCell key={cell} className="px-4 py-3.5">
+                        <TableCell key={cell} className="px-3 py-3.5">
                           <Skeleton className="h-5 w-full max-w-28" />
                         </TableCell>
                       ))}
@@ -343,11 +343,11 @@ function ContractsContent({ user }: { user: User }) {
                           </Link>
                           <p className="text-xs text-muted-foreground">{contract.contractNumber ?? "Chưa ghi số"}</p>
                         </TableCell>
-                        <TableCell className="px-4 py-3.5 font-medium">{contract.primaryTenant.fullName}</TableCell>
-                        <TableCell className="px-4 py-3.5 text-muted-foreground tabular-nums">
+                        <TableCell className="px-3 py-3.5 font-medium">{contract.primaryTenant.fullName}</TableCell>
+                        <TableCell className="px-3 py-3.5 text-muted-foreground tabular-nums">
                           {formatDateRange(contract.startDate, contract.endDate)}
                         </TableCell>
-                        <TableCell className="px-4 py-3.5">
+                        <TableCell className="px-3 py-3.5">
                           {expiringSoon ? (
                             <ExpiringBadge daysLeft={daysLeft} />
                           ) : contract.status === "UPCOMING" ? (
@@ -360,10 +360,10 @@ function ContractsContent({ user }: { user: User }) {
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-3.5 text-right font-medium tabular-nums">
+                        <TableCell className="px-3 py-3.5 text-right font-medium tabular-nums">
                           {formatVnd(contract.currentMonthlyRent)}
                         </TableCell>
-                        <TableCell className="px-4 py-3.5">
+                        <TableCell className="px-3 py-3.5">
                           <ContractStatusBadge contract={contract} />
                         </TableCell>
                         <TableCell className="px-5 py-3.5 text-right">

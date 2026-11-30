@@ -1,34 +1,33 @@
 # Bước 1 – Business Context và Business Problem Canvas
 
 > Template WB-4, Bước 1 và mục 1 *Tổng quan hệ thống* của quy trình phân tích.
-> **v0.2 – 27/10/2026**: viết lại theo bài toán mới mà nhóm đã chốt. Bản theo đề cũ (BlueMoon, Ban quản trị) nằm ở `doc/99-archive/v0.1-bluemoon-ban-quan-tri/`.
+> **v0.2, 27/10/2026**: viết theo bài toán nhóm đã chốt.
 
 **Task goal**: hiểu bài toán nghiệp vụ của **phần mềm quản lý chung cư mini cho thuê**.
 
 **Nguồn trong file này**
-- **[QĐ Q-xx]**: quyết định của nhóm ngày 27/10/2026, ghi trong `RequirementClarification.md`. Đây là nguồn chính của bài toán mới.
+- **[QĐ Q-xx]**: quyết định của nhóm ngày 27/10/2026, ghi trong `RequirementClarification.md`. Đây là nguồn chính của bài toán.
 - **[GT], [C4], [C6], [C9], [TLĐ], [PR01], [DCCT]**: tài liệu học phần (xem `doc/README.md`). Dùng cho phần bắt buộc của học phần: 4 luồng nghiệp vụ, test case, tài liệu bàn giao.
 
 ---
 
 ## 1. Business Context
 
-### 1.1. Vì sao đổi bài toán
+### 1.1. Bài toán
 
 | Nội dung | Chi tiết |
 |---|---|
-| Đề gốc | Ban quản trị chung cư BlueMoon thu phí các hộ, quản lý hộ khẩu, nhân khẩu [GT] |
-| Bài toán mới | Quản lý **một tòa chung cư mini cho thuê**: phòng, người thuê, hợp đồng, hóa đơn tháng, thanh toán, công nợ, chi phí, lợi nhuận, yêu cầu sửa chữa [QĐ Q-01, Q-09, Q-10] |
-| Lý do | Bài tập lớn theo khuynh hướng việc làm, chủ đề tự chọn. Phần mềm quản lý nhà trọ / chung cư mini là sản phẩm có thật trên thị trường |
-| Xác nhận | Giảng viên đồng ý đổi đề (nhóm xác nhận ngày 27/10/2026) |
-| Phần giữ lại từ đề gốc | 4 luồng nghiệp vụ được chấm [GT][C9]: **Đăng nhập – Tạo khoản thu – Thu phí – Thống kê**, ánh xạ ở mục 1.6 |
+| Bài toán | Quản lý **tòa chung cư mini cho thuê ASHES**: phòng, người thuê, hợp đồng, hóa đơn tháng, thanh toán, công nợ, chi phí, lợi nhuận, yêu cầu sửa chữa [QĐ Q-01, Q-09, Q-10] |
+| Lý do chọn | Bài tập lớn theo khuynh hướng việc làm, chủ đề tự chọn. Phần mềm quản lý nhà trọ, chung cư mini là sản phẩm có thật trên thị trường |
+| Xác nhận | Giảng viên đồng ý chủ đề (nhóm xác nhận ngày 27/10/2026) |
+| Luồng nghiệp vụ được chấm | 4 luồng của học phần [GT][C9]: **Đăng nhập, Tạo khoản thu, Thu phí, Thống kê**, ánh xạ ở mục 1.6 |
 
 ### 1.2. Bối cảnh tổ chức
 
 | Thông tin | Nội dung | Nguồn |
 |---|---|---|
 | Đối tượng | **Một tòa** chung cư mini cho thuê, chỉ có căn hộ mini (không có kiot, penthouse) | [QĐ Q-09, Q-10] |
-| Tên tòa | Tên tòa và tên ứng dụng là **ASHES** (đổi ngày 30/11/2026; trước đó giữ tên BlueMoon của đề gốc) | [Giả định] |
+| Tên tòa | Tên tòa và tên ứng dụng là **ASHES** | [Giả định] |
 | Số phòng | Chưa xác định; dữ liệu mẫu dự kiến khoảng 20 phòng | [QĐ Q-39] |
 | Người vận hành | Chủ nhà, Quản lý, Kế toán; một người có thể kiêm nhiều vai trò | [QĐ Q-01] |
 | Khách hàng của tòa | Người thuê phòng: người đứng tên hợp đồng và người ở cùng | [QĐ Q-11] |
@@ -50,7 +49,7 @@ Nhóm quyết định **bắt đầu với dữ liệu mới** [QĐ Q-39]; tài 
 
 | # | Pain point | Căn cứ |
 |---|---|---|
-| P1 | Quản lý thủ công, Excel: hiệu quả thấp | [GT] (đề gốc), áp dụng tương tự |
+| P1 | Quản lý thủ công, Excel: hiệu quả thấp | [GT], áp dụng tương tự |
 | P2 | Tính tiền điện, nước, dịch vụ theo người dễ sai, mất thời gian mỗi tháng | [Giả định] suy từ [QĐ Q-12] |
 | P3 | Khó biết phòng nào còn nợ, nợ bao nhiêu, quá hạn bao lâu | [Giả định] suy từ [QĐ Q-26] |
 | P4 | Người thuê không tự tra được hóa đơn, lịch sử thanh toán, hợp đồng | [Giả định] suy từ [QĐ Q-02] |
@@ -71,9 +70,9 @@ Nhóm quyết định **bắt đầu với dữ liệu mới** [QĐ Q-39]; tài 
 | Cơ quan công an địa phương | Bên ngoài | Thông tin khai báo tạm trú của người thuê (khi cần) | [QĐ Q-33, Q-34] |
 | Nhóm sinh viên, giảng viên | Phát triển, đánh giá | Hoàn thành bài tập lớn, báo cáo, bảo vệ | [DCCT] |
 
-### 1.6. Ánh xạ 4 luồng nghiệp vụ của đề gốc
+### 1.6. Ánh xạ 4 luồng nghiệp vụ của học phần
 
-| Luồng của đề gốc [GT] | Trong bài toán mới | Test case Chương 9 [C9] dùng lại |
+| Luồng của học phần [GT] | Trong chung cư ASHES | Test case Chương 9 [C9] dùng lại |
 |---|---|---|
 | 1. Đăng nhập / Đăng ký tài khoản | Đăng nhập; tài khoản do Quản trị hệ thống và Quản lý cấp (không có tự đăng ký) [QĐ Q-06] | Bảng 9-4: đăng nhập đúng, sai mật khẩu, sai tên |
 | 2. Tạo khoản thu | Thiết lập **bảng giá** khoản thu và **lập hóa đơn tháng** cho các phòng | Bảng 9-5: kiểm tra tên khoản thu, đơn giá (mã do hệ thống tự sinh [QĐ Q-20]) |

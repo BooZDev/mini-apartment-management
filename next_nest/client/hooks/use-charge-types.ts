@@ -44,11 +44,12 @@ export const chargeTypeKeys = {
   prices: (chargeTypeId: string) => ["charge-types", chargeTypeId, "prices"] as const,
 }
 
-export function useChargeTypes() {
+// CHG-01: `isActive` không truyền là lấy cả khoản đang áp dụng và đã ngừng
+export function useChargeTypes(isActive?: boolean) {
   return useQuery({
-    queryKey: chargeTypeKeys.all,
+    queryKey: [...chargeTypeKeys.all, { isActive }] as const,
     queryFn: async () => {
-      const response = await api.get<ApiData<ChargeType[]>>("/charge-types")
+      const response = await api.get<ApiData<ChargeType[]>>("/charge-types", { params: { isActive } })
       return response.data.data
     },
   })
@@ -102,5 +103,26 @@ export function useDeleteChargePrice() {
         queryClient.invalidateQueries({ queryKey: chargeTypeKeys.all }),
         queryClient.invalidateQueries({ queryKey: chargeTypeKeys.prices(variables.chargeTypeId) }),
       ]),
+  })
+}
+
+// CHG-03: chỉ gửi trường cần đổi; cách tính chỉ đổi được khi khoản thu chưa dùng trong hóa đơn
+export type UpdateChargeTypePayload = {
+  name?: string
+  unit?: string
+  isMandatory?: boolean
+  isActive?: boolean
+  calculationMethod?: CalculationMethod
+  meterType?: MeterType | null
+}
+
+export function useUpdateChargeType() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ chargeTypeId, payload }: { chargeTypeId: string; payload: UpdateChargeTypePayload }) => {
+      const response = await api.patch<ApiData<ChargeType>>(`/charge-types/${chargeTypeId}`, payload)
+      return response.data.data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chargeTypeKeys.all }),
   })
 }

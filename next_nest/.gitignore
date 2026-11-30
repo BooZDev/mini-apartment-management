@@ -5,8 +5,5 @@ docs/*
 !docs/01*
 source
 template
-report/*
-!report/us/
-!report/db/
-!report/api/
-!report/ui-ux
+report/**/src
+**/*.docx
