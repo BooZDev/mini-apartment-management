@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.11, ngày 01/12/2026.
+Phiên bản 0.12, ngày 01/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -144,7 +144,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | Mục | Quy ước |
 |---|---|
 | Header | `Idempotency-Key`: chuỗi UUID do giao diện sinh **mỗi lần mở form** |
-| Bắt buộc với | PAY-01 Ghi nhận thanh toán |
+| Bắt buộc với | PAY-01 Ghi nhận thanh toán, REF-01 Lập phiếu hoàn tiền |
 | Khuyến nghị với | CTR-02 Tạo hợp đồng, CTR-04 Kết thúc hợp đồng và thanh lý, BIL-05 Phát hành hóa đơn |
 | Cùng khóa, cùng nội dung, trong 24 giờ | Trả lại **đúng kết quả lần đầu**, không tạo bản ghi mới |
 | Cùng khóa, khác nội dung | `409 IDEMPOTENCY_KEY_REUSED` |
@@ -152,8 +152,8 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 
 ### 2.8. Giao dịch, ghi đồng thời, nhật ký
 
-- Các thao tác nhiều bước (CTR-02, CTR-04, BIL-05, PAY-01, ADJ-03, PAY-07, REQ-03) chạy trong **một giao dịch CSDL**: hoặc thành công trọn vẹn, hoặc không thay đổi gì.
-- Số phải trả, đã trả, còn nợ, trạng thái của hóa đơn do CSDL tự tính lại khi có thanh toán, đổi trạng thái thanh toán hoặc phiếu điều chỉnh (mục 4.3); máy chủ không tự ghi các giá trị này.
+- Các thao tác nhiều bước (CTR-02, CTR-04, BIL-05, PAY-01, ADJ-03, PAY-07, REF-01, REQ-03) chạy trong **một giao dịch CSDL**: hoặc thành công trọn vẹn, hoặc không thay đổi gì.
+- Số phải trả, đã trả, đã hoàn, còn nợ, trả thừa, trạng thái của hóa đơn do CSDL tự tính lại khi có thanh toán, đổi trạng thái thanh toán, phiếu điều chỉnh hoặc phiếu hoàn tiền (mục 4.3); máy chủ không tự ghi các giá trị này.
 - Thao tác tiền **khóa theo hóa đơn** và tính lại số còn nợ ngay khi lưu. Người thao tác sau nhận lỗi `409` nếu dữ liệu đã thay đổi.
 - Endpoint có ghi *Ghi nhật ký: Có* tạo một bản ghi nhật ký **trong cùng giao dịch**. Không có endpoint sửa hoặc xóa nhật ký.
 
@@ -206,7 +206,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | CTR-01 | GET | `/contracts` | Danh sách hợp đồng | MANAGER, OWNER, ACCOUNTANT |
 | CTR-02 | POST | `/contracts` | Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê | MANAGER |
 | CTR-03 | GET | `/contracts/{contractId}` | Chi tiết hợp đồng | MANAGER, OWNER, ACCOUNTANT |
-| CTR-04 | POST | `/contracts/{contractId}/end` | Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc và tiền phòng hoàn lại | MANAGER |
+| CTR-04 | POST | `/contracts/{contractId}/end` | Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc | MANAGER |
 | CTR-05 | PUT | `/contracts/{contractId}/services` | Cập nhật dịch vụ đăng ký | MANAGER |
 | CTR-06 | PATCH | `/contracts/{contractId}` | Sửa thông tin hợp đồng nhập sai | MANAGER |
 | CTR-07 | POST | `/contracts/{contractId}/renew` | Gia hạn hợp đồng theo phụ lục | MANAGER |
@@ -268,10 +268,13 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | ADJ-03 | POST | `/adjustments/{adjustmentId}/approve` | Duyệt phiếu | MANAGER, OWNER |
 | ADJ-04 | POST | `/adjustments/{adjustmentId}/reject` | Từ chối phiếu | MANAGER, OWNER |
 
-### 3.10. Thanh toán
+### 3.10. Thanh toán, hoàn tiền
 
 | Mã | Phương thức | Đường dẫn | Mô tả | Vai trò |
 |---|---|---|---|---|
+| REF-01 | POST | `/invoices/{invoiceId}/refunds` | Lập phiếu hoàn tiền trả thừa: trả lại hoặc cấn trừ sang hóa đơn khác | ACCOUNTANT |
+| REF-02 | GET | `/refunds` | Danh sách phiếu hoàn tiền | ACCOUNTANT, MANAGER, OWNER |
+| REF-03 | GET | `/refunds/{refundId}` | Chi tiết phiếu hoàn tiền | ACCOUNTANT, MANAGER, OWNER |
 | PAY-01 | POST | `/payments` | Ghi nhận thanh toán | ACCOUNTANT |
 | PAY-02 | GET | `/payments` | Danh sách thanh toán | ACCOUNTANT, MANAGER, OWNER |
 | PAY-03 | GET | `/payments/{paymentId}` | Chi tiết thanh toán | ACCOUNTANT, MANAGER, OWNER |
@@ -340,8 +343,9 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | `ResidenceRegistrationStatus` | `NOT_REGISTERED`, `REGISTERED` | Chưa / đã khai báo tạm trú |
 | `CalculationMethod` | `CONTRACT_RENT`, `METER`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE`, `MANUAL` | Theo hợp đồng; theo chỉ số; theo người; theo phòng; theo xe; nhập tay |
 | `MeterType` | `ELECTRICITY`, `WATER` | Công tơ điện, nước |
-| `InvoiceStatus` | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERDUE` | Chưa thanh toán, thanh toán một phần, đã thanh toán, quá hạn. `OVERDUE` **tính khi đọc** (mục 4.3) |
-| `PaymentMethod` | `CASH`, `BANK_TRANSFER`, `DEPOSIT`, `RENT_REFUND` | Tiền mặt, chuyển khoản, cấn trừ tiền cọc khi thanh lý, cấn trừ tiền phòng trả trước được hoàn khi thanh lý. `DEPOSIT` và `RENT_REFUND` chỉ do CTR-04 tạo, không hủy được |
+| `InvoiceStatus` | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERDUE`, `OVERPAID` | Chưa thanh toán, thanh toán một phần, đã thanh toán, quá hạn, trả thừa chờ hoàn tiền. `OVERDUE` **tính khi đọc** (mục 4.3) |
+| `PaymentMethod` | `CASH`, `BANK_TRANSFER`, `DEPOSIT`, `CREDIT` | Tiền mặt, chuyển khoản, cấn trừ tiền cọc khi thanh lý (chỉ do CTR-04 tạo), cấn trừ tiền trả thừa của một hóa đơn khác cùng hợp đồng (chỉ do REF-01 tạo). `DEPOSIT` và `CREDIT` không hủy được |
+| `RefundMethod` | `CASH`, `BANK_TRANSFER`, `OFFSET` | Trả lại người thuê bằng tiền mặt; bằng chuyển khoản; cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng |
 | `InvoiceType` | `MONTHLY`, `SETTLEMENT`, `RENT_CYCLE` | Hóa đơn tháng; hóa đơn thanh lý khi kết thúc hợp đồng; hóa đơn tiền phòng thu trước theo chu kỳ nhiều tháng (mục 5.8) |
 | `PaymentStatus` | `VALID`, `PENDING_CANCELLATION`, `CANCELLED` | Hợp lệ; đang chờ duyệt hủy (vẫn được tính); đã hủy |
 | `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED` | Dùng cho phiếu điều chỉnh, yêu cầu hủy, yêu cầu thay đổi người ở |
@@ -456,9 +460,6 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `settlementInvoiceId` | id \| null | Hóa đơn thanh lý, nếu có |
 | `depositApplied` | money | Tổng tiền cọc đã cấn trừ vào hóa đơn |
 | `depositRefundAmount` | money \| null | Số tiền cọc trả lại người thuê khi thanh lý |
-| `rentRefund` | money \| null | Tiền phòng trả trước được hoàn khi thanh lý theo điều khoản hợp đồng (CTR-04); `null` khi chưa kết thúc |
-| `rentRefundApplied` | money | Phần tiền phòng hoàn lại đã cấn trừ vào hóa đơn |
-| `rentRefundReturned` | money \| null | Phần tiền phòng hoàn lại trả cho người thuê khi thanh lý |
 | `services` | ContractService[] | Dịch vụ đăng ký |
 | `occupants` | OccupantSummary[] | Lọc trường theo mục 2.6 |
 | `tenantUserId` | id | Tài khoản người thuê |
@@ -579,7 +580,9 @@ Sau khi phát hành, mọi giá trị của dòng được **chụp lại**, kh�
 | `adjustmentTotal` | integer | Tổng phiếu điều chỉnh **đã duyệt**, có thể âm |
 | `amountDue` | money | Số phải trả |
 | `paidAmount` | money | Đã trả |
+| `refundedAmount` | money | Đã hoàn lại hoặc chuyển sang hóa đơn khác (REF-01) |
 | `balance` | money | Còn nợ |
+| `refundDue` | money | Tiền trả thừa chờ hoàn; lớn hơn 0 khi `status = OVERPAID` |
 | `status` | InvoiceStatus | |
 
 #### Invoice: Hóa đơn (chi tiết)
@@ -593,6 +596,7 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `roundingAmount` | integer | `totalAmount - subtotal`, có thể âm |
 | `adjustments` | Adjustment[] | Mọi phiếu, kể cả đang chờ, đã từ chối |
 | `payments` | Payment[] | Mọi thanh toán, kể cả đã hủy |
+| `refunds` | Refund[] | Các phiếu hoàn tiền của hóa đơn này |
 
 #### Adjustment: Phiếu điều chỉnh
 
@@ -644,6 +648,25 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `method`, `paidOn`, `payerName` | | |
 | `recordedByName` | string | Người thu |
 | `status` | PaymentStatus | Biên lai của thanh toán đã hủy có ghi rõ "Đã hủy" |
+
+#### Refund: Phiếu hoàn tiền
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `id` | id | |
+| `refundNumber` | string | Số phiếu, dạng `PH-YYYYMM-<4 chữ số>` theo tháng ghi nhận, ví dụ `PH-202612-0001` |
+| `invoiceId`, `invoiceCode` | id, string | Hóa đơn trả thừa |
+| `roomCode` | string | |
+| `amount` | money | > 0 |
+| `method` | RefundMethod | |
+| `targetInvoice` | đối tượng \| null | `id`, `code` của hóa đơn được cấn trừ khi `method = OFFSET` |
+| `creditPaymentId` | id \| null | Thanh toán `CREDIT` tạo ra ở hóa đơn được cấn trừ |
+| `recipientName` | string \| null | Người nhận tiền khi trả lại; `null` khi `OFFSET` |
+| `referenceCode` | string \| null | Mã giao dịch chuyển khoản |
+| `refundedOn` | date | Ngày trả lại hoặc cấn trừ |
+| `note` | string \| null | |
+| `recordedBy` | đối tượng | `id`, `fullName`; không trả cho người thuê |
+| `recordedAt` | datetime | |
 
 #### CancellationRequest: Yêu cầu hủy thanh toán
 
@@ -711,17 +734,21 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 
 ### 4.3. Cách tính số tiền của hóa đơn
 
-Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh; máy chủ đọc kết quả, không tự ghi.
+Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh, thêm phiếu hoàn tiền; máy chủ đọc kết quả, không tự ghi.
 
 | Đại lượng | Cách tính |
 |---|---|
 | `adjustmentTotal` | Tổng `amount` của các phiếu điều chỉnh `APPROVED` |
-| `amountDue` | `totalAmount + adjustmentTotal` |
+| `amountDue` | `totalAmount + adjustmentTotal`; không nhỏ hơn 0 |
 | `paidAmount` | Tổng `amount` của thanh toán `VALID` và `PENDING_CANCELLATION` |
-| `balance` | `amountDue - paidAmount` |
-| `status` | `PAID` nếu `balance = 0`; nếu không: `OVERDUE` nếu hôm nay sau `dueDate`; nếu không: `PARTIALLY_PAID` nếu `paidAmount > 0`; còn lại `UNPAID` |
+| `refundedAmount` | Tổng `amount` của các phiếu hoàn tiền; không lớn hơn `paidAmount` |
+| `balance` | `amountDue - (paidAmount - refundedAmount)` nếu dương, ngược lại 0 |
+| `refundDue` | `(paidAmount - refundedAmount) - amountDue` nếu dương, ngược lại 0 |
+| `status` | `OVERPAID` nếu `refundDue > 0`; nếu không: `PAID` nếu `balance = 0`; nếu không: `OVERDUE` nếu hôm nay sau `dueDate`; nếu không: `PARTIALLY_PAID` nếu `paidAmount - refundedAmount > 0`; còn lại `UNPAID` |
 
 **Ví dụ**: `totalAmount` 3.978.000, một phiếu điều chỉnh -200.000 đã duyệt, chưa trả → `amountDue` 3.778.000, `balance` 3.778.000, `status` UNPAID.
+
+**Ví dụ** (trả thừa): hóa đơn 3.978.000 đã trả đủ; phát hiện thu thừa 150.000, phiếu điều chỉnh -150.000 được duyệt → `amountDue` 3.828.000, `balance` 0, `refundDue` 150.000, `status` OVERPAID. Kế toán trả lại 150.000 bằng REF-01 → `refundedAmount` 150.000, `refundDue` 0, `status` PAID.
 
 ### 4.4. Hành động ghi nhật ký
 
@@ -736,7 +763,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `EXPENSE_CREATED` | EXP-04 |
 | `PERSONAL_DATA_VIEWED`, `PERSONAL_DATA_EXPORTED` | OCC-03, OCC-06 |
 | `CONTRACT_CREATED`, `CONTRACT_UPDATED`, `CONTRACT_RENEWED`, `CONTRACT_ENDED`, `OCCUPANT_CREATED`, `OCCUPANT_UPDATED`, `OCCUPANT_MOVED_OUT` | CTR-02, CTR-06, CTR-07, CTR-04, OCC-02, OCC-04, OCC-05, REQ-03 |
-| `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`, `RENT_REFUND_APPLIED` | CTR-04 |
+| `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED` | CTR-04 |
+| `REFUND_CREATED` | REF-01 |
 | `RENT_CYCLE_INVOICE_ISSUED` | CTR-02; tác vụ định kỳ hằng ngày (người thực hiện là hệ thống) |
 | `USER_CREATED`, `USER_ROLES_CHANGED`, `USER_LOCKED`, `USER_UNLOCKED`, `PASSWORD_RESET` | USR-02, USR-05, USR-06, USR-07, USR-08 |
 
@@ -1081,9 +1109,9 @@ Quản lý không xem được danh sách tài khoản (USR-01), nên màn hình
 | Endpoint | `POST /api/v1/contracts/{contractId}/end` |
 | Vai trò | MANAGER |
 | Header | `Idempotency-Key` (khuyến nghị) |
-| Ghi nhật ký | Có (`CONTRACT_ENDED`, `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`, `RENT_REFUND_APPLIED`) |
+| Ghi nhật ký | Có (`CONTRACT_ENDED`, `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`) |
 
-Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số trả phòng, lập hóa đơn thanh lý, cấn trừ tiền phòng hoàn lại (nếu có) và tiền cọc. Giao diện gọi CTR-08 để Quản lý xem trước, rồi mới gọi endpoint này.
+Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số trả phòng, lập hóa đơn thanh lý, cấn trừ tiền cọc. Giao diện gọi CTR-08 để Quản lý xem trước, rồi mới gọi endpoint này.
 
 **Dữ liệu vào**
 
@@ -1093,11 +1121,10 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 | `finalReadings` | đối tượng[] | Điều kiện | Bắt buộc với hợp đồng `ACTIVE`: mỗi loại công tơ có khoản thu `METER` đang dùng một phần tử `meterType`, `reading` (integer, không nhỏ hơn chỉ số gần nhất của phòng trong thời gian hợp đồng). Không gửi với hợp đồng `UPCOMING` |
 | `extraCharges` | đối tượng[] | Không | Khoản phát sinh khi trả phòng: `description` (1 đến 100 ký tự), `amount` (money > 0). Ví dụ hư hỏng, vệ sinh phòng, phạt chấm dứt trước hạn theo hợp đồng |
 | `applyDeposit` | boolean | Không | Mặc định `true`: cấn trừ tiền cọc vào các khoản còn nợ của hợp đồng. `false`: không cấn trừ, trả lại toàn bộ tiền cọc |
-| `rentRefund` | money | Không | ≥ 0, mặc định 0. Tiền phòng trả trước được hoàn theo điều khoản hợp đồng; hợp đồng không quy định hoàn thì để 0. Không vượt `unusedPrepaidRent.amount` của CTR-08 (`OUT_OF_RANGE`) |
 | `dueDate` | date | Không | Hạn thanh toán của hóa đơn thanh lý; mặc định bằng `endedOn`; không trước `endedOn` |
 | `endNote` | string | Không | Tối đa 1.000 ký tự |
 
-**Phản hồi**: `200`, `data` gồm `contract` (**Contract**), `settlementInvoice` (**Invoice**, `null` khi không có khoản nào phải thu), `deposit`: `amount`, `applied`, `refund`, và `rentRefund`: `amount`, `applied`, `refund`.
+**Phản hồi**: `200`, `data` gồm `contract` (**Contract**), `settlementInvoice` (**Invoice**, `null` khi không có khoản nào phải thu), `deposit`: `amount`, `applied`, `refund`.
 
 **Lỗi**: `CONTRACT_ALREADY_ENDED` (409); `VALIDATION_ERROR` (400): thiếu chỉ số trả phòng có `code = FINAL_READING_REQUIRED`, chỉ số nhỏ hơn chỉ số gần nhất có `code = READING_DECREASED`, `endedOn` ngoài khoảng cho phép có `code = OUT_OF_RANGE`; `IDEMPOTENCY_KEY_REUSED` (409).
 
@@ -1106,13 +1133,13 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 2. Tính các dòng của hóa đơn thanh lý theo CTR-08, bước 1 đến 4.
 3. Ghi `endedOn`, chỉ số trả phòng, `endNote`; người ở chưa có ngày rời được ghi `moveOutDate = endedOn`; dịch vụ đăng ký kết thúc ở kỳ chứa `endedOn`; phòng thành `VACANT`.
 4. Có ít nhất một dòng: lập hóa đơn `SETTLEMENT`, mã `TL-YYYYMMDD-<mã phòng>` theo `endedOn`, `billingDate = endedOn`; chụp các dòng; tạo thông báo `INVOICE_ISSUED` cho người thuê.
-5. Cấn trừ lần lượt **tiền phòng hoàn lại** (`rentRefund` lớn hơn 0), rồi **tiền cọc** (`applyDeposit = true` và tiền cọc lớn hơn 0), vào hóa đơn thanh lý, rồi các hóa đơn còn nợ khác của hợp đồng theo `dueDate` sớm nhất. Mỗi lần là một **Payment** `method = RENT_REFUND` hoặc `DEPOSIT`, `paidOn = endedOn`, người nộp là người đứng tên, số tiền bằng số nhỏ hơn giữa phần còn lại của khoản đang cấn trừ và số còn nợ của hóa đơn đó.
-6. Ghi `rentRefund`, `rentRefundApplied`, `rentRefundReturned` = tiền phòng hoàn lại trừ phần đã cấn trừ; `depositRefundAmount` = tiền cọc trừ tổng đã cấn trừ. Không đủ cấn trừ thì phần thiếu vẫn là công nợ của hợp đồng; Kế toán thu bằng PAY-01 như hóa đơn thường.
+5. `applyDeposit = true` và tiền cọc lớn hơn 0: cấn trừ lần lượt vào hóa đơn thanh lý, rồi các hóa đơn còn nợ khác của hợp đồng theo `dueDate` sớm nhất. Mỗi lần là một **Payment** `method = DEPOSIT`, `paidOn = endedOn`, người nộp là người đứng tên, số tiền bằng số nhỏ hơn giữa phần cọc còn lại và số còn nợ của hóa đơn đó.
+6. Ghi `depositRefundAmount` = tiền cọc trừ tổng đã cấn trừ. Cọc không đủ thì phần thiếu vẫn là công nợ của hợp đồng; Kế toán thu bằng PAY-01 như hóa đơn thường.
 7. Tài khoản người thuê chuyển `READ_ONLY` trong 30 ngày kể từ `endedOn`, dù còn nợ hay đã trả hết, rồi thành `LOCKED`; trong 30 ngày đó người thuê xem được hóa đơn thanh lý.
 
-Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: hóa đơn thanh lý không có dòng tiền phòng của tháng đó; nếu hợp đồng quy định hoàn tiền những ngày chưa ở, Kế toán lập phiếu điều chỉnh giảm cho hóa đơn tháng (ADJ-01).
+Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: hóa đơn thanh lý không có dòng tiền phòng của tháng đó; nếu hợp đồng quy định hoàn tiền những ngày chưa ở, Kế toán lập phiếu điều chỉnh giảm cho hóa đơn tháng (ADJ-01). Hóa đơn đã trả đủ thì sau khi phiếu được duyệt, phần trả thừa được cấn trừ vào hóa đơn còn nợ khác hoặc trả lại người thuê bằng phiếu hoàn tiền (REF-01).
 
-**Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): hóa đơn thanh lý không tính lại tiền phòng của những ngày đã có hóa đơn tiền phòng, kể cả hóa đơn chưa trả. Kết thúc trước hạn thì **tôn trọng hợp đồng**: hệ thống không tự hoàn tiền phòng của những ngày chưa ở. Hợp đồng quy định hoàn thì Quản lý nhập số tiền vào `rentRefund` (CTR-08 gợi ý số tiền tính theo ngày); hợp đồng quy định phạt chấm dứt trước hạn thì nhập vào `extraCharges`. Không dùng phiếu điều chỉnh giảm như hóa đơn tháng, vì hóa đơn tiền phòng thường đã trả đủ mà phiếu điều chỉnh không được làm số phải trả nhỏ hơn số đã trả (`ADJUSTMENT_BELOW_PAID`). Hợp đồng đã kết thúc thì tác vụ định kỳ không lập thêm chu kỳ nào.
+**Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): hóa đơn thanh lý không tính lại tiền phòng của những ngày đã có hóa đơn tiền phòng, kể cả hóa đơn chưa trả. Kết thúc trước hạn thì **tôn trọng hợp đồng**: hệ thống không tự hoàn tiền phòng của những ngày chưa ở. Hợp đồng quy định hoàn thì làm như đoạn trên: Kế toán lập phiếu điều chỉnh giảm hóa đơn tiền phòng theo số tiền hợp đồng quy định (đối chiếu `unusedPrepaidRent` của CTR-08), Quản lý hoặc Chủ nhà duyệt, rồi xử lý phần trả thừa bằng REF-01. Hợp đồng quy định phạt chấm dứt trước hạn thì nhập vào `extraCharges`. Hợp đồng đã kết thúc thì tác vụ định kỳ không lập thêm chu kỳ nào.
 
 #### CTR-08 Xem trước thanh lý
 
@@ -1132,8 +1159,7 @@ Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: 
 | `lines` | InvoiceLine[] | Các dòng của hóa đơn thanh lý |
 | `subtotal`, `roundingAmount`, `totalAmount` | money, integer, money | Như hóa đơn tháng |
 | `otherOutstanding` | money | Tổng còn nợ của các hóa đơn khác của hợp đồng |
-| `unusedPrepaidRent` | đối tượng \| null | Tiền phòng đã lập trên hóa đơn tiền phòng theo chu kỳ cho những ngày sau `endedOn`: `from`, `to`, `amount`. Là mức tối đa của `rentRefund`, để Quản lý đối chiếu với điều khoản hợp đồng. `null` khi không có |
-| `rentRefund` | đối tượng | `amount` (tiền phòng hoàn lại, bằng `rentRefund` gửi lên), `applied` (sẽ cấn trừ), `refund` (sẽ trả lại) |
+| `unusedPrepaidRent` | đối tượng \| null | Tiền phòng đã lập trên hóa đơn tiền phòng theo chu kỳ cho những ngày sau `endedOn`: `from`, `to`, `amount`. Chỉ để đối chiếu với điều khoản hoàn tiền của hợp đồng, không tự hoàn. `null` khi không có |
 | `deposit` | đối tượng | `amount` (tiền cọc), `applied` (sẽ cấn trừ), `refund` (sẽ trả lại) |
 | `remainingDebt` | money | Công nợ của hợp đồng còn lại sau khi cấn trừ |
 
@@ -1144,10 +1170,10 @@ Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: 
 2. **Tiền phòng và khoản cố định**: với mỗi tháng thuộc khoảng ở bước 1, các dòng `CONTRACT_RENT`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE` tính như BIL-04 bước 3 đến 6, ngày chốt là ngày đầu của khoảng trong tháng đó. Tháng không trọn tính theo số ngày: `daysCharged` = số ngày của khoảng trong tháng (tính cả hai đầu), `daysInPeriod` = số ngày của tháng. Dòng `CONTRACT_RENT` chỉ tính những ngày thuộc đoạn có chu kỳ 1 tháng; ngày thuộc đoạn có chu kỳ từ 2 tháng đã nằm trên hóa đơn tiền phòng (mục 5.8).
 3. **Điện, nước**: chỉ số cũ là chỉ số mới của kỳ gần nhất **đã phát hành hóa đơn** của phòng trong thời gian hợp đồng, chưa có kỳ nào thì là chỉ số bàn giao; chỉ số mới là chỉ số trả phòng; đơn giá hiệu lực tại `endedOn`. Không phụ thuộc khoảng ở bước 1.
 4. **Khoản phát sinh**: mỗi phần tử `extraCharges` là một dòng `MANUAL`. Dòng có `quantity = 0` không xuất hiện. Tổng làm tròn như BIL-04 bước 8.
-5. **Tiền phòng hoàn lại, tiền cọc**: như CTR-04 bước 5, 6, tính trên số còn nợ hiện tại.
+5. **Tiền cọc**: như CTR-04 bước 5, 6, tính trên số còn nợ hiện tại.
 6. **Tiền phòng trả trước chưa dùng** (`unusedPrepaidRent`): trên các hóa đơn `RENT_CYCLE` của hợp đồng, phần tiền phòng của những ngày sau `endedOn`. Mỗi dòng tháng tính `unitPrice × số ngày sau endedOn trong khoảng của dòng ÷ số ngày của tháng`, làm tròn đến đồng; `amount` là tổng, không làm tròn đến 1.000 đ.
 
-**Ví dụ** (hợp đồng thu theo chu kỳ): hợp đồng P102 ở ví dụ của mục 5.8, chu kỳ 2 (01/02/2027 đến 30/04/2027, 9.000.000) đã trả đủ. Kết thúc 15/03/2027; hợp đồng quy định hoàn tiền phòng những tháng trọn chưa ở. `unusedPrepaidRent`: `from` 16/03/2027, `to` 30/04/2027, `amount` = 3.000.000 × 16/31 + 3.000.000 = 4.548.387. Theo hợp đồng chỉ hoàn tháng 4, Quản lý nhập `rentRefund` = 3.000.000. Hóa đơn thanh lý không có dòng tiền phòng; 3.000.000 cấn trừ vào hóa đơn thanh lý trước, phần còn lại trả người thuê cùng tiền cọc.
+**Ví dụ** (hợp đồng thu theo chu kỳ): hợp đồng P102 ở ví dụ của mục 5.8, chu kỳ 2 (01/02/2027 đến 30/04/2027, 9.000.000) đã trả đủ. Kết thúc 15/03/2027; hợp đồng quy định hoàn tiền phòng những tháng trọn chưa ở. `unusedPrepaidRent`: `from` 16/03/2027, `to` 30/04/2027, `amount` = 3.000.000 × 16/31 + 3.000.000 = 4.548.387. Hóa đơn thanh lý không có dòng tiền phòng. Theo hợp đồng chỉ hoàn tháng 4, nên sau thanh lý Kế toán lập phiếu điều chỉnh -3.000.000 cho hóa đơn chu kỳ 2; khi được duyệt, hóa đơn này có `refundDue` 3.000.000. Nếu hóa đơn thanh lý còn nợ sau khi cấn trừ cọc, Kế toán cấn trừ trước bằng REF-01 `method = OFFSET`, phần còn lại trả người thuê bằng REF-01 `CASH` hoặc `BANK_TRANSFER`.
 
 **Ví dụ**: phòng P105, giá thuê 3.000.000, tiền cọc 3.000.000, 2 người ở, đăng ký wifi và 1 xe máy. Hóa đơn tháng gần nhất là kỳ 2026-10, đã trả đủ; chỉ số kỳ 2026-10: điện 1.350, nước 48. Kết thúc 10/11/2026, chỉ số trả phòng: điện 1.400, nước 50; phát sinh "Sửa vòi nước" 150.000. Tháng 11 có 30 ngày, tính 10 ngày.
 
@@ -1624,7 +1650,9 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 
 **Phản hồi**: `201` **Adjustment** với `status = PENDING`. Phiếu chưa duyệt **không** ảnh hưởng số còn nợ.
 
-**Lỗi**: `ADJUSTMENT_BELOW_PAID` (409: sau điều chỉnh, số phải trả nhỏ hơn số đã trả), `VALIDATION_ERROR` (400: thiếu lý do).
+**Lỗi**: `ADJUSTMENT_EXCEEDS_TOTAL` (409: sau điều chỉnh, số phải trả nhỏ hơn 0), `VALIDATION_ERROR` (400: thiếu lý do).
+
+Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể cả với hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc. Khi phiếu được duyệt, hóa đơn chuyển `OVERPAID` với `refundDue` là phần trả thừa; Kế toán xử lý phần này bằng REF-01.
 
 #### ADJ-02 Danh sách phiếu điều chỉnh
 
@@ -1642,9 +1670,9 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 
 **Phản hồi**: `200` **Adjustment**.
 
-**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người lập phiếu; phiếu phải do Quản lý khác hoặc Chủ nhà duyệt), `ADJUSTMENT_BELOW_PAID` (409: kiểm tra lại khi duyệt).
+**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người lập phiếu; phiếu phải do Quản lý khác hoặc Chủ nhà duyệt), `ADJUSTMENT_EXCEEDS_TOTAL` (409: kiểm tra lại khi duyệt).
 
-**Quy tắc xử lý**: duyệt thì `amountDue`, `balance`, `status` của hóa đơn được tính lại ngay, trong cùng giao dịch.
+**Quy tắc xử lý**: duyệt thì `amountDue`, `balance`, `refundDue`, `status` của hóa đơn được tính lại ngay, trong cùng giao dịch.
 
 ### 5.10. Thanh toán
 
@@ -1725,7 +1753,7 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 
 **Phản hồi**: `201` **CancellationRequest**. Thanh toán chuyển `PENDING_CANCELLATION` và **vẫn được tính** cho đến khi duyệt.
 
-**Lỗi**: `PAYMENT_ALREADY_CANCELLED` (409), `CANCELLATION_ALREADY_PENDING` (409), `PAYMENT_NOT_CANCELLABLE` (409: khoản cấn trừ tiền cọc hoặc tiền phòng hoàn lại; sửa sai bằng phiếu điều chỉnh).
+**Lỗi**: `PAYMENT_ALREADY_CANCELLED` (409), `CANCELLATION_ALREADY_PENDING` (409), `PAYMENT_NOT_CANCELLABLE` (409: khoản cấn trừ `DEPOSIT` hoặc `CREDIT`; sửa sai bằng phiếu điều chỉnh, phần trả thừa xử lý bằng REF-01), `PAYMENT_HAS_REFUND` (409: hủy thanh toán này thì số đã trả còn lại nhỏ hơn số đã hoàn của hóa đơn).
 
 #### PAY-06 Danh sách yêu cầu hủy
 
@@ -1743,9 +1771,64 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 
 **Phản hồi**: `200` **CancellationRequest**.
 
-**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người gửi yêu cầu).
+**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người gửi yêu cầu), `PAYMENT_HAS_REFUND` (409: kiểm tra lại khi duyệt).
 
 **Quy tắc xử lý**: duyệt → thanh toán `CANCELLED`, ghi `cancelledAt`, `cancelReason`; hóa đơn tính lại số còn nợ và trạng thái; doanh thu không còn tính thanh toán này. Từ chối → thanh toán trở về `VALID`. Không có thao tác xóa thanh toán.
+
+#### REF-01 Lập phiếu hoàn tiền
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/invoices/{invoiceId}/refunds` |
+| Vai trò | ACCOUNTANT |
+| Header | `Idempotency-Key` (**bắt buộc**) |
+| Ghi nhật ký | Có (`REFUND_CREATED`) |
+
+Xử lý tiền trả thừa của một hóa đơn `OVERPAID`: trả lại người thuê, hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng.
+
+**Dữ liệu vào**
+
+| Trường | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `amount` | money | Có | > 0; không vượt `refundDue` của hóa đơn |
+| `method` | RefundMethod | Có | |
+| `targetInvoiceId` | id | Điều kiện | Bắt buộc khi `OFFSET`, không gửi với cách khác. Hóa đơn khác của cùng hợp đồng, còn nợ; `amount` không vượt số còn nợ của hóa đơn đó |
+| `recipientName` | string | Không | Khi `CASH`, `BANK_TRANSFER`; 1 đến 100 ký tự; mặc định là người đứng tên hợp đồng |
+| `referenceCode` | string | Không | Tối đa 50 ký tự; nên nhập khi chuyển khoản |
+| `refundedOn` | date | Có | Không sau hôm nay |
+| `note` | string | Không | Tối đa 500 ký tự |
+
+**Phản hồi**: `201`, `data` gồm `refund` (**Refund**), `invoice` (`id`, `code`, `amountDue`, `paidAmount`, `refundedAmount`, `balance`, `refundDue`, `status`) và `targetInvoice` (cùng các trường, `null` khi không phải `OFFSET`).
+
+**Lỗi**
+
+| Mã | HTTP | Khi nào |
+|---|---|---|
+| `NO_REFUND_DUE` | 409 | Hóa đơn không có tiền trả thừa |
+| `AMOUNT_EXCEEDS_REFUND_DUE` | 409 | `amount` vượt `refundDue`; `details` có số trả thừa hiện tại |
+| `AMOUNT_EXCEEDS_BALANCE` | 409 | `OFFSET`: `amount` vượt số còn nợ của hóa đơn được cấn trừ |
+| `VALIDATION_ERROR` | 400 | Thiếu hoặc thừa `targetInvoiceId`; hóa đơn được cấn trừ là chính hóa đơn này, khác hợp đồng hoặc không còn nợ (`targetInvoiceId`, `code = INVALID_FORMAT`); `refundedOn` sau hôm nay (`DATE_IN_FUTURE`) |
+| `IDEMPOTENCY_KEY_REQUIRED` | 400 | Thiếu header |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | Dùng lại khóa với nội dung khác |
+
+**Quy tắc xử lý** (một giao dịch)
+1. Kiểm tra `Idempotency-Key` như PAY-01.
+2. Khóa hóa đơn trả thừa và, khi `OFFSET`, hóa đơn được cấn trừ (theo thứ tự `id` để tránh khóa chéo); tính lại `refundDue`, `balance` mới nhất.
+3. Sinh `refundNumber`; lưu phiếu. `refundedAmount` của hóa đơn tăng, `refundDue` giảm tương ứng.
+4. `OFFSET`: tạo **Payment** `method = CREDIT` ở hóa đơn được cấn trừ, `paidOn = refundedOn`, người nộp là người đứng tên, số tiền bằng `amount`, có số biên lai như PAY-01; ghi `creditPaymentId`.
+5. Ghi nhật ký trong cùng giao dịch.
+
+Phiếu hoàn tiền không sửa, không xóa, và bản này chưa có thao tác hủy. Số tiền luôn bị giới hạn bởi `refundDue` nên không hoàn quá số trả thừa.
+
+**Ví dụ**: hóa đơn tiền phòng `TP-20270201-P102` trả đủ 9.000.000; phiếu điều chỉnh -3.000.000 được duyệt nên `refundDue` 3.000.000. Hóa đơn thanh lý `TL-20270315-P102` còn nợ 500.000. Kế toán lập REF-01 `OFFSET` 500.000 sang hóa đơn thanh lý (hóa đơn này thành `PAID`), rồi REF-01 `CASH` 2.500.000 cho người thuê (hóa đơn tiền phòng thành `PAID`).
+
+#### REF-02 Danh sách phiếu hoàn tiền, REF-03 Chi tiết phiếu hoàn tiền
+
+`GET /api/v1/refunds`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Tham số: `invoiceId`, `contractId`, `roomId`, `method`, `fromDate`, `toDate` (theo `refundedOn`), `page`, `pageSize`, `sort` (mặc định `-refundedOn`). Phản hồi `200` **Refund[]**.
+
+`GET /api/v1/refunds/{refundId}`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Phản hồi `200` **Refund**, dùng để xem và in phiếu. Lỗi `RESOURCE_NOT_FOUND` (404).
+
+Người thuê xem phiếu hoàn tiền trong chi tiết hóa đơn (TEN-03), không có `recordedBy`.
 
 ### 5.11. Báo cáo, thu chi, tìm kiếm
 
@@ -1790,18 +1873,20 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 | Trường | Kiểu | Mô tả |
 |---|---|---|
 | `month` | period | |
-| `totalCollected` | money | Tổng thanh toán `VALID` và `PENDING_CANCELLATION` có `paidOn` trong tháng, trừ `RENT_REFUND`: tiền phòng đó đã tính vào doanh thu khi người thuê trả hóa đơn tiền phòng |
+| `totalCollected` | money | Tổng thanh toán `VALID` và `PENDING_CANCELLATION` có `paidOn` trong tháng, trừ `CREDIT`: khoản này chỉ chuyển tiền đã thu từ hóa đơn trả thừa sang hóa đơn khác |
 | `paymentCount` | integer | |
 | `cashAmount`, `bankTransferAmount`, `depositAmount` | money | Theo hình thức; `depositAmount` là tiền cọc cấn trừ khi thanh lý, tính vào doanh thu của tháng thanh lý |
 | `cancelledAmount` | money | Tổng thanh toán đã hủy có `paidOn` trong tháng (để đối chiếu, không cộng vào doanh thu) |
+| `refundedAmount` | money | Tổng phiếu hoàn tiền `CASH`, `BANK_TRANSFER` có `refundedOn` trong tháng (tiền trả lại người thuê) |
+| `netCollected` | money | `totalCollected - refundedAmount`, là **doanh thu** của tháng; có thể âm nếu tháng chỉ có hoàn tiền |
 
-**Quy tắc xử lý**: doanh thu = **tiền thực thu**. Tháng không có thanh toán vẫn có dòng với giá trị 0. Hủy một thanh toán của tháng trước sẽ làm doanh thu tháng đó giảm khi xem lại.
+**Quy tắc xử lý**: doanh thu = **tiền thực thu trừ tiền trả lại** (`netCollected`). Phiếu hoàn tiền `OFFSET` không làm đổi doanh thu. Tháng không có thanh toán vẫn có dòng với giá trị 0. Hủy một thanh toán của tháng trước sẽ làm doanh thu tháng đó giảm khi xem lại.
 
-**Ví dụ**: tháng 2026-11 có thanh toán hợp lệ tổng 50.000.000 và một thanh toán đã hủy 2.000.000 → `totalCollected = 50.000.000`, `cancelledAmount = 2.000.000`.
+**Ví dụ**: tháng 2026-11 có thanh toán hợp lệ tổng 50.000.000 và một thanh toán đã hủy 2.000.000 → `totalCollected = 50.000.000`, `cancelledAmount = 2.000.000`. Nếu trong tháng còn trả lại người thuê 150.000 bằng REF-01 → `refundedAmount = 150.000`, `netCollected = 49.850.000`.
 
 #### RPT-03 Thu, chi, lợi nhuận
 
-`GET /api/v1/reports/profit`. Vai trò: OWNER. Tham số: `fromMonth`, `toMonth`. Mỗi tháng: `month`, `revenue` (như RPT-02), `expenses` (tổng khoản chi theo `spentOn`), `profit` (= `revenue - expenses`, có thể âm), `expensesByCategory` (danh sách `categoryName`, `amount`).
+`GET /api/v1/reports/profit`. Vai trò: OWNER. Tham số: `fromMonth`, `toMonth`. Mỗi tháng: `month`, `revenue` (`netCollected` của RPT-02), `expenses` (tổng khoản chi theo `spentOn`), `profit` (= `revenue - expenses`, có thể âm), `expensesByCategory` (danh sách `categoryName`, `amount`).
 
 #### RPT-04 Lấp đầy, phòng trống, hợp đồng sắp hết hạn
 
@@ -1857,7 +1942,7 @@ Mọi endpoint `/me/…` xác định phòng và hợp đồng **từ phiên đ�
 | Endpoint | `GET /api/v1/me/invoices/{invoiceId}` |
 | Vai trò | TENANT |
 
-**Phản hồi**: `200` **Invoice**, trong đó `adjustments` chỉ gồm phiếu `APPROVED`; `payments` không có `recordedBy`.
+**Phản hồi**: `200` **Invoice**, trong đó `adjustments` chỉ gồm phiếu `APPROVED`; `payments` và `refunds` không có `recordedBy`.
 
 **Lỗi**: `RESOURCE_NOT_FOUND` (404) khi hóa đơn không thuộc hợp đồng của người thuê, kể cả khi gõ trực tiếp mã trên đường dẫn.
 
@@ -1957,7 +2042,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `READ_ONLY_FIELD` | 400 | "Trường này không được sửa trực tiếp" | ROOM-04 |
 | `WRONG_CURRENT_PASSWORD` | 400 | "Mật khẩu hiện tại không đúng" | AUTH-04 |
 | `WEAK_PASSWORD` | 400 | "Mật khẩu mới cần ít nhất 8 ký tự, gồm cả chữ và số, khác mật khẩu cũ" | AUTH-04 |
-| `IDEMPOTENCY_KEY_REQUIRED` | 400 | "Thiếu mã chống gửi lặp" | PAY-01 |
+| `IDEMPOTENCY_KEY_REQUIRED` | 400 | "Thiếu mã chống gửi lặp" | PAY-01, REF-01 |
 | `INVALID_CREDENTIALS` | 401 | "Tài khoản hoặc mật khẩu không chính xác" | AUTH-01 |
 | `UNAUTHENTICATED` | 401 | "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại" | Mọi endpoint cần đăng nhập, AUTH-05 |
 | `FORBIDDEN` | 403 | "Bạn không có quyền thực hiện thao tác này" | Mọi endpoint |
@@ -1996,12 +2081,15 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `PERIOD_ALREADY_EXISTS` | 409 | "Kỳ hóa đơn đã tồn tại" | BIL-02 |
 | `PERIOD_ALREADY_ISSUED` | 409 | "Đã có hóa đơn phát hành trong kỳ này" | BIL-06, BIL-07, BIL-08, CTR-05 |
 | `INVOICE_ALREADY_PAID` | 409 | "Hóa đơn đã được thanh toán đủ" | PAY-01 |
-| `AMOUNT_EXCEEDS_BALANCE` | 409 | "Số tiền vượt quá số còn nợ" (kèm số còn nợ) | PAY-01 |
-| `IDEMPOTENCY_KEY_REUSED` | 409 | "Yêu cầu trùng mã nhưng khác nội dung" | PAY-01, CTR-02, BIL-05 |
-| `ADJUSTMENT_BELOW_PAID` | 409 | "Sau điều chỉnh, số phải trả nhỏ hơn số đã thanh toán" | ADJ-01, ADJ-03 |
+| `AMOUNT_EXCEEDS_BALANCE` | 409 | "Số tiền vượt quá số còn nợ" (kèm số còn nợ) | PAY-01, REF-01 |
+| `IDEMPOTENCY_KEY_REUSED` | 409 | "Yêu cầu trùng mã nhưng khác nội dung" | PAY-01, CTR-02, BIL-05, REF-01 |
+| `ADJUSTMENT_EXCEEDS_TOTAL` | 409 | "Số tiền giảm vượt quá tổng phải trả của hóa đơn" | ADJ-01, ADJ-03 |
+| `NO_REFUND_DUE` | 409 | "Hóa đơn không có tiền trả thừa" | REF-01 |
+| `AMOUNT_EXCEEDS_REFUND_DUE` | 409 | "Số tiền vượt quá số tiền trả thừa" (kèm số trả thừa) | REF-01 |
+| `PAYMENT_HAS_REFUND` | 409 | "Hóa đơn đã hoàn tiền, không hủy được thanh toán này" | PAY-05, PAY-07 |
 | `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, PAY-07, PAY-08, REQ-03, REQ-04 |
 | `PAYMENT_ALREADY_CANCELLED` | 409 | "Thanh toán đã bị hủy" | PAY-05 |
-| `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ khi thanh lý không hủy được, hãy dùng phiếu điều chỉnh" | PAY-05 |
+| `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ không hủy được, hãy dùng phiếu điều chỉnh rồi hoàn tiền trả thừa" | PAY-05 |
 | `CANCELLATION_ALREADY_PENDING` | 409 | "Thanh toán này đang có yêu cầu hủy chờ duyệt" | PAY-05 |
 | `CATEGORY_NAME_TAKEN` | 409 | "Tên loại chi đã tồn tại" | EXP-02 |
 | `INVALID_REQUEST_TYPE` | 409 | "Thao tác không áp dụng cho loại yêu cầu này" | REQ-03, REQ-04, REQ-05 |

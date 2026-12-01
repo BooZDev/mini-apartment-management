@@ -219,7 +219,7 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 | BR-22 | Tính chính xác đến đồng; chỉ tổng hóa đơn làm tròn đến 1.000 đ theo hướng gần nhất |
 | BR-23 | Mã hóa đơn do hệ thống tự sinh |
 | BR-24 | Tên khoản thu và đơn giá phải hợp lệ, với thông báo lỗi như test case của học phần |
-| BR-25 | Không sửa, xóa hóa đơn đã phát hành. Sửa sai bằng phiếu điều chỉnh có lý do, do Quản lý hoặc Chủ nhà duyệt; người lập không tự duyệt |
+| BR-25 | Không sửa, xóa hóa đơn đã phát hành. Sửa sai bằng phiếu điều chỉnh có lý do, do Quản lý hoặc Chủ nhà duyệt; người lập không tự duyệt. Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, phần trả thừa xử lý theo BR-39 |
 | BR-26 | Được đóng trước nhiều kỳ tiền phòng: hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng thu trước ở đầu mỗi chu kỳ bằng hóa đơn tiền phòng riêng; điện nước, dịch vụ vẫn thu hằng tháng. Chu kỳ chỉ đổi khi gia hạn. Kết thúc trước hạn thì hoàn tiền phòng theo điều khoản hợp đồng |
 
 **Thanh toán, công nợ**
@@ -233,6 +233,7 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 | BR-31 | Không xóa thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, Quản lý hoặc Chủ nhà duyệt; người gửi không tự duyệt |
 | BR-32 | Công nợ hiển thị theo phòng nhưng tính theo hợp đồng, gồm cả hợp đồng đã kết thúc; nhắc nợ bằng thông báo trong ứng dụng |
 | BR-33 | Hóa đơn đã trả đủ thì không nhận thêm thanh toán; không nhận nộp vượt số còn nợ |
+| BR-39 | Hóa đơn trả thừa (sau phiếu điều chỉnh giảm đã duyệt) được xử lý bằng phiếu hoàn tiền: trả lại người thuê hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng |
 
 **Thông báo, báo cáo, dữ liệu**
 

@@ -50,8 +50,8 @@
 | BR-22 | Tính chính xác đến đồng; **tổng hóa đơn làm tròn đến 1.000 đ** | [QĐ Q-15] | Đã chốt |
 | BR-23 | Mã hóa đơn do hệ thống **tự sinh** | [QĐ Q-20] | Đã chốt |
 | BR-24 | Kiểm tra dữ liệu khoản thu: tên khoản thu hợp lệ; đơn giá là số hợp lệ. Thông báo lỗi tương ứng như ở test case Chương 9 | [C9] (đã điều chỉnh: mã tự sinh) | Đã chốt |
-| BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt | [QĐ Q-19, Q-24; D-16] | Đã chốt |
-| BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ tính theo tháng dương lịch, tháng lẻ ngày tính theo ngày; chu kỳ cuối không vượt ngày kết thúc hợp đồng. Chu kỳ **chỉ đổi khi gia hạn**; giá mới và chu kỳ mới áp dụng từ ngày sau ngày kết thúc cũ. Kết thúc trước hạn thì **tôn trọng hợp đồng**: không tự hoàn tiền phòng đã thu; hợp đồng quy định hoàn thì Quản lý nhập số tiền hoàn khi thanh lý, số này cấn trừ công nợ như tiền cọc, phần còn lại trả người thuê | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
+| BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt. Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể cả hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc; phần trả thừa xử lý theo BR-39 | [QĐ Q-19, Q-24; D-16; 01/12/2026] | Đã chốt |
+| BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ tính theo tháng dương lịch, tháng lẻ ngày tính theo ngày; chu kỳ cuối không vượt ngày kết thúc hợp đồng. Chu kỳ **chỉ đổi khi gia hạn**; giá mới và chu kỳ mới áp dụng từ ngày sau ngày kết thúc cũ. Kết thúc trước hạn thì **tôn trọng hợp đồng**: không tự hoàn tiền phòng đã thu; hợp đồng quy định hoàn thì lập phiếu điều chỉnh giảm hóa đơn tiền phòng (BR-25), phần trả thừa cấn trừ công nợ hoặc trả lại người thuê bằng phiếu hoàn tiền (BR-39) | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
 
 ### 1.4. Thanh toán, công nợ
 
@@ -64,6 +64,7 @@
 | BR-31 | **Không xóa** thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, **Quản lý hoặc Chủ nhà duyệt**; người gửi không được tự duyệt | [QĐ Q-24; D-16] | Đã chốt |
 | BR-32 | Công nợ hiển thị theo phòng nhưng **tính theo hợp đồng** của người đứng tên, gồm cả hợp đồng đã kết thúc; nhắc nợ bằng **thông báo trong ứng dụng** | [QĐ Q-26; API-D12] | Đã chốt |
 | BR-33 | Hóa đơn đã thanh toán đủ thì không nhận thêm thanh toán | [C9] (Bảng 9-8, đã điều chỉnh) | Đã chốt |
+| BR-39 | **Hoàn tiền trả thừa.** Hóa đơn có số đã trả lớn hơn số phải trả (sau phiếu điều chỉnh giảm đã duyệt) chuyển trạng thái **trả thừa**. Kế toán lập **phiếu hoàn tiền**: trả lại người thuê (tiền mặt, chuyển khoản) hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng. Số hoàn không vượt số trả thừa; phiếu không sửa, không xóa; doanh thu của tháng trừ đi tiền trả lại | [QĐ 01/12/2026] | Đã chốt |
 
 ### 1.5. Thông báo, báo cáo, dữ liệu
 
