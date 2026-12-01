@@ -84,6 +84,10 @@ export const ERROR_CODES = {
     status: 409,
     message: 'Người này đã được ghi nhận rời đi',
   },
+  OCCUPANT_ANONYMIZED: {
+    status: 409,
+    message: 'Người này đã rời đi đủ 1 năm, dữ liệu cá nhân đã được ẩn nên không sửa được',
+  },
   CHARGE_NAME_TAKEN: { status: 409, message: 'Tên khoản thu đã tồn tại' },
   METER_TYPE_IN_USE: {
     status: 409,

@@ -100,5 +100,6 @@ export function toOccupantDetail(r: OccupantRow) {
     email: hidden ? null : r.email,
     note: hidden ? null : r.note,
     userId: r.user_id,
+    isAnonymized: r.is_anonymized,
   };
 }

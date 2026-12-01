@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { RentCycleService } from 'src/billing/rent-cycle.service';
 import { addDays, vnToday } from 'src/common/utils/date.util';
 import { EnvironmentVariables } from 'src/config/env.validation';
+import { OccupantRetentionService } from 'src/occupants/occupant-retention.service';
 
 const DUE_SOON_DAYS = 3;
 
@@ -18,6 +19,7 @@ export class SchedulerService {
     @InjectDataSource() private readonly dataSource: DataSource,
     config: ConfigService<EnvironmentVariables, true>,
     private readonly rentCycles: RentCycleService,
+    private readonly retention: OccupantRetentionService,
   ) {
     this.enabled = config.get('SCHEDULER', { infer: true }) !== 'false';
   }
@@ -31,8 +33,12 @@ export class SchedulerService {
       // Lập hóa đơn tiền phòng các chu kỳ đến hạn trước, để thông báo sắp đến hạn tính cả hóa đơn mới
       const cycles = await this.rentCycles.issueDue(today);
       const notified = await this.notifyInvoices(today);
+      // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm
+      const anonymized = await this.retention.anonymizeDue(today);
       await this.cleanup();
-      this.logger.log(`Tác vụ hằng ngày: ${cycles} hóa đơn tiền phòng theo chu kỳ, ${notified} thông báo hóa đơn`);
+      this.logger.log(
+        `Tác vụ hằng ngày: ${cycles} hóa đơn tiền phòng theo chu kỳ, ${notified} thông báo hóa đơn, ẩn dữ liệu ${anonymized} người ở`,
+      );
     } catch (error) {
       this.logger.error('Tác vụ hằng ngày lỗi', (error as Error).stack);
     }

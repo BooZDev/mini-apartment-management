@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.13, ngày 02/12/2026.
+Phiên bản 0.14, ngày 02/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -413,13 +413,14 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 
 | Trường | Kiểu | Mô tả |
 |---|---|---|
-| `dateOfBirth` | date | Bắt buộc |
+| `dateOfBirth` | date \| null | Bắt buộc khi nhập; `null` khi đã ẩn |
 | `gender` | Gender \| null | |
-| `hometown` | string | Quê quán, bắt buộc |
-| `idNumber` | string | CCCD, bắt buộc |
+| `hometown` | string \| null | Quê quán, bắt buộc khi nhập; `null` khi đã ẩn |
+| `idNumber` | string \| null | CCCD, bắt buộc khi nhập; `null` khi đã ẩn |
 | `email` | string \| null | |
 | `note` | string \| null | |
 | `userId` | id \| null | Tài khoản người thuê, nếu là người đứng tên |
+| `isAnonymized` | boolean | `true`: đã rời đi đủ 1 năm, dữ liệu cá nhân đã ẩn (mục 5.5), không sửa được |
 
 #### OccupantInput: Dữ liệu người ở gửi lên
 
@@ -762,6 +763,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `EXTRA_CHARGE_CREATED`, `EXTRA_CHARGE_DELETED` | BIL-06, BIL-07 |
 | `EXPENSE_CREATED` | EXP-04 |
 | `PERSONAL_DATA_VIEWED`, `PERSONAL_DATA_EXPORTED` | OCC-03, OCC-06 |
+| `PERSONAL_DATA_ANONYMIZED` | Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân (mục 5.5; người thực hiện là hệ thống) |
 | `CONTRACT_CREATED`, `CONTRACT_UPDATED`, `CONTRACT_RENEWED`, `CONTRACT_ENDED`, `OCCUPANT_CREATED`, `OCCUPANT_UPDATED`, `OCCUPANT_MOVED_OUT` | CTR-02, CTR-06, CTR-07, CTR-04, OCC-02, OCC-04, OCC-05, REQ-03 |
 | `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED` | CTR-04 |
 | `REFUND_CREATED` | REF-01 |
@@ -1294,7 +1296,9 @@ Mỗi lần gia hạn mở một **đoạn** mới của hợp đồng, từ `ef
 
 **Dữ liệu vào** (chỉ gửi trường cần đổi): trường của **OccupantInput**; `residenceRegistrationStatus`. Không đổi được `isPrimary`, `moveInDate`.
 
-**Phản hồi**: `200` **OccupantDetail**. Lỗi như OCC-02.
+**Phản hồi**: `200` **OccupantDetail**.
+
+**Lỗi**: như OCC-02; `OCCUPANT_ANONYMIZED` (409: người đã rời đi đủ 1 năm, dữ liệu cá nhân đã ẩn).
 
 #### OCC-05 Ghi nhận người rời đi
 
@@ -1315,6 +1319,17 @@ Mỗi lần gia hạn mở một **đoạn** mới của hợp đồng, từ `ef
 #### OCC-06 Xuất danh sách người ở
 
 `GET /api/v1/occupants/export`. Vai trò: MANAGER. Tham số: `roomId` (không bắt buộc), `includeMovedOut`. Phản hồi `200` là file Excel. Ghi nhật ký `PERSONAL_DATA_EXPORTED`.
+
+#### Ẩn dữ liệu cá nhân sau 1 năm
+
+Không có endpoint. Tác vụ định kỳ hằng ngày (7 giờ, giờ Việt Nam) ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm (BR-37). Dữ liệu tài chính giữ nguyên.
+
+- **Đến hạn**: mọi lần ở của người này đều đã có ngày rời đi (OCC-05, hoặc CTR-04 khi kết thúc hợp đồng), và ngày rời đi gần nhất cộng 1 năm không sau hôm nay. Ví dụ rời đi ngày 20/11/2026 thì ẩn ngày 20/11/2027.
+- **Xóa** `dateOfBirth`, `gender`, `hometown`, `idNumber`, `phone`, `email`, `note`; đặt `isAnonymized = true` và thời điểm ẩn. **Giữ** `fullName` để hóa đơn, phiếu thu cũ còn đọc được, cùng quan hệ với người đứng tên, ngày vào ở, ngày rời đi, tình trạng tạm trú.
+- Người đứng tên: xóa luôn `phone`, `email` của tài khoản người thuê (chép từ hồ sơ khi lập hợp đồng ở CTR-02); giữ họ tên và tên đăng nhập.
+- Yêu cầu thay đổi người ở (TEN-07): bỏ các trường cá nhân trên khỏi `proposedData` của yêu cầu sửa trỏ tới người này và của yêu cầu thêm người có cùng CCCD trong hợp đồng người này từng ở. Hợp đồng đã kết thúc đủ 1 năm thì bỏ các trường đó khỏi mọi yêu cầu thay đổi người ở của hợp đồng, kể cả người được đề xuất nhưng không vào ở.
+- Sau khi ẩn: OCC-03 chỉ còn `fullName`, các trường cá nhân là `null`; OCC-04 trả `OCCUPANT_ANONYMIZED`; người này không có trong OCC-06 và tìm kiếm. Không khôi phục được.
+- Mỗi người ẩn trong một giao dịch riêng, người lỗi không làm hỏng người khác; ghi nhật ký `PERSONAL_DATA_ANONYMIZED`, người thực hiện là "Hệ thống", nhật ký không chứa dữ liệu cá nhân. Chạy lại không ẩn trùng; máy chủ ngừng chạy thì lần chạy sau ẩn bù.
 
 ### 5.6. Bảng giá
 
@@ -2071,6 +2086,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `CONTRACT_HAS_INVOICE` | 409 | "Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, ngày kết thúc, giá thuê, chu kỳ thu tiền phòng hoặc chỉ số bàn giao" | CTR-06 |
 | `PRIMARY_TENANT_CANNOT_MOVE_OUT` | 409 | "Người đứng tên rời đi thì cần kết thúc hợp đồng" | OCC-05 |
 | `OCCUPANT_ALREADY_MOVED_OUT` | 409 | "Người này đã được ghi nhận rời đi" | OCC-05 |
+| `OCCUPANT_ANONYMIZED` | 409 | "Người này đã rời đi đủ 1 năm, dữ liệu cá nhân đã được ẩn nên không sửa được" | OCC-04, REQ-03 |
 | `CHARGE_NAME_TAKEN` | 409 | "Tên khoản thu đã tồn tại" | CHG-02, CHG-03 |
 | `METER_TYPE_IN_USE` | 409 | "Đã có khoản thu đang dùng cho loại công tơ này" | CHG-02 |
 | `CHARGE_TYPE_IN_USE` | 409 | "Khoản thu đã dùng trong hóa đơn, không đổi được cách tính" | CHG-03 |

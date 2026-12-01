@@ -437,8 +437,8 @@ Lưu thông tin xác thực và trạng thái tài khoản của nhân viên l�
 | `username` | `VARCHAR(50)` | Có | Không có | **UK** (`LOWER(username)`). Tên đăng nhập duy nhất, không phân biệt hoa thường |
 | `password_hash` | `VARCHAR(255)` | Có | Không có | Mật khẩu đã băm một chiều (bcrypt/argon2) |
 | `full_name` | `VARCHAR(100)` | Có | Không có | Họ và tên hiển thị |
-| `phone` | `VARCHAR(15)` | Không | `NULL` | Số điện thoại liên hệ (`^0[0-9]{9}$`) |
-| `email` | `VARCHAR(150)` | Không | `NULL` | Địa chỉ email (phục vụ thông báo/đặt lại mật khẩu) |
+| `phone` | `VARCHAR(15)` | Không | `NULL` | Số điện thoại liên hệ (`^0[0-9]{9}$`); tài khoản người thuê xóa về `NULL` khi hồ sơ người đứng tên bị ẩn dữ liệu (bảng `occupants`) |
+| `email` | `VARCHAR(150)` | Không | `NULL` | Địa chỉ email (phục vụ thông báo/đặt lại mật khẩu); xóa về `NULL` như `phone` |
 | `status` | `VARCHAR(20)` | Có | `'ACTIVE'` | `ACTIVE` (hoạt động), `LOCKED` (Quản trị hệ thống khóa). Với người thuê, chế độ chỉ đọc 30 ngày sau khi hợp đồng kết thúc và việc khóa sau đó được **tính khi đọc** từ `contracts.ended_on`, không lưu ở cột này (IR-05) |
 | `must_change_password` | `BOOLEAN` | Có | `TRUE` | `TRUE` khi mới tạo hoặc vừa được đặt lại mật khẩu |
 | `session_version` | `INTEGER` | Có | `0` | Tăng 1 khi đổi mật khẩu, đặt lại mật khẩu hoặc khóa tài khoản; phiên mang số phiên bản cũ bị từ chối, nên mọi phiên đang mở hết hiệu lực |
@@ -495,23 +495,23 @@ Danh sách các phòng trong tòa chung cư mini.
 ---
 
 ### 5. Bảng `occupants` (Thực thể E05: Người ở)
-Thông tin cá nhân và tình trạng tạm trú của người ở.
+Thông tin cá nhân và tình trạng tạm trú của người ở. Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân khi mọi lần ở đã có ngày rời đi và ngày rời đi gần nhất đã đủ 1 năm (BR-37): xóa các cột cá nhân về `NULL`, bật `is_anonymized`, ghi `anonymized_at`; cùng lúc xóa `phone`, `email` của tài khoản người thuê (`users`) và bỏ trường cá nhân khỏi `tenant_requests.proposed_data`. Không khôi phục được.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `UUID` | Có | `gen_random_uuid()` | **PK**. Định danh người ở |
 | `full_name` | `VARCHAR(100)` | Có | Không có | Họ và tên (luôn giữ lại kể cả sau khi ẩn dữ liệu sau 1 năm để đọc hóa đơn cũ) |
-| `date_of_birth` | `DATE` | Không* | `NULL` | **Bắt buộc khi `is_anonymized = FALSE`**; xóa về `NULL` sau 1 năm rời đi |
-| `gender` | `VARCHAR(10)` | Không | `NULL` | `MALE`, `FEMALE`, `OTHER` |
-| `hometown` | `VARCHAR(200)` | Không* | `NULL` | Quê quán; **bắt buộc khi `is_anonymized = FALSE`** |
-| `id_number` | `VARCHAR(12)` | Không* | `NULL` | Số CCCD 12 chữ số (`^[0-9]{12}$`); **bắt buộc khi `is_anonymized = FALSE`**; không trùng với người ở khác có thời gian ở giao nhau (IR-11) |
+| `date_of_birth` | `DATE` | Không* | `NULL` | **Bắt buộc khi `is_anonymized = FALSE`**; xóa về `NULL` khi ẩn dữ liệu |
+| `gender` | `VARCHAR(10)` | Không | `NULL` | `MALE`, `FEMALE`, `OTHER`; xóa về `NULL` khi ẩn dữ liệu |
+| `hometown` | `VARCHAR(200)` | Không* | `NULL` | Quê quán; **bắt buộc khi `is_anonymized = FALSE`**; xóa về `NULL` khi ẩn dữ liệu |
+| `id_number` | `VARCHAR(12)` | Không* | `NULL` | Số CCCD 12 chữ số (`^[0-9]{12}$`); **bắt buộc khi `is_anonymized = FALSE`**; không trùng với người ở khác có thời gian ở giao nhau (IR-11); xóa về `NULL` khi ẩn dữ liệu |
 | `phone` | `VARCHAR(15)` | Không | `NULL` | Số điện thoại (`^0[0-9]{9}$`); xóa về `NULL` khi ẩn dữ liệu |
-| `email` | `VARCHAR(150)` | Không | `NULL` | Email cá nhân |
+| `email` | `VARCHAR(150)` | Không | `NULL` | Email cá nhân; xóa về `NULL` khi ẩn dữ liệu |
 | `residence_registration_status` | `VARCHAR(20)` | Có | `'NOT_REGISTERED'` | `NOT_REGISTERED` (chưa khai báo), `REGISTERED` (đã khai báo tạm trú) |
 | `user_id` | `UUID` | Không | `NULL` | **UK, FK** → `users(id)`. Tài khoản người thuê (nếu là người đứng tên hợp đồng) |
-| `is_anonymized` | `BOOLEAN` | Có | `FALSE` | Cờ đã ẩn thông tin cá nhân nhạy cảm sau 1 năm rời đi |
+| `is_anonymized` | `BOOLEAN` | Có | `FALSE` | Cờ đã ẩn thông tin cá nhân sau 1 năm rời đi; đã ẩn thì không sửa được hồ sơ (`OCCUPANT_ANONYMIZED`) |
 | `anonymized_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm hệ thống thực hiện ẩn dữ liệu cá nhân |
-| `note` | `TEXT` | Không | `NULL` | Ghi chú |
+| `note` | `TEXT` | Không | `NULL` | Ghi chú; xóa về `NULL` khi ẩn dữ liệu |
 | `created_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm tạo |
 | `updated_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm cập nhật |
 
@@ -826,7 +826,7 @@ Lưu yêu cầu thay đổi người ở và yêu cầu sửa chữa, phản án
 | `description` | `TEXT` | Không | `NULL` | Nội dung chi tiết yêu cầu (tối đa 1.000 ký tự) |
 | `occupant_change_action` | `VARCHAR(20)` | Không | `NULL` | `ADD`, `MOVE_OUT`, `UPDATE` (chỉ có khi `type = 'OCCUPANT_CHANGE'`) |
 | `target_occupant_id` | `UUID` | Không | `NULL` | **FK** → `occupants(id)` (khi `action IN ('MOVE_OUT', 'UPDATE')`) |
-| `proposed_data` | `JSONB` | Không | `NULL` | Thông tin người ở đề xuất thêm/sửa (họ tên, ngày sinh, quê quán, CCCD...) |
+| `proposed_data` | `JSONB` | Không | `NULL` | Thông tin người ở đề xuất thêm/sửa (họ tên, ngày sinh, quê quán, CCCD...); bỏ các trường cá nhân, giữ họ tên khi người được đề xuất bị ẩn dữ liệu hoặc hợp đồng đã kết thúc đủ 1 năm |
 | `move_out_date` | `DATE` | Không | `NULL` | Ngày rời đi đề xuất (khi `action = 'MOVE_OUT'`) |
 | `status` | `VARCHAR(20)` | Có | Không có | Với `OCCUPANT_CHANGE`: `PENDING`, `APPROVED`, `REJECTED`. Với `MAINTENANCE`: `NEW`, `IN_PROGRESS`, `DONE`, `REJECTED` |
 | `submitted_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Tài khoản người thuê gửi |
