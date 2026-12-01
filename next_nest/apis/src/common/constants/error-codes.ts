@@ -118,15 +118,21 @@ export const ERROR_CODES = {
     status: 409,
     message: 'Yêu cầu trùng mã nhưng khác nội dung',
   },
-  ADJUSTMENT_BELOW_PAID: {
+  ADJUSTMENT_EXCEEDS_TOTAL: {
     status: 409,
-    message: 'Sau điều chỉnh, số phải trả nhỏ hơn số đã thanh toán',
+    message: 'Số tiền giảm vượt quá tổng phải trả của hóa đơn',
   },
+  NO_REFUND_DUE: { status: 409, message: 'Hóa đơn không có tiền trả thừa' },
+  AMOUNT_EXCEEDS_REFUND_DUE: { status: 409, message: 'Số tiền vượt quá số tiền trả thừa' },
   REQUEST_ALREADY_PROCESSED: { status: 409, message: 'Yêu cầu đã được xử lý' },
   PAYMENT_ALREADY_CANCELLED: { status: 409, message: 'Thanh toán đã bị hủy' },
   PAYMENT_NOT_CANCELLABLE: {
     status: 409,
-    message: 'Khoản cấn trừ tiền cọc không hủy được, hãy dùng phiếu điều chỉnh',
+    message: 'Khoản cấn trừ không hủy được, hãy dùng phiếu điều chỉnh rồi hoàn tiền trả thừa',
+  },
+  PAYMENT_HAS_REFUND: {
+    status: 409,
+    message: 'Hóa đơn đã hoàn tiền, không hủy được thanh toán này',
   },
   CANCELLATION_ALREADY_PENDING: {
     status: 409,

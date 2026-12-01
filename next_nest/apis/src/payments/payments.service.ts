@@ -187,8 +187,12 @@ export class PaymentsService {
       if (!(await lockRow(manager, 'payments', paymentId))) throw new AppException('RESOURCE_NOT_FOUND');
       const payment = await this.findOne(paymentId, manager);
       if (payment.status === 'CANCELLED') throw new AppException('PAYMENT_ALREADY_CANCELLED');
-      if (payment.method === 'DEPOSIT') throw new AppException('PAYMENT_NOT_CANCELLABLE');
+      // Khoản cấn trừ (tiền cọc, tiền trả thừa) không hủy; sửa sai bằng phiếu điều chỉnh rồi hoàn tiền
+      if (payment.method === 'DEPOSIT' || payment.method === 'CREDIT') throw new AppException('PAYMENT_NOT_CANCELLABLE');
       if (payment.status === 'PENDING_CANCELLATION') throw new AppException('CANCELLATION_ALREADY_PENDING');
+      // Hủy xong mà số đã trả còn lại nhỏ hơn số đã hoàn thì không cho hủy (trigger kiểm tra lại khi duyệt)
+      const invoice = await this.invoice(manager, payment.invoiceId);
+      if (invoice.paid_amount - payment.amount < invoice.refunded_amount) throw new AppException('PAYMENT_HAS_REFUND');
 
       const row = await selectOne<{ id: string }>(
         manager,

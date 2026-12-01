@@ -24,6 +24,8 @@ export enum PaymentMethod {
   CASH = 'CASH',
   BANK_TRANSFER = 'BANK_TRANSFER',
   DEPOSIT = 'DEPOSIT',
+  // Cấn trừ tiền trả thừa của hóa đơn khác cùng hợp đồng, chỉ do REF-01 tạo
+  CREDIT = 'CREDIT',
 }
 
 export enum PaymentStatus {

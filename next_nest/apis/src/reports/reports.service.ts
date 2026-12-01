@@ -39,6 +39,7 @@ type RevenueRow = {
   bank_transfer_amount: number;
   deposit_amount: number;
   cancelled_amount: number;
+  refunded_amount: number;
 };
 
 // Công nợ thuộc hợp đồng, kể cả hợp đồng đã kết thúc; $1 là hôm nay
@@ -63,22 +64,42 @@ const DEBT_SORT = {
   oldestDueDate: 'x.oldest_due_date',
 };
 
-// Doanh thu là tiền thực thu theo ngày nộp; thanh toán đã hủy chỉ để đối chiếu
+// Doanh thu là tiền thực thu theo ngày nộp trừ tiền trả lại người thuê theo ngày hoàn (BR-39).
+// Thanh toán CREDIT chỉ chuyển tiền đã thu sang hóa đơn khác nên không tính; thanh toán đã hủy chỉ để đối chiếu
 const REVENUE_SELECT = `
   with months as (
     select to_char(m, 'YYYY-MM') as month
       from generate_series($1::date, $2::date, interval '1 month') m
+  ),
+  pay as (
+    select to_char(p.paid_on, 'YYYY-MM') as month,
+           coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method <> 'CREDIT'), 0) as total_collected,
+           count(p.id) filter (where p.status <> 'CANCELLED' and p.method <> 'CREDIT') as payment_count,
+           coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'CASH'), 0) as cash_amount,
+           coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'BANK_TRANSFER'), 0) as bank_transfer_amount,
+           coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'DEPOSIT'), 0) as deposit_amount,
+           coalesce(sum(p.amount) filter (where p.status = 'CANCELLED'), 0) as cancelled_amount
+      from public.payments p
+     where p.paid_on >= $1::date and p.paid_on < ($2::date + interval '1 month')
+     group by 1
+  ),
+  ref as (
+    select to_char(f.refunded_on, 'YYYY-MM') as month, sum(f.amount) as refunded_amount
+      from public.invoice_refunds f
+     where f.method <> 'OFFSET' and f.refunded_on >= $1::date and f.refunded_on < ($2::date + interval '1 month')
+     group by 1
   )
   select m.month,
-         coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED'), 0) as total_collected,
-         count(p.id) filter (where p.status <> 'CANCELLED') as payment_count,
-         coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'CASH'), 0) as cash_amount,
-         coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'BANK_TRANSFER'), 0) as bank_transfer_amount,
-         coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'DEPOSIT'), 0) as deposit_amount,
-         coalesce(sum(p.amount) filter (where p.status = 'CANCELLED'), 0) as cancelled_amount
+         coalesce(pay.total_collected, 0) as total_collected,
+         coalesce(pay.payment_count, 0) as payment_count,
+         coalesce(pay.cash_amount, 0) as cash_amount,
+         coalesce(pay.bank_transfer_amount, 0) as bank_transfer_amount,
+         coalesce(pay.deposit_amount, 0) as deposit_amount,
+         coalesce(pay.cancelled_amount, 0) as cancelled_amount,
+         coalesce(ref.refunded_amount, 0) as refunded_amount
     from months m
-    left join public.payments p on to_char(p.paid_on, 'YYYY-MM') = m.month
-   group by m.month
+    left join pay on pay.month = m.month
+    left join ref on ref.month = m.month
    order by m.month`;
 
 const REPORT_ROLES: Record<ReportType, Role[]> = {
@@ -151,6 +172,8 @@ export class ReportsService {
       bankTransferAmount: r.bank_transfer_amount,
       depositAmount: r.deposit_amount,
       cancelledAmount: r.cancelled_amount,
+      refundedAmount: r.refunded_amount,
+      netCollected: r.total_collected - r.refunded_amount,
     }));
   }
 
@@ -170,9 +193,9 @@ export class ReportsService {
       const total = byCategory.reduce((sum, e) => sum + e.amount, 0);
       return {
         month: r.month,
-        revenue: r.totalCollected,
+        revenue: r.netCollected,
         expenses: total,
-        profit: r.totalCollected - total,
+        profit: r.netCollected - total,
         expensesByCategory: byCategory.map((e) => ({ categoryName: e.category_name, amount: e.amount })),
       };
     });
@@ -265,6 +288,8 @@ export class ReportsService {
             { header: 'Chuyển khoản', value: (r) => r.bankTransferAmount, width: 16 },
             { header: 'Cấn trừ cọc', value: (r) => r.depositAmount, width: 16 },
             { header: 'Đã hủy (đối chiếu)', value: (r) => r.cancelledAmount, width: 18 },
+            { header: 'Trả lại người thuê', value: (r) => r.refundedAmount, width: 18 },
+            { header: 'Doanh thu', value: (r) => r.netCollected, width: 16 },
           ], rows),
         );
       }

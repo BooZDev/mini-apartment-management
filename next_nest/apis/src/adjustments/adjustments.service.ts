@@ -24,7 +24,7 @@ export class AdjustmentsService {
       const invoice = await selectOne<{ code: string }>(manager, `select code from public.invoices where id = $1`, [invoiceId]);
       if (!invoice) throw new AppException('RESOURCE_NOT_FOUND');
 
-      // Trigger chặn phiếu làm số phải trả nhỏ hơn số đã trả (ADJUSTMENT_BELOW_PAID)
+      // Trigger chặn phiếu làm số phải trả nhỏ hơn 0 (ADJUSTMENT_EXCEEDS_TOTAL); nhỏ hơn số đã trả thì hóa đơn thành OVERPAID
       const row = await selectOne<{ id: string }>(
         manager,
         `insert into public.invoice_adjustments (invoice_id, amount, reason, requested_by)

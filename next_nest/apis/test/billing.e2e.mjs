@@ -202,8 +202,8 @@ async function main() {
   check('PAY-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
 
   console.log('== ADJ Phiếu điều chỉnh');
-  r = await accountant.post(`/invoices/${inv1.id}/adjustments`, { amount: -100000, reason: 'Giảm do mất nước' });
-  check('ADJ-01 làm số phải trả nhỏ hơn đã trả: 409 ADJUSTMENT_BELOW_PAID', r.status === 409 && code(r) === 'ADJUSTMENT_BELOW_PAID', r.body);
+  r = await accountant.post(`/invoices/${inv1.id}/adjustments`, { amount: -(inv1.totalAmount + 1000), reason: 'Giảm vượt tổng hóa đơn' });
+  check('ADJ-01 giảm vượt tổng phải trả: 409 ADJUSTMENT_EXCEEDS_TOTAL', r.status === 409 && code(r) === 'ADJUSTMENT_EXCEEDS_TOTAL', r.body);
   r = await accountant.post(`/invoices/${inv2.id}/adjustments`, { amount: -200000, reason: 'Ab' });
   check('ADJ-01 lý do dưới 5 ký tự: 400', r.status === 400 && hasDetail(r, 'reason'), r.body);
   r = await accountant.post(`/invoices/${inv2.id}/adjustments`, { amount: -200000, reason: 'Giảm do mất điện 3 ngày' });
@@ -398,6 +398,95 @@ async function main() {
   check('PAY-05 khoản cấn trừ cọc: 409 PAYMENT_NOT_CANCELLABLE', r.status === 409 && code(r) === 'PAYMENT_NOT_CANCELLABLE', r.body);
   r = await owner.get(`/reports/revenue?fromMonth=${CUR}&toMonth=${CUR}`);
   check('RPT-02 tiền cọc cấn trừ tính vào doanh thu tháng thanh lý', r.body.data[0].depositAmount === applied, r.body);
+
+  console.log('== REF Hoàn tiền trả thừa (BR-39)');
+  const revBefore = r.body.data[0];
+  const tlId = ended.settlementInvoice.id;
+  let tl = (await accountant.get(`/invoices/${tlId}`)).body.data;
+  let topUp = 0;
+  if (tl.balance > 0) {
+    // Cọc không đủ: trả nốt để hóa đơn thanh lý thành PAID
+    topUp = tl.balance;
+    await accountant.post('/payments', { invoiceId: tlId, amount: topUp, method: 'CASH', payerName: 'Hoàng Văn K', paidOn: TODAY }, { 'Idempotency-Key': key() });
+    tl = (await accountant.get(`/invoices/${tlId}`)).body.data;
+  }
+  check('Hóa đơn thanh lý đã trả đủ, có khoản cấn trừ cọc', tl.status === 'PAID' && tl.payments.some((p) => p.method === 'DEPOSIT'), tl);
+  r = await accountant.post(`/invoices/${tlId}/adjustments`, { amount: -100000, reason: 'Phí vệ sinh phòng thu nhầm' });
+  check('ADJ-01 giảm hóa đơn đã trả đủ bằng cọc: 201 (trước đây bị chặn)', r.status === 201 && r.body.data.status === 'PENDING', r.body);
+  r = await manager.post(`/adjustments/${r.body.data.id}/approve`, { note: 'Đồng ý' });
+  check('ADJ-03 duyệt phiếu giảm', r.status === 200 && r.body.data.status === 'APPROVED', r.body);
+  tl = (await accountant.get(`/invoices/${tlId}`)).body.data;
+  check('Hóa đơn trả thừa: OVERPAID, refundDue 100.000, balance 0', tl.status === 'OVERPAID' && tl.refundDue === 100000 && tl.balance === 0 && tl.refundedAmount === 0, tl);
+  r = await accountant.get('/invoices?status=OVERPAID');
+  check('INV-01 lọc OVERPAID', r.status === 200 && r.body.data.some((i) => i.id === tlId), r.body);
+  r = await accountant.post('/payments', { invoiceId: tlId, amount: 1000, method: 'CASH', payerName: 'Hoàng Văn K', paidOn: TODAY }, { 'Idempotency-Key': key() });
+  check('PAY-01 hóa đơn trả thừa: 409 INVOICE_ALREADY_PAID', r.status === 409 && code(r) === 'INVOICE_ALREADY_PAID', r.body);
+
+  const cashRefund = { amount: 60000, method: 'CASH', refundedOn: TODAY };
+  r = await accountant.post(`/invoices/${tlId}/refunds`, cashRefund);
+  check('REF-01 thiếu Idempotency-Key: 400 IDEMPOTENCY_KEY_REQUIRED', r.status === 400 && code(r) === 'IDEMPOTENCY_KEY_REQUIRED', r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { ...cashRefund, amount: 100001 }, { 'Idempotency-Key': key() });
+  check('REF-01 vượt số trả thừa: 409 AMOUNT_EXCEEDS_REFUND_DUE kèm số trả thừa', r.status === 409 && code(r) === 'AMOUNT_EXCEEDS_REFUND_DUE' && r.body.error.details[0].refundDue === 100000, r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { ...cashRefund, refundedOn: addDays(TODAY, 1) }, { 'Idempotency-Key': key() });
+  check('REF-01 ngày hoàn sau hôm nay: DATE_IN_FUTURE', r.status === 400 && hasDetail(r, 'refundedOn', 'DATE_IN_FUTURE'), r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { amount: 10000, method: 'OFFSET', refundedOn: TODAY }, { 'Idempotency-Key': key() });
+  check('REF-01 OFFSET thiếu hóa đơn được cấn trừ: 400', r.status === 400 && hasDetail(r, 'targetInvoiceId', 'REQUIRED'), r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { amount: 10000, method: 'OFFSET', targetInvoiceId: inv2.id, refundedOn: TODAY }, { 'Idempotency-Key': key() });
+  check('REF-01 OFFSET sang hóa đơn của hợp đồng khác: 400', r.status === 400 && hasDetail(r, 'targetInvoiceId', 'INVALID_FORMAT'), r.body);
+  r = await manager.post(`/invoices/${tlId}/refunds`, cashRefund, { 'Idempotency-Key': key() });
+  check('REF-01 MANAGER: 403', r.status === 403, r.body);
+
+  // Hóa đơn còn nợ của cùng hợp đồng để cấn trừ
+  let target = (await accountant.get(`/invoices/${inv1.id}`)).body.data;
+  if (target.balance < 40000) {
+    r = await accountant.post(`/invoices/${inv1.id}/adjustments`, { amount: 40000, reason: 'Thu thêm phí sửa khóa' });
+    await manager.post(`/adjustments/${r.body.data.id}/approve`);
+    target = (await accountant.get(`/invoices/${inv1.id}`)).body.data;
+  }
+  const targetBalance = target.balance;
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { amount: 40000, method: 'OFFSET', targetInvoiceId: inv1.id, refundedOn: TODAY }, { 'Idempotency-Key': key() });
+  const offsetRefund = r.body?.data;
+  check('REF-01 OFFSET: cấn trừ sang hóa đơn cùng hợp đồng, tạo thanh toán CREDIT', r.status === 201 && offsetRefund.refund.method === 'OFFSET' && offsetRefund.refund.targetInvoice?.id === inv1.id && !!offsetRefund.refund.creditPaymentId && offsetRefund.refund.recipientName === null && /^PH-\d{6}-\d{4}$/.test(offsetRefund.refund.refundNumber), r.body);
+  check('REF-01 OFFSET: nguồn còn trả thừa 60.000, đích giảm nợ 40.000', offsetRefund?.invoice.refundDue === 60000 && offsetRefund.invoice.status === 'OVERPAID' && offsetRefund.targetInvoice.balance === targetBalance - 40000, offsetRefund);
+  r = await accountant.get(`/payments?method=CREDIT&invoiceId=${inv1.id}`);
+  const credit = r.body.data?.find((p) => p.id === offsetRefund?.refund.creditPaymentId);
+  check('Thanh toán CREDIT ở hóa đơn được cấn trừ, người nộp là người đứng tên', credit?.amount === 40000 && credit.payer.name === tl.primaryTenantName, r.body);
+  r = await accountant.post(`/payments/${offsetRefund?.refund.creditPaymentId}/cancellation-requests`, { reason: 'Thử hủy khoản cấn trừ' });
+  check('PAY-05 khoản CREDIT: 409 PAYMENT_NOT_CANCELLABLE', r.status === 409 && code(r) === 'PAYMENT_NOT_CANCELLABLE', r.body);
+
+  const cashKey = key();
+  r = await accountant.post(`/invoices/${tlId}/refunds`, cashRefund, { 'Idempotency-Key': cashKey });
+  const cash = r.body?.data;
+  check('REF-01 CASH: trả lại người đứng tên, hóa đơn về PAID', r.status === 201 && cash.refund.recipientName === tl.primaryTenantName && cash.invoice.refundDue === 0 && cash.invoice.refundedAmount === 100000 && cash.invoice.status === 'PAID' && cash.targetInvoice === null, r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, cashRefund, { 'Idempotency-Key': cashKey });
+  check('REF-01 gửi lặp cùng khóa: trả lại phiếu cũ', r.status === 201 && r.body.data.refund.id === cash?.refund.id, r.body);
+  r = await accountant.post(`/invoices/${tlId}/refunds`, { ...cashRefund, amount: 1000 }, { 'Idempotency-Key': key() });
+  check('REF-01 hết tiền trả thừa: 409 NO_REFUND_DUE', r.status === 409 && code(r) === 'NO_REFUND_DUE', r.body);
+  r = await owner.get(`/refunds?invoiceId=${tlId}`);
+  check('REF-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
+  r = await manager.get(`/refunds/${cash?.refund.id}`);
+  check('REF-03 chi tiết có người lập', r.status === 200 && r.body.data.amount === 60000 && r.body.data.recordedBy?.fullName === 'Kế toán', r.body);
+  r = await accountant.get(`/invoices/${tlId}`);
+  check('INV-02 có danh sách phiếu hoàn tiền', r.body.data.refunds?.length === 2 && r.body.data.refundedAmount === 100000, r.body);
+  r = await tenant.get(`/me/invoices/${tlId}`);
+  check('TEN-03 người thuê thấy phiếu hoàn tiền, không thấy người lập', r.status === 200 && r.body.data.refunds?.length === 2 && r.body.data.refunds.every((f) => f.recordedBy === undefined), r.body);
+
+  // Thanh toán của hóa đơn đã hoàn tiền thì không hủy được
+  const inv2Due = (await accountant.get(`/invoices/${inv2.id}`)).body.data.balance;
+  r = await accountant.post('/payments', { invoiceId: inv2.id, amount: inv2Due, method: 'CASH', payerName: 'Người nộp B102', paidOn: TODAY }, { 'Idempotency-Key': key() });
+  const inv2Pay = r.body?.data?.payment;
+  r = await accountant.post(`/invoices/${inv2.id}/adjustments`, { amount: -30000, reason: 'Giảm phí gửi xe tháng trước' });
+  await owner.post(`/adjustments/${r.body.data.id}/approve`);
+  r = await accountant.post(`/invoices/${inv2.id}/refunds`, { amount: 30000, method: 'BANK_TRANSFER', referenceCode: 'FT-HOAN-01', refundedOn: TODAY }, { 'Idempotency-Key': key() });
+  check('REF-01 BANK_TRANSFER', r.status === 201 && r.body.data.refund.referenceCode === 'FT-HOAN-01' && r.body.data.invoice.status === 'PAID', r.body);
+  r = await accountant.post(`/payments/${inv2Pay?.id}/cancellation-requests`, { reason: 'Thử hủy sau khi đã hoàn' });
+  check('PAY-05 thanh toán của hóa đơn đã hoàn: 409 PAYMENT_HAS_REFUND', r.status === 409 && code(r) === 'PAYMENT_HAS_REFUND', r.body);
+
+  r = await owner.get(`/reports/revenue?fromMonth=${CUR}&toMonth=${CUR}`);
+  const revAfter = r.body.data[0];
+  check('RPT-02 không tính CREDIT, trừ tiền trả lại người thuê', revAfter.totalCollected === revBefore.totalCollected + topUp + inv2Due && revAfter.refundedAmount === revBefore.refundedAmount + 90000 && revAfter.netCollected === revAfter.totalCollected - revAfter.refundedAmount, { revBefore, revAfter, topUp, inv2Due });
+  r = await owner.get(`/reports/profit?fromMonth=${CUR}&toMonth=${CUR}`);
+  check('RPT-03 doanh thu là netCollected', r.body.data[0].revenue === revAfter.netCollected, r.body);
 
   r = await tenant.get('/auth/me');
   check('Người thuê sau khi kết thúc: READ_ONLY 30 ngày', r.status === 200 && r.body.data.status === 'READ_ONLY' && r.body.data.tenant.readOnlyUntil === addDays(TODAY, 30), r.body);

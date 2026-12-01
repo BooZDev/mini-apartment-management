@@ -22,6 +22,7 @@ import { MeterReadingsModule } from './meter-readings/meter-readings.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OccupantsModule } from './occupants/occupants.module';
 import { PaymentsModule } from './payments/payments.module';
+import { RefundsModule } from './refunds/refunds.module';
 import { ReportsModule } from './reports/reports.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
@@ -55,6 +56,7 @@ import { UsersModule } from './users/users.module';
     InvoicesModule,
     AdjustmentsModule,
     PaymentsModule,
+    RefundsModule,
     ReportsModule,
     ExpensesModule,
     SearchModule,
