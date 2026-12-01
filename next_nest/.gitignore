@@ -7,3 +7,5 @@ source
 template
 report/**/src
 **/*.docx
+report/checklist
+.env

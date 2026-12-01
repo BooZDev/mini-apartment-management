@@ -128,23 +128,23 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 
 ### L. Câu hỏi để sau (xử lý trong sprint phát triển)
 
-Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn.
+Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn. Ngày 01/12/2026, trước Sprint 3, nhóm chốt toàn bộ: giữ mặc định tạm, riêng Q-56 chọn đóng tiền phòng theo chu kỳ nhiều tháng.
 
 | ID | Thông tin còn thiếu | Câu hỏi cần làm rõ | Vì sao quan trọng | Stakeholder | Ưu tiên | Câu trả lời / Quyết định | Status |
 |---|---|---|---|---|---|---|---|
 | Q-48 | Xử lý tiền cọc | Khi trả phòng, tiền cọc được hoàn hay khấu trừ (công nợ, hư hỏng) thế nào? Ai xác nhận? | Kết thúc hợp đồng, công nợ | CN, QL | TB | Đã chốt 18/11/2026: khi kết thúc, Quản lý thanh lý: hệ thống lập hóa đơn thanh lý (tiền phòng ngày lẻ chưa có hóa đơn tháng, điện nước đến chỉ số trả phòng, khoản phát sinh); tiền cọc cấn trừ vào khoản còn nợ, phần còn lại trả người thuê (BR-38) | Answered |
 | Q-49 | Tháng lẻ ngày | Người thuê vào ở hoặc rời đi giữa tháng: tiền phòng tính theo số ngày hay tròn tháng? | Tính đúng hóa đơn | CN | TB | Tháng đầu của hợp đồng tính theo số ngày ở: tiền phòng và các khoản cố định hằng tháng = đơn giá × số ngày ở ÷ số ngày của tháng; điện nước theo chỉ số; người ở thêm giữa tháng tính từ kỳ sau; trả phòng giữa tháng xử lý khi thanh lý (Q-48). Nhóm chốt 10/11/2026. | Answered |
 | Q-50 | Lịch lập hóa đơn | Hóa đơn tháng lập vào ngày nào? Hạn thanh toán mặc định bao nhiêu ngày? | Trạng thái quá hạn, thông báo | CN, QL | TB | Kế toán lên lịch cho từng kỳ: tháng thu, ngày thu, hạn thanh toán. Không cố định ở đầu hay cuối tháng, tùy từng tòa (nhóm chốt 09/11/2026). | Answered |
-| Q-51 | Sai sót chỉ số công tơ | Chỉ số công tơ nhập sai, thay công tơ mới, chỉ số mới nhỏ hơn cũ: xử lý thế nào? | Tính đúng tiền điện, nước | QL | TB | Mặc định tạm cho MVP: Chặn chỉ số mới nhỏ hơn cũ; chỉ sửa được khi hóa đơn chưa phát hành | Open |
+| Q-51 | Sai sót chỉ số công tơ | Chỉ số công tơ nhập sai, thay công tơ mới, chỉ số mới nhỏ hơn cũ: xử lý thế nào? | Tính đúng tiền điện, nước | QL | TB | Chặn chỉ số mới nhỏ hơn cũ; chỉ sửa được khi hóa đơn chưa phát hành. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
 | Q-52 | Cách tính nước của tòa | Tòa đang tính nước theo khối (có công tơ) hay theo người? | Cấu hình bảng giá ban đầu | CN | TB | Tòa tính nước theo khối (công tơ, có chỉ số bàn giao); hệ thống vẫn cho cấu hình theo người nếu cần. Nhóm chốt 10/11/2026. | Answered |
 | Q-53 | Gia hạn, chấm dứt sớm, chuyển phòng | Quy trình gia hạn, chấm dứt hợp đồng trước hạn và chuyển sang phòng khác là gì? | Vòng đời hợp đồng | CN, QL | Thấp | Gia hạn ngay trên hợp đồng đang có theo phụ lục (ngày kết thúc mới, số và ngày ký phụ lục, có thể đổi giá thuê từ ngày gia hạn), giữ nguyên tài khoản người thuê; chấm dứt sớm = kết thúc hợp đồng; chuyển phòng = kết thúc hợp đồng cũ và nhập hợp đồng mới. Nhóm chốt 10/11/2026. | Answered |
-| Q-54 | Phân loại khoản chi | Khoản chi được phân loại thế nào (sửa chữa, điện nước chung, lương, khác)? | Báo cáo thu – chi – lợi nhuận | CN, KT | Thấp | Mặc định tạm cho MVP: Một danh sách loại chi do Chủ nhà cấu hình | Open |
-| Q-55 | Yêu cầu sửa chữa | Yêu cầu sửa chữa có những trạng thái nào, thời hạn xử lý, có tính phí cho người thuê không? | Cổng người thuê | QL | Thấp | Mặc định tạm cho MVP: Mới → Đang xử lý → Hoàn thành / Từ chối; phí (nếu có) thêm vào hóa đơn dưới dạng khoản phát sinh | Open |
-| Q-56 | Đóng trước nhiều kỳ | Khi đóng trước nhiều tháng: tạo sẵn hóa đơn các tháng sau, hay ghi nhận số dư trả trước? | Mô hình dữ liệu thanh toán | CN, KT | TB | Mặc định tạm cho MVP: MVP chưa hỗ trợ (US-21 mức Could) | Open |
-| Q-57 | Nộp thừa | Có được nộp vượt số còn nợ của hóa đơn không? Nếu có, tiền thừa xử lý ra sao? | Quy tắc ghi nhận thanh toán | KT | TB | Mặc định tạm cho MVP: Chặn nộp vượt số còn nợ | Open |
-| Q-58 | Mẫu hóa đơn, biên lai | Hóa đơn và biên lai cần những thông tin gì? Có mẫu in không? | Biên lai, xuất file | CN | Thấp | Mặc định tạm cho MVP: Thông tin tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ | Open |
-| Q-59 | Cách tính doanh thu | Doanh thu tháng tính theo tiền thực thu trong tháng hay theo tổng hóa đơn đã phát hành trong tháng? | Báo cáo cho Chủ nhà | CN | TB | Mặc định tạm cho MVP: Tiền thực thu trong tháng (không tính thanh toán đã hủy) | Open |
-| Q-60 | Hướng làm tròn | Tổng hóa đơn làm tròn đến 1.000 đ theo hướng nào: lên, xuống hay gần nhất? | Số tiền trên hóa đơn | CN | Thấp | Mặc định tạm cho MVP: Làm tròn gần nhất | Open |
+| Q-54 | Phân loại khoản chi | Khoản chi được phân loại thế nào (sửa chữa, điện nước chung, lương, khác)? | Báo cáo thu – chi – lợi nhuận | CN, KT | Thấp | Một danh sách loại chi do Chủ nhà cấu hình. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-55 | Yêu cầu sửa chữa | Yêu cầu sửa chữa có những trạng thái nào, thời hạn xử lý, có tính phí cho người thuê không? | Cổng người thuê | QL | Thấp | Mới, Đang xử lý, Hoàn thành hoặc Từ chối; phí (nếu có) thêm vào hóa đơn dưới dạng khoản phát sinh. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-56 | Đóng trước nhiều kỳ | Khi đóng trước nhiều tháng: tạo sẵn hóa đơn các tháng sau, hay ghi nhận số dư trả trước? | Mô hình dữ liệu thanh toán | CN, KT | TB | Đóng tiền phòng theo chu kỳ nhiều tháng ghi trong hợp đồng (1 đến 12 tháng, mặc định 1 tháng). Chu kỳ 1 tháng giữ như hiện tại: tiền phòng nằm trong hóa đơn tháng. Chu kỳ từ 2 tháng: tiền phòng thu trước, ở đầu mỗi chu kỳ, bằng một hóa đơn tiền phòng riêng cho cả chu kỳ; chu kỳ đầu thu ngay khi vào ở (lập khi nhập hợp đồng, hạn thanh toán là ngày bắt đầu hợp đồng); các chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ, hạn thanh toán là ngày bắt đầu chu kỳ. Hóa đơn tháng của các hợp đồng này chỉ có điện nước, dịch vụ, gửi xe. Tháng đầu lẻ ngày tính theo ngày (Q-49); chu kỳ cuối không vượt ngày kết thúc hợp đồng; giá mới khi gia hạn áp dụng từ chu kỳ sau. Thanh lý không tính lại tiền phòng của những ngày đã thu; hoàn tiền ngày chưa ở (nếu hợp đồng quy định) làm bằng phiếu điều chỉnh như BR-38. Nhóm chốt 01/12/2026. | Answered |
+| Q-57 | Nộp thừa | Có được nộp vượt số còn nợ của hóa đơn không? Nếu có, tiền thừa xử lý ra sao? | Quy tắc ghi nhận thanh toán | KT | TB | Chặn nộp vượt số còn nợ. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-58 | Mẫu hóa đơn, biên lai | Hóa đơn và biên lai cần những thông tin gì? Có mẫu in không? | Biên lai, xuất file | CN | Thấp | Thông tin tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-59 | Cách tính doanh thu | Doanh thu tháng tính theo tiền thực thu trong tháng hay theo tổng hóa đơn đã phát hành trong tháng? | Báo cáo cho Chủ nhà | CN | TB | Tiền thực thu trong tháng (không tính thanh toán đã hủy). Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-60 | Hướng làm tròn | Tổng hóa đơn làm tròn đến 1.000 đ theo hướng nào: lên, xuống hay gần nhất? | Số tiền trên hóa đơn | CN | Thấp | Làm tròn gần nhất. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
 
 ---
 
@@ -152,9 +152,9 @@ Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phá
 
 | Trạng thái | Số câu | Ghi chú |
 |---|---|---|
-| Answered | 47 | Q-01…Q-46 (trừ 5 câu Không áp dụng), Q-47, Q-48, Q-49, Q-50, Q-52 và Q-53 |
+| Answered | 55 | Q-01…Q-46 (trừ 5 câu Không áp dụng), Q-47…Q-60 |
 | Không áp dụng | 5 | Q-03, Q-04 (không còn tổ dân phố, Tổ phó); Q-27, Q-28, Q-29 (không còn khoản đóng góp) |
-| Open | 8 | Q-51, Q-54…Q-60, nhóm câu hỏi **để sau**; đều có mặc định tạm nên không chặn MVP |
+| Open | 0 | Nhóm câu hỏi **để sau** (Q-51, Q-54…Q-60) đã chốt ngày 01/12/2026 |
 | **Tổng** | **60** | |
 
 Toàn bộ 22 câu mức **Cao** ban đầu đã được trả lời hoặc xác định không áp dụng. Không còn câu hỏi nào **chặn** việc thiết kế.

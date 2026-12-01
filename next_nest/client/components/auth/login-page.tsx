@@ -1,6 +1,7 @@
 "use client"
 
 import { Info, LogIn, ShieldCheck } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
@@ -148,6 +149,16 @@ function LoginForm() {
           khẩu tạm. Hệ thống không có chức năng tự đăng ký tài khoản.
         </p>
       </div>
+
+      {/* Chỉ khi chạy next dev; bản build production bỏ hẳn đoạn này */}
+      {process.env.NODE_ENV === "development" && (
+        <Link
+          href="/dev/login"
+          className="mt-4 block text-center text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Đăng nhập nhanh tài khoản thử (chỉ khi phát triển)
+        </Link>
+      )}
     </div>
   )
 }

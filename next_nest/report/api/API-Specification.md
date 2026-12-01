@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.10, ngày 29/11/2026.
+Phiên bản 0.11, ngày 01/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -160,7 +160,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 ### 2.9. Thời gian và tiền
 
 - "Hôm nay", hạn thanh toán, kỳ hóa đơn đều tính theo múi giờ **Asia/Ho_Chi_Minh**.
-- Thành tiền mỗi dòng hóa đơn = số lượng × đơn giá, là số nguyên đồng; riêng dòng tính theo ngày ở tháng đầu của hợp đồng thì nhân thêm tỷ lệ số ngày và làm tròn đến đồng (BIL-04 bước 6). Chỉ **tổng hóa đơn** được làm tròn đến 1.000 đ, theo hướng **gần nhất**: phần lẻ từ 500 đ trở lên làm tròn lên.
+- Thành tiền mỗi dòng hóa đơn = số lượng × đơn giá, là số nguyên đồng; riêng dòng tính theo ngày (tháng đầu của hợp đồng ở BIL-04 bước 6, tháng lẻ ngày của hóa đơn tiền phòng theo chu kỳ ở mục 5.8) thì nhân thêm tỷ lệ số ngày và làm tròn đến đồng. Chỉ **tổng hóa đơn** được làm tròn đến 1.000 đ, theo hướng **gần nhất**: phần lẻ từ 500 đ trở lên làm tròn lên.
 
 ---
 
@@ -206,7 +206,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | CTR-01 | GET | `/contracts` | Danh sách hợp đồng | MANAGER, OWNER, ACCOUNTANT |
 | CTR-02 | POST | `/contracts` | Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê | MANAGER |
 | CTR-03 | GET | `/contracts/{contractId}` | Chi tiết hợp đồng | MANAGER, OWNER, ACCOUNTANT |
-| CTR-04 | POST | `/contracts/{contractId}/end` | Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc | MANAGER |
+| CTR-04 | POST | `/contracts/{contractId}/end` | Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc và tiền phòng hoàn lại | MANAGER |
 | CTR-05 | PUT | `/contracts/{contractId}/services` | Cập nhật dịch vụ đăng ký | MANAGER |
 | CTR-06 | PATCH | `/contracts/{contractId}` | Sửa thông tin hợp đồng nhập sai | MANAGER |
 | CTR-07 | POST | `/contracts/{contractId}/renew` | Gia hạn hợp đồng theo phụ lục | MANAGER |
@@ -341,8 +341,8 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | `CalculationMethod` | `CONTRACT_RENT`, `METER`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE`, `MANUAL` | Theo hợp đồng; theo chỉ số; theo người; theo phòng; theo xe; nhập tay |
 | `MeterType` | `ELECTRICITY`, `WATER` | Công tơ điện, nước |
 | `InvoiceStatus` | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERDUE` | Chưa thanh toán, thanh toán một phần, đã thanh toán, quá hạn. `OVERDUE` **tính khi đọc** (mục 4.3) |
-| `PaymentMethod` | `CASH`, `BANK_TRANSFER`, `DEPOSIT` | Tiền mặt, chuyển khoản, cấn trừ tiền cọc khi thanh lý (chỉ do CTR-04 tạo, không hủy được) |
-| `InvoiceType` | `MONTHLY`, `SETTLEMENT` | Hóa đơn tháng; hóa đơn thanh lý khi kết thúc hợp đồng |
+| `PaymentMethod` | `CASH`, `BANK_TRANSFER`, `DEPOSIT`, `RENT_REFUND` | Tiền mặt, chuyển khoản, cấn trừ tiền cọc khi thanh lý, cấn trừ tiền phòng trả trước được hoàn khi thanh lý. `DEPOSIT` và `RENT_REFUND` chỉ do CTR-04 tạo, không hủy được |
+| `InvoiceType` | `MONTHLY`, `SETTLEMENT`, `RENT_CYCLE` | Hóa đơn tháng; hóa đơn thanh lý khi kết thúc hợp đồng; hóa đơn tiền phòng thu trước theo chu kỳ nhiều tháng (mục 5.8) |
 | `PaymentStatus` | `VALID`, `PENDING_CANCELLATION`, `CANCELLED` | Hợp lệ; đang chờ duyệt hủy (vẫn được tính); đã hủy |
 | `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED` | Dùng cho phiếu điều chỉnh, yêu cầu hủy, yêu cầu thay đổi người ở |
 | `RequestType` | `OCCUPANT_CHANGE`, `MAINTENANCE` | Thay đổi người ở; sửa chữa, phản ánh |
@@ -443,6 +443,8 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `startDate`, `endDate` | date | |
 | `monthlyRent` | money | Giá thuê ban đầu theo hợp đồng |
 | `currentMonthlyRent` | money | Giá thuê đang áp dụng hôm nay (sau các lần gia hạn có đổi giá) |
+| `rentCycleMonths` | integer | Chu kỳ thu tiền phòng ban đầu theo hợp đồng, 1 đến 12 tháng. 1 là thu trong hóa đơn tháng; từ 2 là thu trước theo chu kỳ (mục 5.8) |
+| `currentRentCycleMonths` | integer | Chu kỳ đang áp dụng hôm nay (sau các lần gia hạn có đổi chu kỳ) |
 | `deposit` | money | Tiền cọc |
 | `initialReadings` | đối tượng[] | Chỉ số công tơ bàn giao lúc nhận phòng; mỗi phần tử: `meterType`, `reading` |
 | `status` | ContractStatus | |
@@ -454,10 +456,13 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `settlementInvoiceId` | id \| null | Hóa đơn thanh lý, nếu có |
 | `depositApplied` | money | Tổng tiền cọc đã cấn trừ vào hóa đơn |
 | `depositRefundAmount` | money \| null | Số tiền cọc trả lại người thuê khi thanh lý |
+| `rentRefund` | money \| null | Tiền phòng trả trước được hoàn khi thanh lý theo điều khoản hợp đồng (CTR-04); `null` khi chưa kết thúc |
+| `rentRefundApplied` | money | Phần tiền phòng hoàn lại đã cấn trừ vào hóa đơn |
+| `rentRefundReturned` | money \| null | Phần tiền phòng hoàn lại trả cho người thuê khi thanh lý |
 | `services` | ContractService[] | Dịch vụ đăng ký |
 | `occupants` | OccupantSummary[] | Lọc trường theo mục 2.6 |
 | `tenantUserId` | id | Tài khoản người thuê |
-| `renewals` | đối tượng[] | Các lần gia hạn: `addendumNumber`, `signedOn`, `previousEndDate`, `newEndDate`, `monthlyRent` (giá mới hoặc `null`), `effectiveFrom` |
+| `renewals` | đối tượng[] | Các lần gia hạn: `addendumNumber`, `signedOn`, `previousEndDate`, `newEndDate`, `monthlyRent` (giá mới hoặc `null`), `rentCycleMonths` (chu kỳ mới hoặc `null`), `effectiveFrom` |
 | `createdAt` | datetime | |
 
 #### ContractService: Dịch vụ đăng ký
@@ -542,7 +547,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `unitPrice` | money | |
 | `amount` | money | `quantity × unitPrice`; dòng tính theo ngày: `quantity × unitPrice × daysCharged ÷ daysInPeriod`, làm tròn đến đồng |
 | `previousReading`, `currentReading` | integer \| null | Chỉ có ở dòng `METER` |
-| `daysCharged`, `daysInPeriod` | integer \| null | Chỉ có ở dòng tính theo ngày (tháng đầu của hợp đồng): số ngày tính và số ngày của tháng |
+| `daysCharged`, `daysInPeriod` | integer \| null | Chỉ có ở dòng tính theo ngày (tháng đầu của hợp đồng, tháng lẻ ngày của hóa đơn tiền phòng theo chu kỳ): số ngày tính và số ngày của tháng |
 
 Sau khi phát hành, mọi giá trị của dòng được **chụp lại**, không đọc lại bảng giá.
 
@@ -560,14 +565,15 @@ Sau khi phát hành, mọi giá trị của dòng được **chụp lại**, kh�
 | Trường | Kiểu | Mô tả |
 |---|---|---|
 | `id` | id | |
-| `code` | string | Mã do hệ thống sinh: hóa đơn tháng `HD-YYYYMM-<mã phòng>`, ví dụ `HD-202611-P101`; hóa đơn thanh lý `TL-YYYYMMDD-<mã phòng>`, ví dụ `TL-20261110-P105` |
+| `code` | string | Mã do hệ thống sinh: hóa đơn tháng `HD-YYYYMM-<mã phòng>`, ví dụ `HD-202611-P101`; hóa đơn thanh lý `TL-YYYYMMDD-<mã phòng>`, ví dụ `TL-20261110-P105`; hóa đơn tiền phòng theo chu kỳ `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ, ví dụ `TP-20261120-P102` |
 | `invoiceType` | InvoiceType | |
-| `periodId`, `period` | id, period \| null | `null` với hóa đơn thanh lý |
+| `periodId`, `period` | id, period \| null | `null` với hóa đơn thanh lý và hóa đơn tiền phòng theo chu kỳ |
+| `coverageFrom`, `coverageTo` | date \| null | Khoảng ngày mà tiền phòng được trả, chỉ có ở hóa đơn `RENT_CYCLE` |
 | `roomId`, `roomCode` | id, string | |
 | `contractId` | id | |
 | `primaryTenantName` | string | |
 | `issuedAt` | datetime | |
-| `billingDate` | date | Ngày thu theo lịch của kỳ; hóa đơn thanh lý: ngày kết thúc thực tế |
+| `billingDate` | date | Ngày thu theo lịch của kỳ; hóa đơn thanh lý: ngày kết thúc thực tế; hóa đơn tiền phòng theo chu kỳ: ngày bắt đầu chu kỳ |
 | `dueDate` | date | |
 | `totalAmount` | money | Tổng sau làm tròn |
 | `adjustmentTotal` | integer | Tổng phiếu điều chỉnh **đã duyệt**, có thể âm |
@@ -730,7 +736,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `EXPENSE_CREATED` | EXP-04 |
 | `PERSONAL_DATA_VIEWED`, `PERSONAL_DATA_EXPORTED` | OCC-03, OCC-06 |
 | `CONTRACT_CREATED`, `CONTRACT_UPDATED`, `CONTRACT_RENEWED`, `CONTRACT_ENDED`, `OCCUPANT_CREATED`, `OCCUPANT_UPDATED`, `OCCUPANT_MOVED_OUT` | CTR-02, CTR-06, CTR-07, CTR-04, OCC-02, OCC-04, OCC-05, REQ-03 |
-| `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED` | CTR-04 |
+| `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`, `RENT_REFUND_APPLIED` | CTR-04 |
+| `RENT_CYCLE_INVOICE_ISSUED` | CTR-02; tác vụ định kỳ hằng ngày (người thực hiện là hệ thống) |
 | `USER_CREATED`, `USER_ROLES_CHANGED`, `USER_LOCKED`, `USER_UNLOCKED`, `PASSWORD_RESET` | USR-02, USR-05, USR-06, USR-07, USR-08 |
 
 ---
@@ -998,7 +1005,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 | Endpoint | `POST /api/v1/contracts` |
 | Vai trò | MANAGER |
 | Header | `Idempotency-Key` (khuyến nghị) |
-| Ghi nhật ký | Có (`CONTRACT_CREATED`) |
+| Ghi nhật ký | Có (`CONTRACT_CREATED`; thêm `RENT_CYCLE_INVOICE_ISSUED` khi lập hóa đơn chu kỳ đầu) |
 
 **Dữ liệu vào**
 
@@ -1010,6 +1017,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 | `startDate` | date | Có | Có thể ở quá khứ, hôm nay hoặc tương lai |
 | `endDate` | date | Có | Sau `startDate` |
 | `monthlyRent` | money | Có | > 0. Giao diện điền sẵn bằng `listedPrice` của phòng |
+| `rentCycleMonths` | integer | Không | Chu kỳ thu tiền phòng ghi trong hợp đồng, 1 đến 12 tháng; mặc định 1 |
 | `deposit` | money | Có | ≥ 0 |
 | `initialReadings` | đối tượng[] | Điều kiện | Bắt buộc với mỗi loại công tơ đang dùng (có khoản thu `METER` đang dùng). Mỗi phần tử: `meterType`, `reading` (integer ≥ 0, lấy từ biên bản bàn giao). Là chỉ số cũ của kỳ đầu tiên của hợp đồng |
 | `primaryTenant` | OccupantInput | Có | Đủ các trường bắt buộc của OccupantInput |
@@ -1018,7 +1026,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 | `tenantUsername` | string | Có | Như `username` ở USR-02; gợi ý dùng SĐT của người đứng tên. Tên gợi ý đã tồn tại (ví dụ tài khoản cũ của người thuê quay lại) thì giao diện gợi ý thêm hậu tố `.2`, `.3`… (CTR-09) |
 | `note` | string | Không | Tối đa 500 ký tự |
 
-**Phản hồi**: `201`, `data` gồm `contract` (**Contract**) và `tenantAccount`: `userId`, `username`, `temporaryPassword` (chỉ trả một lần).
+**Phản hồi**: `201`, `data` gồm `contract` (**Contract**), `tenantAccount`: `userId`, `username`, `temporaryPassword` (chỉ trả một lần), và `rentCycleInvoice` (**InvoiceSummary** của chu kỳ đầu khi `rentCycleMonths` từ 2, ngược lại `null`).
 
 **Lỗi**
 - `VALIDATION_ERROR` (400): thiếu trường; `details` chỉ rõ từng trường thiếu, ví dụ `primaryTenant.idNumber`, hoặc chỉ số bàn giao còn thiếu trong `initialReadings`; `endDate` có `code = END_BEFORE_START`; `signedOn` có `code = DATE_IN_FUTURE`.
@@ -1035,6 +1043,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 4. Lưu dịch vụ đăng ký, `fromPeriod` = kỳ chứa `startDate`; lưu chỉ số bàn giao làm chỉ số cũ của kỳ đầu tiên (kỳ chứa `startDate`), kể cả khi phòng đã có chỉ số của người thuê trước.
 5. Tạo tài khoản **mới** vai trò `TENANT` cho đúng hợp đồng này, kể cả người từng thuê trước đây; sinh mật khẩu tạm; `mustChangePassword = true`. Hợp đồng `UPCOMING` cũng được cấp tài khoản ngay.
 6. Trạng thái phòng thành `OCCUPIED` **từ `startDate`**. Nếu `startDate` trong tương lai, phòng vẫn `VACANT` đến ngày đó.
+7. `rentCycleMonths` từ 2: lập hóa đơn tiền phòng của **chu kỳ đầu** ngay trong giao dịch này theo mục 5.8 (hạn thanh toán là `startDate`), tạo thông báo `INVOICE_ISSUED`, ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED`. Các chu kỳ sau do tác vụ định kỳ lập.
 
 **Nhập muộn**: `startDate` ở quá khứ thì phòng `OCCUPIED` ngay. Nếu kỳ đó đã phát hành cho các phòng khác, phòng này vẫn hiện `READY` ở BIL-04 và phát hành được bằng BIL-05.
 
@@ -1072,9 +1081,9 @@ Quản lý không xem được danh sách tài khoản (USR-01), nên màn hình
 | Endpoint | `POST /api/v1/contracts/{contractId}/end` |
 | Vai trò | MANAGER |
 | Header | `Idempotency-Key` (khuyến nghị) |
-| Ghi nhật ký | Có (`CONTRACT_ENDED`, `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`) |
+| Ghi nhật ký | Có (`CONTRACT_ENDED`, `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED`, `RENT_REFUND_APPLIED`) |
 
-Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số trả phòng, lập hóa đơn thanh lý, cấn trừ tiền cọc. Giao diện gọi CTR-08 để Quản lý xem trước, rồi mới gọi endpoint này.
+Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số trả phòng, lập hóa đơn thanh lý, cấn trừ tiền phòng hoàn lại (nếu có) và tiền cọc. Giao diện gọi CTR-08 để Quản lý xem trước, rồi mới gọi endpoint này.
 
 **Dữ liệu vào**
 
@@ -1084,10 +1093,11 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 | `finalReadings` | đối tượng[] | Điều kiện | Bắt buộc với hợp đồng `ACTIVE`: mỗi loại công tơ có khoản thu `METER` đang dùng một phần tử `meterType`, `reading` (integer, không nhỏ hơn chỉ số gần nhất của phòng trong thời gian hợp đồng). Không gửi với hợp đồng `UPCOMING` |
 | `extraCharges` | đối tượng[] | Không | Khoản phát sinh khi trả phòng: `description` (1 đến 100 ký tự), `amount` (money > 0). Ví dụ hư hỏng, vệ sinh phòng, phạt chấm dứt trước hạn theo hợp đồng |
 | `applyDeposit` | boolean | Không | Mặc định `true`: cấn trừ tiền cọc vào các khoản còn nợ của hợp đồng. `false`: không cấn trừ, trả lại toàn bộ tiền cọc |
+| `rentRefund` | money | Không | ≥ 0, mặc định 0. Tiền phòng trả trước được hoàn theo điều khoản hợp đồng; hợp đồng không quy định hoàn thì để 0. Không vượt `unusedPrepaidRent.amount` của CTR-08 (`OUT_OF_RANGE`) |
 | `dueDate` | date | Không | Hạn thanh toán của hóa đơn thanh lý; mặc định bằng `endedOn`; không trước `endedOn` |
 | `endNote` | string | Không | Tối đa 1.000 ký tự |
 
-**Phản hồi**: `200`, `data` gồm `contract` (**Contract**), `settlementInvoice` (**Invoice**, `null` khi không có khoản nào phải thu), `deposit`: `amount`, `applied`, `refund`.
+**Phản hồi**: `200`, `data` gồm `contract` (**Contract**), `settlementInvoice` (**Invoice**, `null` khi không có khoản nào phải thu), `deposit`: `amount`, `applied`, `refund`, và `rentRefund`: `amount`, `applied`, `refund`.
 
 **Lỗi**: `CONTRACT_ALREADY_ENDED` (409); `VALIDATION_ERROR` (400): thiếu chỉ số trả phòng có `code = FINAL_READING_REQUIRED`, chỉ số nhỏ hơn chỉ số gần nhất có `code = READING_DECREASED`, `endedOn` ngoài khoảng cho phép có `code = OUT_OF_RANGE`; `IDEMPOTENCY_KEY_REUSED` (409).
 
@@ -1096,11 +1106,13 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 2. Tính các dòng của hóa đơn thanh lý theo CTR-08, bước 1 đến 4.
 3. Ghi `endedOn`, chỉ số trả phòng, `endNote`; người ở chưa có ngày rời được ghi `moveOutDate = endedOn`; dịch vụ đăng ký kết thúc ở kỳ chứa `endedOn`; phòng thành `VACANT`.
 4. Có ít nhất một dòng: lập hóa đơn `SETTLEMENT`, mã `TL-YYYYMMDD-<mã phòng>` theo `endedOn`, `billingDate = endedOn`; chụp các dòng; tạo thông báo `INVOICE_ISSUED` cho người thuê.
-5. `applyDeposit = true` và tiền cọc lớn hơn 0: cấn trừ lần lượt vào hóa đơn thanh lý, rồi các hóa đơn còn nợ khác của hợp đồng theo `dueDate` sớm nhất. Mỗi lần là một **Payment** `method = DEPOSIT`, `paidOn = endedOn`, người nộp là người đứng tên, số tiền bằng số nhỏ hơn giữa phần cọc còn lại và số còn nợ của hóa đơn đó.
-6. Ghi `depositRefundAmount` = tiền cọc trừ tổng đã cấn trừ. Cọc không đủ thì phần thiếu vẫn là công nợ của hợp đồng; Kế toán thu bằng PAY-01 như hóa đơn thường.
+5. Cấn trừ lần lượt **tiền phòng hoàn lại** (`rentRefund` lớn hơn 0), rồi **tiền cọc** (`applyDeposit = true` và tiền cọc lớn hơn 0), vào hóa đơn thanh lý, rồi các hóa đơn còn nợ khác của hợp đồng theo `dueDate` sớm nhất. Mỗi lần là một **Payment** `method = RENT_REFUND` hoặc `DEPOSIT`, `paidOn = endedOn`, người nộp là người đứng tên, số tiền bằng số nhỏ hơn giữa phần còn lại của khoản đang cấn trừ và số còn nợ của hóa đơn đó.
+6. Ghi `rentRefund`, `rentRefundApplied`, `rentRefundReturned` = tiền phòng hoàn lại trừ phần đã cấn trừ; `depositRefundAmount` = tiền cọc trừ tổng đã cấn trừ. Không đủ cấn trừ thì phần thiếu vẫn là công nợ của hợp đồng; Kế toán thu bằng PAY-01 như hóa đơn thường.
 7. Tài khoản người thuê chuyển `READ_ONLY` trong 30 ngày kể từ `endedOn`, dù còn nợ hay đã trả hết, rồi thành `LOCKED`; trong 30 ngày đó người thuê xem được hóa đơn thanh lý.
 
 Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: hóa đơn thanh lý không có dòng tiền phòng của tháng đó; nếu hợp đồng quy định hoàn tiền những ngày chưa ở, Kế toán lập phiếu điều chỉnh giảm cho hóa đơn tháng (ADJ-01).
+
+**Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): hóa đơn thanh lý không tính lại tiền phòng của những ngày đã có hóa đơn tiền phòng, kể cả hóa đơn chưa trả. Kết thúc trước hạn thì **tôn trọng hợp đồng**: hệ thống không tự hoàn tiền phòng của những ngày chưa ở. Hợp đồng quy định hoàn thì Quản lý nhập số tiền vào `rentRefund` (CTR-08 gợi ý số tiền tính theo ngày); hợp đồng quy định phạt chấm dứt trước hạn thì nhập vào `extraCharges`. Không dùng phiếu điều chỉnh giảm như hóa đơn tháng, vì hóa đơn tiền phòng thường đã trả đủ mà phiếu điều chỉnh không được làm số phải trả nhỏ hơn số đã trả (`ADJUSTMENT_BELOW_PAID`). Hợp đồng đã kết thúc thì tác vụ định kỳ không lập thêm chu kỳ nào.
 
 #### CTR-08 Xem trước thanh lý
 
@@ -1120,6 +1132,8 @@ Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: 
 | `lines` | InvoiceLine[] | Các dòng của hóa đơn thanh lý |
 | `subtotal`, `roundingAmount`, `totalAmount` | money, integer, money | Như hóa đơn tháng |
 | `otherOutstanding` | money | Tổng còn nợ của các hóa đơn khác của hợp đồng |
+| `unusedPrepaidRent` | đối tượng \| null | Tiền phòng đã lập trên hóa đơn tiền phòng theo chu kỳ cho những ngày sau `endedOn`: `from`, `to`, `amount`. Là mức tối đa của `rentRefund`, để Quản lý đối chiếu với điều khoản hợp đồng. `null` khi không có |
+| `rentRefund` | đối tượng | `amount` (tiền phòng hoàn lại, bằng `rentRefund` gửi lên), `applied` (sẽ cấn trừ), `refund` (sẽ trả lại) |
 | `deposit` | đối tượng | `amount` (tiền cọc), `applied` (sẽ cấn trừ), `refund` (sẽ trả lại) |
 | `remainingDebt` | money | Công nợ của hợp đồng còn lại sau khi cấn trừ |
 
@@ -1127,10 +1141,13 @@ Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: 
 
 **Quy tắc tính**
 1. **Khoảng chưa có hóa đơn tháng**: từ ngày sau ngày cuối của tháng có hóa đơn tháng gần nhất của hợp đồng (chưa có hóa đơn tháng nào thì từ `startDate`) đến `endedOn`. Rỗng nếu `endedOn` không sau ngày đó.
-2. **Tiền phòng và khoản cố định**: với mỗi tháng thuộc khoảng ở bước 1, các dòng `CONTRACT_RENT`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE` tính như BIL-04 bước 3 đến 6, ngày chốt là ngày đầu của khoảng trong tháng đó. Tháng không trọn tính theo số ngày: `daysCharged` = số ngày của khoảng trong tháng (tính cả hai đầu), `daysInPeriod` = số ngày của tháng.
+2. **Tiền phòng và khoản cố định**: với mỗi tháng thuộc khoảng ở bước 1, các dòng `CONTRACT_RENT`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE` tính như BIL-04 bước 3 đến 6, ngày chốt là ngày đầu của khoảng trong tháng đó. Tháng không trọn tính theo số ngày: `daysCharged` = số ngày của khoảng trong tháng (tính cả hai đầu), `daysInPeriod` = số ngày của tháng. Dòng `CONTRACT_RENT` chỉ tính những ngày thuộc đoạn có chu kỳ 1 tháng; ngày thuộc đoạn có chu kỳ từ 2 tháng đã nằm trên hóa đơn tiền phòng (mục 5.8).
 3. **Điện, nước**: chỉ số cũ là chỉ số mới của kỳ gần nhất **đã phát hành hóa đơn** của phòng trong thời gian hợp đồng, chưa có kỳ nào thì là chỉ số bàn giao; chỉ số mới là chỉ số trả phòng; đơn giá hiệu lực tại `endedOn`. Không phụ thuộc khoảng ở bước 1.
 4. **Khoản phát sinh**: mỗi phần tử `extraCharges` là một dòng `MANUAL`. Dòng có `quantity = 0` không xuất hiện. Tổng làm tròn như BIL-04 bước 8.
-5. **Tiền cọc**: như CTR-04 bước 5, 6, tính trên số còn nợ hiện tại.
+5. **Tiền phòng hoàn lại, tiền cọc**: như CTR-04 bước 5, 6, tính trên số còn nợ hiện tại.
+6. **Tiền phòng trả trước chưa dùng** (`unusedPrepaidRent`): trên các hóa đơn `RENT_CYCLE` của hợp đồng, phần tiền phòng của những ngày sau `endedOn`. Mỗi dòng tháng tính `unitPrice × số ngày sau endedOn trong khoảng của dòng ÷ số ngày của tháng`, làm tròn đến đồng; `amount` là tổng, không làm tròn đến 1.000 đ.
+
+**Ví dụ** (hợp đồng thu theo chu kỳ): hợp đồng P102 ở ví dụ của mục 5.8, chu kỳ 2 (01/02/2027 đến 30/04/2027, 9.000.000) đã trả đủ. Kết thúc 15/03/2027; hợp đồng quy định hoàn tiền phòng những tháng trọn chưa ở. `unusedPrepaidRent`: `from` 16/03/2027, `to` 30/04/2027, `amount` = 3.000.000 × 16/31 + 3.000.000 = 4.548.387. Theo hợp đồng chỉ hoàn tháng 4, Quản lý nhập `rentRefund` = 3.000.000. Hóa đơn thanh lý không có dòng tiền phòng; 3.000.000 cấn trừ vào hóa đơn thanh lý trước, phần còn lại trả người thuê cùng tiền cọc.
 
 **Ví dụ**: phòng P105, giá thuê 3.000.000, tiền cọc 3.000.000, 2 người ở, đăng ký wifi và 1 xe máy. Hóa đơn tháng gần nhất là kỳ 2026-10, đã trả đủ; chỉ số kỳ 2026-10: điện 1.350, nước 48. Kết thúc 10/11/2026, chỉ số trả phòng: điện 1.400, nước 50; phát sinh "Sửa vòi nước" 150.000. Tháng 11 có 30 ngày, tính 10 ngày.
 
@@ -1163,11 +1180,11 @@ Tiền cọc: `applied` = 1.459.000, `refund` = 1.541.000, `remainingDebt` = 0.
 
 Hợp đồng được nhập lại từ bản giấy nên dễ gõ sai. Endpoint này để sửa lỗi nhập, không dùng để thay đổi điều khoản đã ký.
 
-**Dữ liệu vào** (chỉ gửi trường cần đổi): `contractNumber`, `signedOn`, `startDate`, `endDate`, `monthlyRent`, `deposit`, `initialReadings`, `note`, với ràng buộc như CTR-02. Thông tin người ở sửa bằng OCC-04.
+**Dữ liệu vào** (chỉ gửi trường cần đổi): `contractNumber`, `signedOn`, `startDate`, `endDate`, `monthlyRent`, `rentCycleMonths`, `deposit`, `initialReadings`, `note`, với ràng buộc như CTR-02. Thông tin người ở sửa bằng OCC-04. Đổi chu kỳ theo phụ lục đã ký thì dùng CTR-07.
 
 **Phản hồi**: `200` **Contract**.
 
-**Lỗi**: `CONTRACT_HAS_INVOICE` (409: đổi `startDate`, `monthlyRent` hoặc `initialReadings` khi hợp đồng đã có hóa đơn; sai về tiền trên hóa đơn dùng phiếu điều chỉnh, ADJ-01), `CONTRACT_PERIOD_OVERLAP` (409), `CONTRACT_NUMBER_TAKEN` (409), `CONTRACT_ALREADY_ENDED` (409), `VALIDATION_ERROR` (400).
+**Lỗi**: `CONTRACT_HAS_INVOICE` (409: đổi `startDate`, `endDate`, `monthlyRent`, `rentCycleMonths` hoặc `initialReadings` khi hợp đồng đã có hóa đơn; riêng `endDate` chỉ bị chặn khi ngày kết thúc cũ hoặc mới nằm trong khoảng `coverageFrom` đến `coverageTo` của một hóa đơn tiền phòng theo chu kỳ đã lập, vì chu kỳ cuối tính theo ngày kết thúc; sai về tiền trên hóa đơn dùng phiếu điều chỉnh, ADJ-01), `CONTRACT_PERIOD_OVERLAP` (409), `CONTRACT_NUMBER_TAKEN` (409), `CONTRACT_ALREADY_ENDED` (409), `VALIDATION_ERROR` (400).
 
 **Quy tắc xử lý**: đổi `startDate` thì `moveInDate` của những người vào ở từ đầu hợp đồng đổi theo.
 
@@ -1189,6 +1206,7 @@ Gia hạn ngay trên hợp đồng đang có theo phụ lục đã ký; tài kho
 | `addendumNumber` | string | Không | Số phụ lục, 1 đến 50 ký tự |
 | `signedOn` | date | Có | Ngày ký phụ lục; không sau hôm nay |
 | `newMonthlyRent` | money | Không | > 0; giá thuê mới, áp dụng từ ngày sau `endDate` cũ. Không gửi thì giữ giá cũ |
+| `newRentCycleMonths` | integer | Không | 1 đến 12; chu kỳ thu tiền phòng mới theo phụ lục, áp dụng từ ngày sau `endDate` cũ. Không gửi thì giữ chu kỳ cũ. Chu kỳ chỉ đổi được khi gia hạn |
 | `note` | string | Không | Tối đa 500 ký tự |
 
 **Phản hồi**: `200` **Contract**, có thêm lần gia hạn trong `renewals`.
@@ -1196,6 +1214,8 @@ Gia hạn ngay trên hợp đồng đang có theo phụ lục đã ký; tài kho
 **Lỗi**: `CONTRACT_ALREADY_ENDED` (409), `CONTRACT_PERIOD_OVERLAP` (409: thời gian gia hạn trùng hợp đồng khác của phòng, ví dụ hợp đồng của người thuê kế tiếp), `VALIDATION_ERROR` (400: `newEndDate` không sau `endDate` hiện tại thì `code = OUT_OF_RANGE`; `signedOn` sau hôm nay thì `code = DATE_IN_FUTURE`).
 
 **Quy tắc xử lý** (một giao dịch): lưu lần gia hạn, cập nhật `endDate` của hợp đồng. Nếu có `newMonthlyRent`, BIL-04 dùng giá này cho các kỳ có ngày chốt từ ngày hiệu lực trở đi; hóa đơn các kỳ trước không đổi. Kỳ chuyển sang giá mới không chia theo ngày.
+
+Mỗi lần gia hạn mở một **đoạn** mới của hợp đồng, từ `effectiveFrom` đến `newEndDate`, với giá thuê và chu kỳ của đoạn đó. Chu kỳ tính riêng trong từng đoạn (mục 5.8), nên chu kỳ cuối của đoạn cũ luôn dừng ở `endDate` cũ, giá mới và chu kỳ mới bắt đầu từ chu kỳ đầu của đoạn mới. Đoạn mới có chu kỳ từ 2 tháng thì tác vụ định kỳ lập hóa đơn tiền phòng của đoạn đó; đoạn mới có chu kỳ 1 tháng thì tiền phòng quay lại hóa đơn tháng.
 
 ### 5.5. Người ở
 

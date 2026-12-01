@@ -12,7 +12,7 @@
 
 | STT | Họ và tên | MSSV | Vai trò trong nhóm |
 |---|---|---|---|
-| 1 | Trần Tuấn Anh | 20235266 | Project manager, Scrum master, Backend dev |
+| 1 | Trần Tuấn Anh | 20235266 | Project manager, Scrum master, Backend dev, Frontend dev |
 | 2 | Đoàn Minh Hùng | 202416503 | Frontend dev, Tester |
 | 3 | Nguyễn Tuấn Dũng | 202416460 | Frontend dev |
 | 4 | Ngô Đình Ninh | 202416310 | Frontend dev |

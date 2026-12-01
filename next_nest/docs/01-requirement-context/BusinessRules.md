@@ -51,7 +51,7 @@
 | BR-23 | Mã hóa đơn do hệ thống **tự sinh** | [QĐ Q-20] | Đã chốt |
 | BR-24 | Kiểm tra dữ liệu khoản thu: tên khoản thu hợp lệ; đơn giá là số hợp lệ. Thông báo lỗi tương ứng như ở test case Chương 9 | [C9] (đã điều chỉnh: mã tự sinh) | Đã chốt |
 | BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt | [QĐ Q-19, Q-24; D-16] | Đã chốt |
-| BR-26 | Được đóng trước nhiều kỳ tiền phòng | [QĐ Q-14] | Đã chốt (cách làm: Q-56) |
+| BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ cuối không vượt ngày kết thúc hợp đồng; giá mới khi gia hạn áp dụng từ chu kỳ sau | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
 
 ### 1.4. Thanh toán, công nợ
 
