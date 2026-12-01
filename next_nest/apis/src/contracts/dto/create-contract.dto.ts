@@ -93,6 +93,16 @@ export class ContractTermsDto {
   @Max(MAX_MONEY, { message: 'Giá thuê tối đa 1.000.000.000' })
   monthlyRent: number;
 
+  @ApiPropertyOptional({
+    description: 'Chu kỳ thu tiền phòng (tháng), 1 đến 12; mặc định 1. Từ 2 thì tiền phòng thu trước ở đầu mỗi chu kỳ',
+    example: 3,
+  })
+  @IsOptional()
+  @IsInt({ message: 'Chu kỳ thu tiền phòng phải là số nguyên (tháng)' })
+  @Min(1, { message: 'Chu kỳ thu tiền phòng từ 1 đến 12 tháng' })
+  @Max(12, { message: 'Chu kỳ thu tiền phòng từ 1 đến 12 tháng' })
+  rentCycleMonths?: number;
+
   @ApiProperty({ description: 'Tiền cọc (đồng), không âm', example: 3000000 })
   @IsNotEmpty({ message: 'Tiền cọc không được để trống' })
   @IsInt({ message: 'Tiền cọc phải là số nguyên (đồng)' })

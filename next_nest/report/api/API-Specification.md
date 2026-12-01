@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.12, ngày 01/12/2026.
+Phiên bản 0.13, ngày 02/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -1595,14 +1595,15 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Dòng hóa đơn**: mỗi tháng của chu kỳ là một dòng `CONTRACT_RENT`, `description` "Tiền phòng tháng MM/YYYY", `quantity` 1, `unitPrice` = giá thuê của đoạn. Tháng trọn tính tròn tháng; tháng lẻ ngày (tháng đầu hoặc tháng cuối của chu kỳ) tính theo số ngày như BIL-04 bước 6. Tổng làm tròn như BIL-04 bước 8.
 
-**Không tính trùng**: mỗi ngày ở chỉ tính tiền phòng một lần. Tháng đã có tiền phòng trên một hóa đơn tháng đã phát hành (ví dụ gia hạn đổi chu kỳ sau khi hóa đơn tháng đó đã phát hành) thì hóa đơn chu kỳ không có dòng của tháng đó.
+**Không tính trùng**: mỗi ngày ở chỉ tính tiền phòng một lần. Tháng đã có tiền phòng trên một hóa đơn tháng đã phát hành (ví dụ gia hạn đổi chu kỳ sau khi hóa đơn tháng đó đã phát hành) thì hóa đơn chu kỳ không có dòng của tháng đó; mọi tháng đều đã có thì không lập hóa đơn chu kỳ. Những ngày sau ngày kết thúc hợp đồng mà chưa thanh lý (ở quá hạn chưa gia hạn) không thuộc chu kỳ nào, nên tiền phòng tính ở hóa đơn tháng như chu kỳ 1 tháng, theo giá của đoạn cuối.
 
 **Mã và ngày**: mã `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ; `billingDate` = `dueDate` = ngày bắt đầu chu kỳ; `coverageFrom`, `coverageTo` là ngày đầu và ngày cuối của chu kỳ; `periodId = null`; `status = UNPAID`. CSDL bảo đảm mỗi (hợp đồng, ngày bắt đầu chu kỳ) chỉ có một hóa đơn.
 
 **Lập hóa đơn**
 - CTR-02 lập hóa đơn cho chu kỳ đầu chưa kết thúc tại ngày nhập hợp đồng: thường là chu kỳ đầu của hợp đồng, hạn thanh toán là `startDate`. Nhập muộn thì là chu kỳ đang diễn ra; các chu kỳ đã kết thúc trước ngày nhập coi như đã thu ngoài hệ thống.
 - Tác vụ định kỳ hằng ngày (7 giờ, giờ Việt Nam) lập cho các chu kỳ chưa có hóa đơn, có ngày bắt đầu không sau hôm nay cộng 5 ngày và ngày kết thúc không trước ngày nhập hợp đồng, của hợp đồng chưa kết thúc. Gồm cả chu kỳ đầu của đoạn gia hạn, và chu kỳ bị lỡ khi máy chủ ngừng chạy.
-- Mỗi hóa đơn lập trong một giao dịch riêng; tạo thông báo `INVOICE_ISSUED` cho người thuê; ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED` (tác vụ định kỳ ghi người thực hiện là hệ thống). Chạy lại không lập trùng.
+- Mỗi hợp đồng lập trong một giao dịch riêng, hợp đồng lỗi không làm hỏng hợp đồng khác; tạo thông báo `INVOICE_ISSUED` cho người thuê; ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED`. Hóa đơn do tác vụ định kỳ lập không có người lập, nhật ký ghi người thực hiện là "Hệ thống". Chạy lại không lập trùng.
+- Tác vụ chạy trước bước gửi thông báo sắp đến hạn, nên hóa đơn vừa lập cũng được nhắc khi còn 3 ngày đến hạn.
 
 **Ví dụ**: phòng P102, hợp đồng từ 20/11/2026 đến 19/11/2027, giá thuê 3.000.000, chu kỳ 3 tháng, nhập ngày 15/11/2026.
 

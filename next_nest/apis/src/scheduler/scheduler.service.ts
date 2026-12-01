@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { RentCycleService } from 'src/billing/rent-cycle.service';
 import { addDays, vnToday } from 'src/common/utils/date.util';
 import { EnvironmentVariables } from 'src/config/env.validation';
 
@@ -16,6 +17,7 @@ export class SchedulerService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     config: ConfigService<EnvironmentVariables, true>,
+    private readonly rentCycles: RentCycleService,
   ) {
     this.enabled = config.get('SCHEDULER', { infer: true }) !== 'false';
   }
@@ -25,9 +27,12 @@ export class SchedulerService {
   async daily() {
     if (!this.enabled) return;
     try {
-      const notified = await this.notifyInvoices(vnToday());
+      const today = vnToday();
+      // Lập hóa đơn tiền phòng các chu kỳ đến hạn trước, để thông báo sắp đến hạn tính cả hóa đơn mới
+      const cycles = await this.rentCycles.issueDue(today);
+      const notified = await this.notifyInvoices(today);
       await this.cleanup();
-      this.logger.log(`Tác vụ hằng ngày: ${notified} thông báo hóa đơn`);
+      this.logger.log(`Tác vụ hằng ngày: ${cycles} hóa đơn tiền phòng theo chu kỳ, ${notified} thông báo hóa đơn`);
     } catch (error) {
       this.logger.error('Tác vụ hằng ngày lỗi', (error as Error).stack);
     }

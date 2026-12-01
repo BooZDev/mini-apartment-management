@@ -34,10 +34,10 @@ export class FindInvoicesDto extends SearchPaginationQueryDto {
   @IsUUID('all', { message: 'contractId không hợp lệ' })
   contractId?: string;
 
-  @ApiPropertyOptional({ description: 'Loại hóa đơn', enum: ['MONTHLY', 'SETTLEMENT'] })
+  @ApiPropertyOptional({ description: 'Loại hóa đơn', enum: ['MONTHLY', 'SETTLEMENT', 'RENT_CYCLE'] })
   @IsOptional()
-  @IsIn(['MONTHLY', 'SETTLEMENT'], { message: 'Loại hóa đơn chỉ gồm MONTHLY, SETTLEMENT' })
-  invoiceType?: 'MONTHLY' | 'SETTLEMENT';
+  @IsIn(['MONTHLY', 'SETTLEMENT', 'RENT_CYCLE'], { message: 'Loại hóa đơn chỉ gồm MONTHLY, SETTLEMENT, RENT_CYCLE' })
+  invoiceType?: 'MONTHLY' | 'SETTLEMENT' | 'RENT_CYCLE';
 
   @ApiPropertyOptional({ description: 'Trạng thái, nhiều giá trị cách nhau bằng dấu phẩy', example: 'UNPAID,OVERDUE' })
   @IsOptional()

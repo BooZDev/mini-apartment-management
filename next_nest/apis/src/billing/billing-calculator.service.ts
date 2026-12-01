@@ -15,6 +15,8 @@ import {
 } from 'src/common/utils/date.util';
 import { MeterType } from 'src/contracts/enums/contract.enum';
 import { lineAmount } from './billing-math';
+import { monthlyRentDays, RentSegment } from './rent-cycle';
+import { RentCycleService } from './rent-cycle.service';
 import { BillableContract, InvoiceLineDraft, METER_LABELS, METHOD_ORDER, MissingData, SkipReason } from './billing.types';
 
 type ApplicableCharge = {
@@ -30,11 +32,14 @@ type ApplicableCharge = {
 
 type Days = { charged: number; inPeriod: number } | null;
 
+// Dòng tiền phòng của hóa đơn tháng, thanh lý: như cũ, bỏ (đã thu trước theo chu kỳ), hoặc chỉ một số ngày
+type RentRule = 'normal' | 'skip' | { days: Days; rent: number };
+
 export type FinalReading = { meterType: MeterType; reading: number };
 export type ExtraChargeInput = { description: string; amount: number };
 
 const BILLABLE_SELECT = `
-  select c.id, c.room_id, r.code as room_code, c.start_date, c.end_date, c.monthly_rent, c.deposit,
+  select c.id, c.room_id, r.code as room_code, c.start_date, c.end_date, c.monthly_rent, c.rent_cycle_months, c.deposit,
          c.primary_occupant_id, o.full_name as primary_name, c.tenant_user_id,
          c.initial_electricity_reading, c.initial_water_reading
     from public.contracts c
@@ -43,6 +48,8 @@ const BILLABLE_SELECT = `
 
 @Injectable()
 export class BillingCalculatorService {
+  constructor(private readonly rentCycles: RentCycleService) {}
+
   /**
    * Phòng được lập hóa đơn trong kỳ (BIL-04 bước 1): hợp đồng chưa kết thúc, bắt đầu không sau
    * ngày cuối kỳ. Phòng có cả hợp đồng cũ chưa thanh lý và hợp đồng mới thì lấy hợp đồng mới.
@@ -80,7 +87,10 @@ export class BillingCalculatorService {
         : null;
 
     const charges = await this.applicableCharges(manager, contract.id, period, cutoff);
-    const lines = await this.fixedLines(manager, contract, charges, cutoff, days, '', missing);
+    // Ngày đã thu trước theo chu kỳ (BR-26) không tính tiền phòng ở hóa đơn tháng
+    const segments = await this.rentCycles.segments(manager, contract.id, contract);
+    const rentRule = this.rentRule(segments, cutoff, lastDayOf(period), period);
+    const lines = await this.fixedLines(manager, contract, charges, cutoff, days, '', missing, rentRule);
 
     const readings = await selectRows<{ meter_type: MeterType; previous_reading: number; current_reading: number }>(
       manager,
@@ -134,6 +144,7 @@ export class BillingCalculatorService {
     const hasRange = !input.cancelledBeforeStart && input.endedOn >= uncoveredFrom;
 
     if (hasRange) {
+      const segments = await this.rentCycles.segments(manager, contract.id, contract);
       const months = periodsBetween(periodOf(uncoveredFrom), periodOf(input.endedOn));
       for (const period of months) {
         const from = uncoveredFrom > firstDayOf(period) ? uncoveredFrom : firstDayOf(period);
@@ -142,7 +153,8 @@ export class BillingCalculatorService {
         const days: Days = charged === daysInPeriod(period) ? null : { charged, inPeriod: daysInPeriod(period) };
         const charges = await this.applicableCharges(manager, contract.id, period, from);
         const suffix = months.length > 1 ? ` (${period.slice(5)}/${period.slice(0, 4)})` : '';
-        lines.push(...(await this.fixedLines(manager, contract, charges, from, days, suffix, missing)));
+        const rentRule = this.rentRule(segments, from, to, period);
+        lines.push(...(await this.fixedLines(manager, contract, charges, from, days, suffix, missing, rentRule)));
       }
     }
 
@@ -162,6 +174,18 @@ export class BillingCalculatorService {
       uncoveredTo: hasRange ? input.endedOn : null,
       lines: sortLines(lines),
     };
+  }
+
+  /**
+   * Tiền phòng của khoảng [from, to] trong kỳ: hợp đồng không có đoạn thu trước thì như cũ; mọi ngày
+   * đã thu trước theo chu kỳ thì bỏ; còn lại chỉ tính số ngày không thu trước, theo giá của đoạn đó.
+   */
+  private rentRule(segments: RentSegment[], from: string, to: string, period: string): RentRule {
+    if (!segments.some((s) => s.cycleMonths >= 2)) return 'normal';
+    const rent = monthlyRentDays(segments, from, to);
+    if (rent.days === rent.total) return 'normal';
+    if (rent.days === 0 || rent.rent === null) return 'skip';
+    return { days: { charged: rent.days, inPeriod: daysInPeriod(period) }, rent: rent.rent };
   }
 
   /** Khoản thu áp cho hợp đồng trong kỳ: bắt buộc đang dùng, hoặc dịch vụ đăng ký của kỳ; đơn giá tại ngày chốt. */
@@ -199,6 +223,7 @@ export class BillingCalculatorService {
     days: Days,
     suffix: string,
     missing: MissingData,
+    rentRule: RentRule = 'normal',
   ) {
     const lines: InvoiceLineDraft[] = [];
 
@@ -211,7 +236,12 @@ export class BillingCalculatorService {
          from public.charge_types ct where ct.calculation_method = 'CONTRACT_RENT'`,
       [contract.id, cutoff, contract.monthly_rent],
     );
-    if (rent) lines.push(fixedLine(rent.id, rent.name + suffix, CalculationMethod.CONTRACT_RENT, 1, rent.unit, rent.rent, null, days));
+    if (rent && rentRule !== 'skip') {
+      const partial = typeof rentRule === 'object' ? rentRule : null;
+      lines.push(
+        fixedLine(rent.id, rent.name + suffix, CalculationMethod.CONTRACT_RENT, 1, rent.unit, partial?.rent ?? rent.rent, null, partial ? partial.days : days),
+      );
+    }
 
     // Người vào ở sau ngày chốt tính từ kỳ sau; ngày rời đi không tính là còn ở
     const persons = await selectOne<{ n: number }>(

@@ -5,15 +5,19 @@ import { InvoiceLineDraft } from './billing.types';
 
 export type NewInvoice = {
   code: string;
-  invoiceType: 'MONTHLY' | 'SETTLEMENT';
+  invoiceType: 'MONTHLY' | 'SETTLEMENT' | 'RENT_CYCLE';
   periodId: string | null;
   roomId: string;
   contractId: string;
   primaryTenantName: string;
   billingDate: string;
   dueDate: string;
+  // Khoảng ngày trả tiền phòng, chỉ hóa đơn RENT_CYCLE
+  coverageFrom?: string | null;
+  coverageTo?: string | null;
   lines: InvoiceLineDraft[];
-  issuedBy: string;
+  // null: tác vụ định kỳ lập (chỉ hóa đơn RENT_CYCLE)
+  issuedBy: string | null;
 };
 
 /**
@@ -26,8 +30,8 @@ export async function insertInvoice(manager: EntityManager, invoice: NewInvoice)
     manager,
     `insert into public.invoices
        (code, invoice_type, period_id, room_id, contract_id, primary_tenant_name, billing_date, due_date,
-        subtotal, rounding_amount, total_amount, issued_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        subtotal, rounding_amount, total_amount, coverage_from, coverage_to, issued_by)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      returning id`,
     [
       invoice.code,
@@ -41,6 +45,8 @@ export async function insertInvoice(manager: EntityManager, invoice: NewInvoice)
       subtotal,
       roundingAmount,
       totalAmount,
+      invoice.coverageFrom ?? null,
+      invoice.coverageTo ?? null,
       invoice.issuedBy,
     ],
   );

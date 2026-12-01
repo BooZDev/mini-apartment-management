@@ -5,6 +5,7 @@ import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { BillingCalculatorService } from 'src/billing/billing-calculator.service';
 import { totalsOf } from 'src/billing/billing-math';
 import { insertInvoice, toLineResponse } from 'src/billing/invoice-writer';
+import { RentCycleService } from 'src/billing/rent-cycle.service';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows } from 'src/common/database/query.util';
@@ -30,6 +31,7 @@ export class SettlementService {
     private readonly auditLogsService: AuditLogsService,
     private readonly notificationsService: NotificationsService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly rentCycles: RentCycleService,
   ) {}
 
   // CTR-08 Xem trước thanh lý, không lưu gì
@@ -43,6 +45,8 @@ export class SettlementService {
       roundingAmount: result.roundingAmount,
       totalAmount: result.totalAmount,
       otherOutstanding: result.otherOutstanding,
+      // Tiền phòng đã thu trước cho những ngày sau ngày kết thúc: chỉ để đối chiếu điều khoản hoàn tiền
+      unusedPrepaidRent: await this.rentCycles.unusedPrepaidRent(this.dataSource.manager, id, result.endedOn),
       deposit: result.deposit,
       remainingDebt: result.remainingDebt,
     };

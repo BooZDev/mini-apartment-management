@@ -25,7 +25,7 @@
 | **E10** | Dịch vụ đăng ký | `contract_services` | Khoản thu không bắt buộc mà hợp đồng đăng ký, theo khoảng kỳ |
 | **E11** | Chỉ số công tơ | `meter_readings` | Chỉ số điện, nước của phòng theo kỳ; khóa sau khi phát hành hóa đơn |
 | **E12** | Kỳ hóa đơn, khoản phát sinh | `billing_periods`, `extra_charges` | Lịch thu của kỳ do Kế toán đặt; khoản phát sinh chờ phát hành |
-| **E13** | Hóa đơn | `invoices` | Hóa đơn tháng (`HD-YYYYMM-<phòng>`) và hóa đơn thanh lý (`TL-YYYYMMDD-<phòng>`); số tiền, số còn nợ, trạng thái |
+| **E13** | Hóa đơn | `invoices` | Hóa đơn tháng (`HD-YYYYMM-<phòng>`), hóa đơn thanh lý (`TL-YYYYMMDD-<phòng>`) và hóa đơn tiền phòng thu trước theo chu kỳ (`TP-YYYYMMDD-<phòng>`); số tiền, số còn nợ, trạng thái |
 | **E14** | Dòng hóa đơn | `invoice_lines` | Giá trị chụp lại lúc phát hành, không tính lại khi bảng giá đổi |
 | **E15** | Phiếu điều chỉnh | `invoice_adjustments` | Tăng, giảm số phải trả của hóa đơn, phải được người khác duyệt |
 | **E16** | Thanh toán, yêu cầu hủy, phiếu hoàn tiền | `payments`, `payment_cancellation_requests`, `invoice_refunds` | Lần nộp tiền và biên lai (`BL-YYYYMM-xxxx`), cấn trừ tiền cọc, cấn trừ tiền trả thừa; hủy phải được duyệt; phiếu hoàn tiền trả thừa (`PH-YYYYMM-xxxx`) |
@@ -151,6 +151,7 @@ erDiagram
         date start_date
         date end_date
         bigint monthly_rent
+        smallint rent_cycle_months "1..12"
         bigint deposit
         integer initial_electricity_reading
         integer initial_water_reading
@@ -172,6 +173,7 @@ erDiagram
         date previous_end_date
         date new_end_date
         bigint monthly_rent
+        smallint rent_cycle_months "null: giữ chu kỳ cũ"
         date effective_from
         text note
         uuid created_by FK
@@ -257,14 +259,16 @@ erDiagram
 
     invoices {
         uuid id PK
-        varchar code UK "HD-YYYYMM-Pxxx | TL-YYYYMMDD-Pxxx"
-        varchar invoice_type "MONTHLY | SETTLEMENT"
-        uuid period_id FK "null khi SETTLEMENT"
+        varchar code UK "HD-YYYYMM-Pxxx | TL-YYYYMMDD-Pxxx | TP-YYYYMMDD-Pxxx"
+        varchar invoice_type "MONTHLY | SETTLEMENT | RENT_CYCLE"
+        uuid period_id FK "null khi SETTLEMENT, RENT_CYCLE"
         uuid room_id FK
         uuid contract_id FK
         varchar primary_tenant_name
         date billing_date
         date due_date
+        date coverage_from "chỉ khi RENT_CYCLE"
+        date coverage_to "chỉ khi RENT_CYCLE"
         bigint subtotal
         integer rounding_amount
         bigint total_amount
@@ -527,6 +531,7 @@ Lưu hợp đồng thuê phòng đã ký giấy được Quản lý nhập lên 
 | `start_date` | `DATE` | Có | Không có | Ngày bắt đầu hiệu lực hợp đồng |
 | `end_date` | `DATE` | Có | Không có | Ngày kết thúc theo hợp đồng (`end_date > start_date`) |
 | `monthly_rent` | `BIGINT` | Có | Không có | Giá thuê phòng hằng tháng chốt theo hợp đồng (`monthly_rent > 0`) |
+| `rent_cycle_months` | `SMALLINT` | Có | `1` | Chu kỳ thu tiền phòng ghi trong hợp đồng, `1` đến `12` tháng (BR-26). `1`: tiền phòng nằm trong hóa đơn tháng; từ `2`: thu trước bằng hóa đơn `RENT_CYCLE`. Chỉ đổi khi gia hạn; sửa lỗi nhập chỉ khi hợp đồng chưa có hóa đơn |
 | `deposit` | `BIGINT` | Có | `0` | Tiền đặt cọc (`deposit >= 0`) |
 | `initial_electricity_reading` | `INTEGER` | Không* | `NULL` | Chỉ số công tơ điện bàn giao lúc nhận phòng (`>= 0`); **bắt buộc khi có khoản thu `METER` loại điện đang dùng**, không có giá trị mặc định. Là chỉ số cũ của kỳ đầu tiên của hợp đồng |
 | `initial_water_reading` | `INTEGER` | Không* | `NULL` | Chỉ số công tơ nước bàn giao lúc nhận phòng (`>= 0`); **bắt buộc khi có khoản thu `METER` loại nước đang dùng**, không có giá trị mặc định. Là chỉ số cũ của kỳ đầu tiên của hợp đồng |
@@ -554,6 +559,7 @@ Lưu các lần gia hạn theo phụ lục; hợp đồng, người ở và tài
 | `previous_end_date` | `DATE` | Có | Không có | Ngày kết thúc trước khi gia hạn |
 | `new_end_date` | `DATE` | Có | Không có | Ngày kết thúc mới (`new_end_date > previous_end_date`); đồng thời ghi vào `contracts.end_date` |
 | `monthly_rent` | `BIGINT` | Không | `NULL` | Giá thuê mới (`> 0`) áp dụng từ `effective_from`; `NULL` là giữ giá cũ |
+| `rent_cycle_months` | `SMALLINT` | Không | `NULL` | Chu kỳ thu tiền phòng mới (`1` đến `12`) áp dụng từ `effective_from`; `NULL` là giữ chu kỳ cũ. Mỗi lần gia hạn mở một đoạn mới, chu kỳ tính riêng trong từng đoạn |
 | `effective_from` | `DATE` | Có | Không có | Ngày hiệu lực của giá mới, bằng `previous_end_date + 1 ngày` |
 | `note` | `TEXT` | Không | `NULL` | Ghi chú |
 | `created_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Quản lý ghi nhận |
@@ -681,14 +687,16 @@ Hóa đơn tháng của từng phòng theo kỳ, và hóa đơn thanh lý lập 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `UUID` | Có | `gen_random_uuid()` | **PK** |
-| `code` | `VARCHAR(30)` | Có | Không có | **UK**. Mã tự sinh: hóa đơn tháng `HD-YYYYMM-<mã phòng>` (ví dụ `HD-202611-P101`); hóa đơn thanh lý `TL-YYYYMMDD-<mã phòng>` theo ngày kết thúc thực tế (ví dụ `TL-20261110-P101`) |
-| `invoice_type` | `VARCHAR(20)` | Có | `'MONTHLY'` | `MONTHLY` (hóa đơn tháng), `SETTLEMENT` (hóa đơn thanh lý, mỗi hợp đồng tối đa một) |
-| `period_id` | `UUID` | Điều kiện | `NULL` | **FK** → `billing_periods(id) ON DELETE RESTRICT`. Bắt buộc với `MONTHLY`, `NULL` với `SETTLEMENT`. **UK** trên `(room_id, period_id)` của hóa đơn tháng |
+| `code` | `VARCHAR(30)` | Có | Không có | **UK**. Mã tự sinh: hóa đơn tháng `HD-YYYYMM-<mã phòng>` (ví dụ `HD-202611-P101`); hóa đơn thanh lý `TL-YYYYMMDD-<mã phòng>` theo ngày kết thúc thực tế (ví dụ `TL-20261110-P101`); hóa đơn tiền phòng theo chu kỳ `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ (ví dụ `TP-20261120-P102`) |
+| `invoice_type` | `VARCHAR(20)` | Có | `'MONTHLY'` | `MONTHLY` (hóa đơn tháng), `SETTLEMENT` (hóa đơn thanh lý, mỗi hợp đồng tối đa một), `RENT_CYCLE` (tiền phòng thu trước của một chu kỳ, BR-26) |
+| `period_id` | `UUID` | Điều kiện | `NULL` | **FK** → `billing_periods(id) ON DELETE RESTRICT`. Bắt buộc với `MONTHLY`, `NULL` với `SETTLEMENT` và `RENT_CYCLE`. **UK** trên `(room_id, period_id)` của hóa đơn tháng |
 | `room_id` | `UUID` | Có | Không có | **FK** → `rooms(id) ON DELETE RESTRICT` |
 | `contract_id` | `UUID` | Có | Không có | **FK** → `contracts(id) ON DELETE RESTRICT` |
 | `primary_tenant_name` | `VARCHAR(100)` | Có | Không có | Họ tên người đứng tên chụp tại thời điểm phát hành |
-| `billing_date` | `DATE` | Có | Không có | Ngày thu chụp từ kỳ hóa đơn; hóa đơn thanh lý: ngày kết thúc thực tế |
-| `due_date` | `DATE` | Có | Không có | Hạn thanh toán chụp từ kỳ hóa đơn; hóa đơn thanh lý: do Quản lý đặt, mặc định bằng ngày kết thúc thực tế |
+| `billing_date` | `DATE` | Có | Không có | Ngày thu chụp từ kỳ hóa đơn; hóa đơn thanh lý: ngày kết thúc thực tế; hóa đơn chu kỳ: ngày bắt đầu chu kỳ |
+| `due_date` | `DATE` | Có | Không có | Hạn thanh toán chụp từ kỳ hóa đơn; hóa đơn thanh lý: do Quản lý đặt, mặc định bằng ngày kết thúc thực tế; hóa đơn chu kỳ: ngày bắt đầu chu kỳ |
+| `coverage_from` | `DATE` | Điều kiện | `NULL` | Ngày đầu của chu kỳ mà tiền phòng được trả; có khi và chỉ khi `RENT_CYCLE`. **UK** trên `(contract_id, coverage_from)` của hóa đơn chu kỳ |
+| `coverage_to` | `DATE` | Điều kiện | `NULL` | Ngày cuối của chu kỳ (`>= coverage_from`); có khi và chỉ khi `RENT_CYCLE` |
 | `subtotal` | `BIGINT` | Có | Không có | Tổng tiền các dòng hóa đơn trước làm tròn (`>= 0`) |
 | `rounding_amount` | `INTEGER` | Có | `0` | Số tiền làm tròn (`total_amount - subtotal`, trong khoảng `-499..500`) |
 | `total_amount` | `BIGINT` | Có | Không có | Tổng hóa đơn sau làm tròn đến `1.000` đ (`total_amount >= 0`, chia hết cho `1000`) |
@@ -699,7 +707,7 @@ Hóa đơn tháng của từng phòng theo kỳ, và hóa đơn thanh lý lập 
 | `balance` | `BIGINT` | Có | Không có | Số tiền còn nợ: `amount_due - (paid_amount - refunded_amount)` nếu dương, ngược lại `0` |
 | `refund_due` | `BIGINT` | Có | `0` | Tiền trả thừa chờ hoàn: `(paid_amount - refunded_amount) - amount_due` nếu dương, ngược lại `0`. `balance` và `refund_due` không cùng lớn hơn `0` |
 | `status` | `VARCHAR(20)` | Có | `'UNPAID'` | `OVERPAID` (`refund_due > 0`), `PAID` (`balance = 0`, `refund_due = 0`), `PARTIALLY_PAID` (`paid_amount - refunded_amount > 0`), `UNPAID` (còn lại). *(Trạng thái `OVERDUE` được tính khi đọc nếu `balance > 0` và `CURRENT_DATE > due_date`)*. Bảy cột `adjustment_total`, `amount_due`, `paid_amount`, `refunded_amount`, `balance`, `refund_due`, `status` do trigger tự tính (IR-08) |
-| `issued_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Quản lý phát hành |
+| `issued_by` | `UUID` | Điều kiện | `NULL` | **FK** → `users(id)`. Quản lý phát hành; `NULL` chỉ với hóa đơn chu kỳ do tác vụ định kỳ lập |
 | `issued_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm phát hành |
 
 ---
@@ -967,6 +975,7 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **UK-16** | `notifications` | `(related_id, type)` | Chỉ áp dụng khi `related_type = 'INVOICE'` | Mỗi hóa đơn chỉ có một thông báo cho mỗi loại, kể cả khi tác vụ định kỳ chạy lại |
 | **UK-17** | `invoice_refunds` | `refund_number` | Toàn bảng | Số phiếu hoàn tiền (`PH-YYYYMM-xxxx`) là duy nhất |
 | **UK-18** | `invoice_refunds` | `credit_payment_id` | Chỉ áp dụng khi `credit_payment_id IS NOT NULL` | Mỗi thanh toán `CREDIT` thuộc đúng một phiếu hoàn tiền |
+| **UK-19** | `invoices` | `(contract_id, coverage_from)` | Chỉ áp dụng khi `invoice_type = 'RENT_CYCLE'` | Mỗi chu kỳ của hợp đồng có tối đa một hóa đơn, tác vụ định kỳ chạy lại không lập trùng |
 
 ---
 
@@ -977,7 +986,7 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **CK-01** | `building_settings` | Bảng chỉ có duy nhất 1 bản ghi cấu hình tòa nhà (`id = 1`); ngày thu mặc định từ `1` đến `31`; số ngày hạn thanh toán từ `0` đến `60`; đơn vị làm tròn cố định là `1.000` đ. |
 | **CK-02** | `rooms` | Tầng (`floor`) từ `0` đến `100`; diện tích (`area_m2`) lớn hơn `0`; giá niêm yết (`listed_price`) không âm. |
 | **CK-03** | `occupants` | Khi bản ghi chưa bị ẩn (`is_anonymized = false`), bắt buộc phải có đủ 4 trường: Họ tên, Ngày sinh, Quê quán và Số CCCD gồm đúng 12 chữ số. Khi đã ẩn (`is_anonymized = true`), cho phép để trống Ngày sinh, Quê quán, CCCD, SĐT nhưng vẫn phải giữ Họ tên. |
-| **CK-04** | `contracts` | Ngày kết thúc (`end_date`) phải sau ngày bắt đầu (`start_date`); ngày kết thúc thực tế (`ended_on`) được phép trước `start_date` khi hủy hợp đồng chưa hiệu lực; giá thuê (`monthly_rent > 0`), tiền cọc (`deposit >= 0`) và chỉ số điện/nước bàn giao (`>= 0`); ngày ký không sau hôm nay. Chỉ số trả phòng và số tiền cọc trả lại chỉ có khi hợp đồng đã kết thúc; chỉ số trả phòng không nhỏ hơn chỉ số bàn giao; số trả lại từ `0` đến `deposit`. |
+| **CK-04** | `contracts` | Ngày kết thúc (`end_date`) phải sau ngày bắt đầu (`start_date`); ngày kết thúc thực tế (`ended_on`) được phép trước `start_date` khi hủy hợp đồng chưa hiệu lực; giá thuê (`monthly_rent > 0`), chu kỳ thu tiền phòng (`rent_cycle_months` từ `1` đến `12`), tiền cọc (`deposit >= 0`) và chỉ số điện/nước bàn giao (`>= 0`); ngày ký không sau hôm nay. Chỉ số trả phòng và số tiền cọc trả lại chỉ có khi hợp đồng đã kết thúc; chỉ số trả phòng không nhỏ hơn chỉ số bàn giao; số trả lại từ `0` đến `deposit`. |
 | **CK-05** | `contract_occupants` | Ngày rời đi (`move_out_date`, nếu có) phải lớn hơn hoặc bằng ngày vào ở (`move_in_date`). |
 | **CK-06** | `charge_types` | Độ dài tên khoản thu từ `1` đến `50` ký tự; trường loại công tơ (`meter_type`) bắt buộc có giá trị (`ELECTRICITY` hoặc `WATER`) khi và chỉ khi cách tính là theo chỉ số (`METER`). |
 | **CK-07** | `charge_prices` | Đơn giá (`unit_price`) là số nguyên từ `0` đến `1.000.000.000`. |
@@ -985,7 +994,7 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **CK-09** | `meter_readings` | Chỉ số cũ (`previous_reading >= 0`), chỉ số mới không được nhỏ hơn chỉ số cũ (`current_reading >= previous_reading`), và sản lượng tiêu thụ luôn bằng `current_reading - previous_reading`. Cột `consumption` là cột sinh tự động. |
 | **CK-10** | `billing_periods` | Hạn thanh toán (`due_date`) phải lớn hơn hoặc bằng ngày thu (`billing_date`); mã kỳ đúng định dạng `YYYY-MM`. |
 | **CK-11** | `extra_charges` | Số tiền phát sinh (`amount`) phải lớn hơn `0` và mô tả không được để trống. |
-| **CK-12** | `invoices` | Đảm bảo tính nhất quán các cột tiền trên hóa đơn:<br>• `total_amount = subtotal + rounding_amount` (trong đó `total_amount` chia hết cho `1.000`)<br>• `amount_due = total_amount + adjustment_total >= 0`<br>• `paid_amount >= 0`, `0 <= refunded_amount <= paid_amount`<br>• `balance >= 0`, `refund_due >= 0`, không cùng lớn hơn `0`, và `balance - refund_due = amount_due - (paid_amount - refunded_amount)` (trả thừa sau phiếu điều chỉnh giảm thì ghi vào `refund_due`)<br>• `total_amount` là `subtotal` làm tròn gần nhất đến `1.000` (`rounding_amount` từ `-499` đến `500`)<br>• `status` khớp số tiền: `OVERPAID` khi `refund_due > 0`, `PAID` khi `balance = 0`, `PARTIALLY_PAID` khi đã trả một phần, còn lại `UNPAID`<br>• `MONTHLY` có `period_id`, `SETTLEMENT` không có |
+| **CK-12** | `invoices` | Đảm bảo tính nhất quán các cột tiền trên hóa đơn:<br>• `total_amount = subtotal + rounding_amount` (trong đó `total_amount` chia hết cho `1.000`)<br>• `amount_due = total_amount + adjustment_total >= 0`<br>• `paid_amount >= 0`, `0 <= refunded_amount <= paid_amount`<br>• `balance >= 0`, `refund_due >= 0`, không cùng lớn hơn `0`, và `balance - refund_due = amount_due - (paid_amount - refunded_amount)` (trả thừa sau phiếu điều chỉnh giảm thì ghi vào `refund_due`)<br>• `total_amount` là `subtotal` làm tròn gần nhất đến `1.000` (`rounding_amount` từ `-499` đến `500`)<br>• `status` khớp số tiền: `OVERPAID` khi `refund_due > 0`, `PAID` khi `balance = 0`, `PARTIALLY_PAID` khi đã trả một phần, còn lại `UNPAID`<br>• `MONTHLY` có `period_id`, `SETTLEMENT` và `RENT_CYCLE` không có; `RENT_CYCLE` có `coverage_from <= coverage_to`, loại khác không có<br>• `issued_by` chỉ được trống với `RENT_CYCLE` |
 | **CK-13** | `invoice_lines` | Số lượng (`quantity >= 0`), đơn giá (`unit_price >= 0`), thành tiền `amount = quantity × unit_price`, riêng dòng tính theo ngày thì `amount` = làm tròn(`quantity × unit_price × days_charged / days_in_period`) với `1 <= days_charged <= days_in_period`; nếu dòng tính theo chỉ số (`METER`) thì bắt buộc có cả `previous_reading` và `current_reading`. |
 | **CK-14** | `invoice_adjustments` | Số tiền điều chỉnh (`amount`) khác `0`; lý do không được để trống; khi duyệt (`status = 'APPROVED'`), người duyệt (`decided_by`) phải khác người lập phiếu (`requested_by`); người lập phiếu được tự từ chối (rút) phiếu của mình. |
 | **CK-15** | `payments` | Số tiền thanh toán (`amount`) lớn hơn `0`; tên người nộp (`payer_name`) không được để trống. Hình thức là `CASH`, `BANK_TRANSFER`, `DEPOSIT` hoặc `CREDIT`. |
@@ -1012,4 +1021,5 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **IR-11** | **CCCD không trùng trong cùng thời gian ở** | `occupants`, `contract_occupants` | Số CCCD của người ở mới không được trùng với người ở khác có khoảng `[move_in_date, move_out_date]` giao nhau. Người đã rời đi (kể cả chưa bị ẩn dữ liệu) vẫn được nhập lại cho hợp đồng mới. Ngày rời đi không tính là còn ở, nên người trả phòng này và nhận phòng khác trong cùng một ngày vẫn hợp lệ. |
 | **IR-12** | **Thanh lý hợp đồng và tiền cọc** | `contracts`, `invoices`, `payments` | Khi kết thúc hợp đồng, máy chủ ghi chỉ số trả phòng và lập tối đa một hóa đơn thanh lý (`SETTLEMENT`) gồm: tiền phòng và khoản cố định cho những ngày chưa có hóa đơn tháng, tính theo số ngày; điện nước từ chỉ số gần nhất đến chỉ số trả phòng; khoản phát sinh (hư hỏng, phạt chấm dứt trước hạn). Tiền cọc được cấn trừ vào hóa đơn thanh lý trước, rồi các hóa đơn còn nợ khác của hợp đồng theo hạn sớm nhất, mỗi lần là một thanh toán `DEPOSIT`; phần còn lại ghi vào `deposit_refund_amount`. Tổng cấn trừ cộng số trả lại không vượt `deposit` (`DEPOSIT_EXCEEDED`); thanh toán `DEPOSIT` không hủy được (`PAYMENT_NOT_CANCELLABLE`). Cọc không đủ thì phần thiếu vẫn là công nợ của hợp đồng. |
 | **IR-13** | **Hoàn tiền trả thừa** | `invoices`, `invoice_refunds`, `payments`, `payment_cancellation_requests` | Phiếu hoàn tiền chỉ lập khi hóa đơn có `refund_due > 0` (`NO_REFUND_DUE`), số tiền không vượt `refund_due` (`AMOUNT_EXCEEDS_REFUND_DUE`); trigger khóa dòng hóa đơn trước khi kiểm tra. `OFFSET`: hóa đơn được cấn trừ cùng hợp đồng, và thanh toán `CREDIT` ở hóa đơn đó khớp phiếu về hóa đơn, số tiền, hình thức. Thanh toán `CREDIT` không hủy được. Không hủy thanh toán nếu sau khi hủy `paid_amount` nhỏ hơn `refunded_amount` (`PAYMENT_HAS_REFUND`), kiểm tra cả lúc gửi yêu cầu hủy và lúc duyệt. |
+| **IR-14** | **Tiền phòng thu trước theo chu kỳ** | `contracts`, `contract_renewals`, `invoices` | Đoạn của hợp đồng: đoạn gốc và mỗi lần gia hạn, mỗi đoạn có giá thuê và chu kỳ riêng. Đoạn có chu kỳ từ 2 tháng chia thành chu kỳ theo tháng dương lịch (chu kỳ đầu từ ngày bắt đầu đoạn đến hết tháng thứ N, chu kỳ cuối dừng ở ngày kết thúc đoạn); mỗi chu kỳ một hóa đơn `RENT_CYCLE`, lập khi nhập hợp đồng (chu kỳ đầu) và bởi tác vụ định kỳ 5 ngày trước ngày bắt đầu chu kỳ. Mỗi ngày ở chỉ tính tiền phòng một lần: hóa đơn tháng và hóa đơn thanh lý bỏ tiền phòng của ngày thuộc đoạn thu trước; hóa đơn chu kỳ bỏ tháng đã có tiền phòng trên hóa đơn tháng. Không sửa chu kỳ, giá thuê, ngày bắt đầu khi hợp đồng đã có hóa đơn; không sửa ngày kết thúc khi ngày cũ hoặc mới nằm trong hóa đơn chu kỳ đã lập (`CONTRACT_HAS_INVOICE`). |
 

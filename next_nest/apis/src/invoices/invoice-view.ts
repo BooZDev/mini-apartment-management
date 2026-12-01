@@ -10,7 +10,7 @@ import { invoiceLines } from './invoice-lines';
 export type InvoiceRow = {
   id: string;
   code: string;
-  invoice_type: 'MONTHLY' | 'SETTLEMENT';
+  invoice_type: 'MONTHLY' | 'SETTLEMENT' | 'RENT_CYCLE';
   period_id: string | null;
   period: string | null;
   room_id: string;
@@ -20,6 +20,8 @@ export type InvoiceRow = {
   issued_at: Date;
   billing_date: string;
   due_date: string;
+  coverage_from: string | null;
+  coverage_to: string | null;
   subtotal: number;
   rounding_amount: number;
   total_amount: number;
@@ -36,7 +38,7 @@ export type InvoiceRow = {
 // OVERDUE tính khi đọc: còn nợ và hôm nay ($1) sau hạn thanh toán
 export const INVOICE_SELECT = `
   select i.id, i.code, i.invoice_type, i.period_id, bp.period, i.room_id, r.code as room_code, i.contract_id,
-         i.primary_tenant_name, i.issued_at, i.billing_date, i.due_date, i.subtotal, i.rounding_amount,
+         i.primary_tenant_name, i.issued_at, i.billing_date, i.due_date, i.coverage_from, i.coverage_to, i.subtotal, i.rounding_amount,
          i.total_amount, i.adjustment_total, i.amount_due, i.paid_amount, i.refunded_amount, i.balance, i.refund_due,
          case when i.balance > 0 and $1::date > i.due_date then 'OVERDUE' else i.status end as status
     from public.invoices i
@@ -59,6 +61,8 @@ export function toInvoiceSummary(r: InvoiceRow) {
     invoiceType: r.invoice_type,
     periodId: r.period_id,
     period: r.period,
+    coverageFrom: r.coverage_from,
+    coverageTo: r.coverage_to,
     roomId: r.room_id,
     roomCode: r.room_code,
     contractId: r.contract_id,

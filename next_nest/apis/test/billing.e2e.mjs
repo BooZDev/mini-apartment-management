@@ -60,6 +60,7 @@ async function main() {
   check('Hợp đồng B101 bắt đầu đầu tháng trước', r.status === 201, r.body);
   const k1 = r.body.data.contract;
   const k1Temp = r.body.data.tenantAccount.temporaryPassword;
+  check('CTR-02 chu kỳ mặc định 1 tháng: không có hóa đơn tiền phòng riêng', r.body.data.rentCycleInvoice === null && k1.rentCycleMonths === 1 && k1.currentRentCycleMonths === 1, r.body.data);
   const k2Start = `${PREV}-20`;
   r = await manager.post('/contracts', contract(b102, k2Start, person('Đinh Văn N', '079000000021'), {
     initialReadings: readings(500, 30),
@@ -515,6 +516,51 @@ async function main() {
   r = await manager.get(`/billing-periods/${r.body.data.id}/preview`);
   const rooms = r.body?.data?.rooms ?? [];
   check('BIL-04 kỳ này: hợp đồng đã thanh lý không lập hóa đơn tháng, B102 thiếu chỉ số', r.status === 200 && !rooms.some((x) => x.roomCode === 'B101') && rooms.find((x) => x.roomCode === 'B102')?.status === 'SKIPPED', rooms);
+
+  console.log('== BR-26 Tiền phòng thu trước theo chu kỳ');
+  const NEXT = NEXT_START.slice(0, 7);
+  const cycleStart = `${NEXT}-20`;
+  const cycleEnd = lastDay(addMonths(NEXT_START, 2));
+  const d1 = dim(NEXT_START) - 20 + 1;
+  const cycleSubtotal = prorate(1, 3000000, d1, dim(NEXT_START)) + 2 * 3000000;
+  r = await manager.post('/contracts', contract(b103, cycleStart, person('Phan Văn R', '079000000041'), { initialReadings: readings(0, 0), tenantUsername: 'b103.cycle', rentCycleMonths: 13 }));
+  check('CTR-02 chu kỳ ngoài 1 đến 12: 400 OUT_OF_RANGE', r.status === 400 && hasDetail(r, 'rentCycleMonths', 'OUT_OF_RANGE'), r.body);
+  r = await manager.post('/contracts', contract(b103, cycleStart, person('Phan Văn R', '079000000041'), { initialReadings: readings(0, 0), tenantUsername: 'b103.cycle', rentCycleMonths: 3 }));
+  const k4 = r.body?.data?.contract;
+  const tp = r.body?.data?.rentCycleInvoice;
+  check('CTR-02 chu kỳ 3 tháng: lập ngay hóa đơn tiền phòng chu kỳ đầu', r.status === 201 && k4.rentCycleMonths === 3 && tp?.invoiceType === 'RENT_CYCLE' && tp.code === `TP-${cycleStart.replaceAll('-', '')}-B103` && tp.periodId === null, r.body);
+  check('Chu kỳ đầu: từ ngày vào ở đến hết tháng thứ 3, hạn là ngày bắt đầu, tháng lẻ tính theo ngày', tp?.coverageFrom === cycleStart && tp.coverageTo === cycleEnd && tp.dueDate === cycleStart && tp.billingDate === cycleStart && tp.totalAmount === roundTotal(cycleSubtotal), { tp, cycleEnd, cycleSubtotal });
+  r = await accountant.get(`/invoices/${tp?.id}`);
+  check('Hóa đơn chu kỳ: mỗi tháng một dòng tiền phòng', r.status === 200 && r.body.data.lines.length === 3 && r.body.data.lines.every((l) => l.calculationMethod === 'CONTRACT_RENT') && r.body.data.lines[0].daysCharged === d1 && r.body.data.lines[1].daysCharged === null, r.body.data?.lines);
+  r = await accountant.get('/invoices?invoiceType=RENT_CYCLE');
+  check('INV-01 lọc RENT_CYCLE', r.status === 200 && r.body.data.some((i) => i.id === tp?.id), r.body);
+  r = await owner.get('/audit-logs?action=RENT_CYCLE_INVOICE_ISSUED');
+  check('Nhật ký RENT_CYCLE_INVOICE_ISSUED', r.status === 200 && r.body.data.some((a) => a.entityId === tp?.id), r.body);
+
+  r = await manager.patch(`/contracts/${k4?.id}`, { rentCycleMonths: 1 });
+  check('CTR-06 đổi chu kỳ khi đã có hóa đơn: 409 CONTRACT_HAS_INVOICE', r.status === 409 && code(r) === 'CONTRACT_HAS_INVOICE', r.body);
+  r = await manager.patch(`/contracts/${k4?.id}`, { endDate: addDays(cycleEnd, -1) });
+  check('CTR-06 ngày kết thúc mới nằm trong hóa đơn chu kỳ: 409 CONTRACT_HAS_INVOICE', r.status === 409 && code(r) === 'CONTRACT_HAS_INVOICE', r.body);
+
+  r = await accountant.post('/billing-periods', { period: NEXT, dueDate: addDays(NEXT_START, 10) });
+  const nextPeriodId = r.body?.data?.id;
+  await manager.put('/meter-readings', {
+    period: NEXT,
+    items: [
+      { roomId: b103, meterType: 'ELECTRICITY', currentReading: 20 },
+      { roomId: b103, meterType: 'WATER', currentReading: 2 },
+    ],
+  });
+  r = await manager.get(`/billing-periods/${nextPeriodId}/preview`);
+  const pB103 = r.body?.data?.rooms?.find((x) => x.roomCode === 'B103');
+  check('BIL-04 hợp đồng thu theo chu kỳ: hóa đơn tháng không có tiền phòng, khoản khác vẫn tính theo ngày', pB103?.status === 'READY' && !pB103.lines.some((l) => l.calculationMethod === 'CONTRACT_RENT') && pB103.lines.some((l) => l.calculationMethod === 'PER_PERSON' && l.daysCharged === d1), pB103);
+
+  r = await manager.post(`/contracts/${k4?.id}/settlement-preview`, { endedOn: TODAY });
+  const unused = r.body?.data?.unusedPrepaidRent;
+  check('CTR-08 hủy trước khi vào ở: tiền phòng đã thu trước chưa dùng là cả chu kỳ đầu', r.status === 200 && unused?.from === cycleStart && unused.to === cycleEnd && unused.amount === cycleSubtotal, r.body);
+
+  r = await manager.post(`/contracts/${k4?.id}/renew`, { newEndDate: addDays(addMonths(cycleStart, 24), -1), signedOn: TODAY, newRentCycleMonths: 6 });
+  check('CTR-07 gia hạn đổi chu kỳ: lưu chu kỳ mới, chu kỳ đang áp dụng chưa đổi', r.status === 200 && r.body.data.renewals[0].rentCycleMonths === 6 && r.body.data.currentRentCycleMonths === 3, r.body);
 
   finish();
 }

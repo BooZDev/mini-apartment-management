@@ -74,7 +74,7 @@ export const ERROR_CODES = {
   CONTRACT_HAS_INVOICE: {
     status: 409,
     message:
-      'Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, giá thuê hoặc chỉ số bàn giao',
+      'Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, ngày kết thúc, giá thuê, chu kỳ thu tiền phòng hoặc chỉ số bàn giao',
   },
   PRIMARY_TENANT_CANNOT_MOVE_OUT: {
     status: 409,

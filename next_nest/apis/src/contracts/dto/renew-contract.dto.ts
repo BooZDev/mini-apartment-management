@@ -33,6 +33,16 @@ export class RenewContractDto {
   @Max(MAX_MONEY, { message: 'Giá thuê mới tối đa 1.000.000.000' })
   newMonthlyRent?: number | null;
 
+  @ApiPropertyOptional({
+    description: 'Chu kỳ thu tiền phòng mới (tháng) theo phụ lục, 1 đến 12, áp dụng từ ngày sau ngày kết thúc cũ; không gửi thì giữ chu kỳ cũ',
+    example: 6,
+  })
+  @IsOptional()
+  @IsInt({ message: 'Chu kỳ thu tiền phòng phải là số nguyên (tháng)' })
+  @Min(1, { message: 'Chu kỳ thu tiền phòng từ 1 đến 12 tháng' })
+  @Max(12, { message: 'Chu kỳ thu tiền phòng từ 1 đến 12 tháng' })
+  newRentCycleMonths?: number;
+
   @ApiPropertyOptional({ description: 'Ghi chú, tối đa 500 ký tự' })
   @IsOptional()
   @Trim({ emptyToNull: true })
