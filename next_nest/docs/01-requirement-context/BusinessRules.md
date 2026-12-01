@@ -51,7 +51,7 @@
 | BR-23 | Mã hóa đơn do hệ thống **tự sinh** | [QĐ Q-20] | Đã chốt |
 | BR-24 | Kiểm tra dữ liệu khoản thu: tên khoản thu hợp lệ; đơn giá là số hợp lệ. Thông báo lỗi tương ứng như ở test case Chương 9 | [C9] (đã điều chỉnh: mã tự sinh) | Đã chốt |
 | BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt | [QĐ Q-19, Q-24; D-16] | Đã chốt |
-| BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ cuối không vượt ngày kết thúc hợp đồng; giá mới khi gia hạn áp dụng từ chu kỳ sau | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
+| BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ tính theo tháng dương lịch, tháng lẻ ngày tính theo ngày; chu kỳ cuối không vượt ngày kết thúc hợp đồng. Chu kỳ **chỉ đổi khi gia hạn**; giá mới và chu kỳ mới áp dụng từ ngày sau ngày kết thúc cũ. Kết thúc trước hạn thì **tôn trọng hợp đồng**: không tự hoàn tiền phòng đã thu; hợp đồng quy định hoàn thì Quản lý nhập số tiền hoàn khi thanh lý, số này cấn trừ công nợ như tiền cọc, phần còn lại trả người thuê | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
 
 ### 1.4. Thanh toán, công nợ
 
@@ -83,7 +83,7 @@
 | Q-51 | Chỉ số công tơ sai | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ; chỉ sửa được khi hóa đơn chưa phát hành | US-14 |
 | Q-54 | Loại khoản chi | Danh sách loại chi do Chủ nhà cấu hình | US-24 |
 | Q-55 | Trạng thái yêu cầu sửa chữa | Mới → Đang xử lý → Hoàn thành / Từ chối | US-31 |
-| Q-56 | Đóng trước nhiều kỳ | MVP **chưa hỗ trợ** (US-21 mức Could) | US-21 |
+| Q-56 | Đóng trước nhiều kỳ | Đã chốt 01/12/2026: thu tiền phòng theo **chu kỳ nhiều tháng** ghi trong hợp đồng (BR-26) | US-21 |
 | Q-57 | Nộp thừa | **Chặn** nộp vượt số còn nợ | US-18 |
 | Q-58 | Mẫu hóa đơn, biên lai | Tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ | US-19 |
 | Q-59 | Cách tính doanh thu | Theo **tiền thực thu** trong tháng, không tính thanh toán đã hủy | US-23, US-25 |

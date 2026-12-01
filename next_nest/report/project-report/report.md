@@ -220,7 +220,7 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 | BR-23 | Mã hóa đơn do hệ thống tự sinh |
 | BR-24 | Tên khoản thu và đơn giá phải hợp lệ, với thông báo lỗi như test case của học phần |
 | BR-25 | Không sửa, xóa hóa đơn đã phát hành. Sửa sai bằng phiếu điều chỉnh có lý do, do Quản lý hoặc Chủ nhà duyệt; người lập không tự duyệt |
-| BR-26 | Được đóng trước nhiều kỳ tiền phòng (chưa hỗ trợ ở MVP) |
+| BR-26 | Được đóng trước nhiều kỳ tiền phòng: hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng thu trước ở đầu mỗi chu kỳ bằng hóa đơn tiền phòng riêng; điện nước, dịch vụ vẫn thu hằng tháng. Chu kỳ chỉ đổi khi gia hạn. Kết thúc trước hạn thì hoàn tiền phòng theo điều khoản hợp đồng |
 
 **Thanh toán, công nợ**
 

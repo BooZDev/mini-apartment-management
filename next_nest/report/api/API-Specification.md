@@ -1456,6 +1456,8 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Tháng đầu của hợp đồng**: nếu `startDate` sau ngày đầu tháng thu, các dòng `CONTRACT_RENT`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE` tính theo số ngày ở: `daysCharged` = số ngày từ `startDate` đến hết tháng (tính cả hai đầu), `daysInPeriod` = số ngày của tháng, `amount = quantity × unitPrice × daysCharged ÷ daysInPeriod` làm tròn đến đồng. Dòng `METER` (đã tính từ chỉ số bàn giao) và `MANUAL` không chia theo ngày. Các tháng sau tính tròn tháng.
 
+**Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): dòng `CONTRACT_RENT` chỉ tính những ngày của tháng thu thuộc đoạn có chu kỳ 1 tháng. Tháng nằm trọn trong đoạn có chu kỳ từ 2 tháng thì không có dòng tiền phòng. Tháng có cả hai loại đoạn (gia hạn đổi chu kỳ giữa tháng) thì tiền phòng tính theo số ngày thuộc đoạn chu kỳ 1 tháng, với giá của đoạn đó. Các dòng khác không đổi.
+
 7. **Thiếu dữ liệu**: thiếu chỉ số → `SKIPPED` với `MISSING_METER_READING`; khoản thu không có đơn giá hiệu lực → `MISSING_PRICE`. `missingItems` ghi rõ cái thiếu.
 8. **Tổng**: `subtotal` = tổng `amount`; `totalAmount` = `subtotal` làm tròn đến 1.000 đ (mục 2.9); `roundingAmount` = `totalAmount - subtotal`.
 9. Không lưu gì. Thoát ở bước này thì không có hóa đơn nào được phát hành.
@@ -1555,6 +1557,38 @@ Dòng có `quantity = 0` không xuất hiện.
 **Phản hồi**: `200` **BillingSettings**.
 
 **Quy tắc xử lý**: đây chỉ là giá trị gợi ý khi lên lịch kỳ mới (BIL-02), mỗi tòa đặt theo cách thu của mình. Đổi thiết lập không ảnh hưởng các kỳ đã tạo. Giá trị khởi tạo: ngày 1, 10 ngày.
+
+#### Hóa đơn tiền phòng theo chu kỳ
+
+Áp dụng cho các đoạn hợp đồng có chu kỳ thu tiền phòng từ 2 tháng (`rentCycleMonths` của hợp đồng, hoặc chu kỳ của lần gia hạn ở CTR-07). Tiền phòng được **thu trước, ở đầu mỗi chu kỳ**, bằng một hóa đơn loại `RENT_CYCLE` riêng; hóa đơn tháng của các ngày đó chỉ còn điện nước, dịch vụ, gửi xe (BIL-04). Không có endpoint riêng: hóa đơn được lập ở CTR-02 và bởi tác vụ định kỳ; xem, thanh toán, điều chỉnh như mọi hóa đơn khác (INV-01, INV-02, PAY-01, ADJ-01, TEN-02).
+
+**Đoạn và chu kỳ**: đoạn đầu của hợp đồng từ `startDate` đến `endDate` ban đầu; mỗi lần gia hạn mở một đoạn mới từ `effectiveFrom` đến `newEndDate`. Trong mỗi đoạn, chu kỳ gồm N tháng dương lịch, N là chu kỳ của đoạn:
+- Chu kỳ đầu: từ ngày bắt đầu đoạn đến hết tháng thứ N, tính cả tháng bắt đầu.
+- Các chu kỳ sau: bắt đầu ngày 1 của tháng kế tiếp, mỗi chu kỳ N tháng.
+- Chu kỳ cuối dừng ở ngày kết thúc của đoạn.
+
+**Dòng hóa đơn**: mỗi tháng của chu kỳ là một dòng `CONTRACT_RENT`, `description` "Tiền phòng tháng MM/YYYY", `quantity` 1, `unitPrice` = giá thuê của đoạn. Tháng trọn tính tròn tháng; tháng lẻ ngày (tháng đầu hoặc tháng cuối của chu kỳ) tính theo số ngày như BIL-04 bước 6. Tổng làm tròn như BIL-04 bước 8.
+
+**Không tính trùng**: mỗi ngày ở chỉ tính tiền phòng một lần. Tháng đã có tiền phòng trên một hóa đơn tháng đã phát hành (ví dụ gia hạn đổi chu kỳ sau khi hóa đơn tháng đó đã phát hành) thì hóa đơn chu kỳ không có dòng của tháng đó.
+
+**Mã và ngày**: mã `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ; `billingDate` = `dueDate` = ngày bắt đầu chu kỳ; `coverageFrom`, `coverageTo` là ngày đầu và ngày cuối của chu kỳ; `periodId = null`; `status = UNPAID`. CSDL bảo đảm mỗi (hợp đồng, ngày bắt đầu chu kỳ) chỉ có một hóa đơn.
+
+**Lập hóa đơn**
+- CTR-02 lập hóa đơn cho chu kỳ đầu chưa kết thúc tại ngày nhập hợp đồng: thường là chu kỳ đầu của hợp đồng, hạn thanh toán là `startDate`. Nhập muộn thì là chu kỳ đang diễn ra; các chu kỳ đã kết thúc trước ngày nhập coi như đã thu ngoài hệ thống.
+- Tác vụ định kỳ hằng ngày (7 giờ, giờ Việt Nam) lập cho các chu kỳ chưa có hóa đơn, có ngày bắt đầu không sau hôm nay cộng 5 ngày và ngày kết thúc không trước ngày nhập hợp đồng, của hợp đồng chưa kết thúc. Gồm cả chu kỳ đầu của đoạn gia hạn, và chu kỳ bị lỡ khi máy chủ ngừng chạy.
+- Mỗi hóa đơn lập trong một giao dịch riêng; tạo thông báo `INVOICE_ISSUED` cho người thuê; ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED` (tác vụ định kỳ ghi người thực hiện là hệ thống). Chạy lại không lập trùng.
+
+**Ví dụ**: phòng P102, hợp đồng từ 20/11/2026 đến 19/11/2027, giá thuê 3.000.000, chu kỳ 3 tháng, nhập ngày 15/11/2026.
+
+| Chu kỳ | Khoảng | Ngày lập | Hạn thanh toán | Số tiền |
+|---|---|---|---|---|
+| 1 | 20/11/2026 đến 31/01/2027 | 15/11/2026 (CTR-02) | 20/11/2026 | 3.000.000 × 11/30 + 3.000.000 + 3.000.000 = 7.100.000 |
+| 2 | 01/02/2027 đến 30/04/2027 | 27/01/2027 | 01/02/2027 | 9.000.000 |
+| 3 | 01/05/2027 đến 31/07/2027 | 26/04/2027 | 01/05/2027 | 9.000.000 |
+| 4 | 01/08/2027 đến 31/10/2027 | 27/07/2027 | 01/08/2027 | 9.000.000 |
+| 5 | 01/11/2027 đến 19/11/2027 | 27/10/2027 | 01/11/2027 | 3.000.000 × 19/30 = 1.900.000 |
+
+Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 chỉ có điện nước, dịch vụ; kỳ 2026-11 tính các khoản cố định theo 11/30 như BIL-04.
 
 #### INV-01 Danh sách hóa đơn
 
@@ -1691,7 +1725,7 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Phản hồi**: `201` **CancellationRequest**. Thanh toán chuyển `PENDING_CANCELLATION` và **vẫn được tính** cho đến khi duyệt.
 
-**Lỗi**: `PAYMENT_ALREADY_CANCELLED` (409), `CANCELLATION_ALREADY_PENDING` (409), `PAYMENT_NOT_CANCELLABLE` (409: khoản cấn trừ tiền cọc; sửa sai bằng phiếu điều chỉnh).
+**Lỗi**: `PAYMENT_ALREADY_CANCELLED` (409), `CANCELLATION_ALREADY_PENDING` (409), `PAYMENT_NOT_CANCELLABLE` (409: khoản cấn trừ tiền cọc hoặc tiền phòng hoàn lại; sửa sai bằng phiếu điều chỉnh).
 
 #### PAY-06 Danh sách yêu cầu hủy
 
@@ -1756,7 +1790,7 @@ Dòng có `quantity = 0` không xuất hiện.
 | Trường | Kiểu | Mô tả |
 |---|---|---|
 | `month` | period | |
-| `totalCollected` | money | Tổng thanh toán `VALID` và `PENDING_CANCELLATION` có `paidOn` trong tháng |
+| `totalCollected` | money | Tổng thanh toán `VALID` và `PENDING_CANCELLATION` có `paidOn` trong tháng, trừ `RENT_REFUND`: tiền phòng đó đã tính vào doanh thu khi người thuê trả hóa đơn tiền phòng |
 | `paymentCount` | integer | |
 | `cashAmount`, `bankTransferAmount`, `depositAmount` | money | Theo hình thức; `depositAmount` là tiền cọc cấn trừ khi thanh lý, tính vào doanh thu của tháng thanh lý |
 | `cancelledAmount` | money | Tổng thanh toán đã hủy có `paidOn` trong tháng (để đối chiếu, không cộng vào doanh thu) |
@@ -1898,7 +1932,7 @@ Mọi vai trò.
 
 | Loại | Khi nào | Người nhận |
 |---|---|---|
-| `INVOICE_ISSUED` | BIL-05 phát hành hóa đơn | Người thuê của phòng |
+| `INVOICE_ISSUED` | BIL-05 phát hành hóa đơn; CTR-02 và tác vụ định kỳ lập hóa đơn tiền phòng theo chu kỳ (mục 5.8) | Người thuê của phòng |
 | `INVOICE_DUE_SOON` | Tác vụ định kỳ hằng ngày: còn 3 ngày đến hạn và còn nợ | Người thuê |
 | `INVOICE_OVERDUE` | Tác vụ định kỳ: ngày đầu tiên sau hạn mà còn nợ | Người thuê |
 | `REQUEST_PROCESSED` | REQ-03, REQ-04, REQ-05 | Người gửi yêu cầu |
@@ -1948,7 +1982,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `CONTRACT_ALREADY_ENDED` | 409 | "Hợp đồng đã kết thúc" | CTR-04, CTR-05, CTR-06, CTR-07, CTR-08 |
 | `CONTRACT_PERIOD_OVERLAP` | 409 | "Thời gian hợp đồng trùng với hợp đồng khác của phòng" | CTR-02, CTR-06, CTR-07 |
 | `CONTRACT_NUMBER_TAKEN` | 409 | "Số hợp đồng đã tồn tại" | CTR-02, CTR-06 |
-| `CONTRACT_HAS_INVOICE` | 409 | "Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, giá thuê hoặc chỉ số bàn giao" | CTR-06 |
+| `CONTRACT_HAS_INVOICE` | 409 | "Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, ngày kết thúc, giá thuê, chu kỳ thu tiền phòng hoặc chỉ số bàn giao" | CTR-06 |
 | `PRIMARY_TENANT_CANNOT_MOVE_OUT` | 409 | "Người đứng tên rời đi thì cần kết thúc hợp đồng" | OCC-05 |
 | `OCCUPANT_ALREADY_MOVED_OUT` | 409 | "Người này đã được ghi nhận rời đi" | OCC-05 |
 | `CHARGE_NAME_TAKEN` | 409 | "Tên khoản thu đã tồn tại" | CHG-02, CHG-03 |
@@ -1967,7 +2001,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `ADJUSTMENT_BELOW_PAID` | 409 | "Sau điều chỉnh, số phải trả nhỏ hơn số đã thanh toán" | ADJ-01, ADJ-03 |
 | `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, PAY-07, PAY-08, REQ-03, REQ-04 |
 | `PAYMENT_ALREADY_CANCELLED` | 409 | "Thanh toán đã bị hủy" | PAY-05 |
-| `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ tiền cọc không hủy được, hãy dùng phiếu điều chỉnh" | PAY-05 |
+| `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ khi thanh lý không hủy được, hãy dùng phiếu điều chỉnh" | PAY-05 |
 | `CANCELLATION_ALREADY_PENDING` | 409 | "Thanh toán này đang có yêu cầu hủy chờ duyệt" | PAY-05 |
 | `CATEGORY_NAME_TAKEN` | 409 | "Tên loại chi đã tồn tại" | EXP-02 |
 | `INVALID_REQUEST_TYPE` | 409 | "Thao tác không áp dụng cho loại yêu cầu này" | REQ-03, REQ-04, REQ-05 |

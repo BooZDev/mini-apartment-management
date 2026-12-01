@@ -30,7 +30,7 @@
 | US-18 Ghi nhận thanh toán | **Must** | Đồng ý MVP (27/10) | Luồng (3) "Thu phí" | US-15 | 5 |
 | US-19 Biên lai | Should | | Chứng từ; cách làm đơn giản nhất là trang xem hoặc in | US-18 | 2 |
 | US-20 Yêu cầu hủy thanh toán có duyệt | Should | | Sửa sai minh bạch | US-18 | 5 |
-| US-21 Đóng trước nhiều kỳ | Could | | Chưa quyết định cách làm (Q-56) | US-18 | 5 |
+| US-21 Đóng trước nhiều kỳ | Could | | Cách làm đã chốt 01/12/2026: thu tiền phòng theo chu kỳ nhiều tháng (Q-56, BR-26) | US-18 | 5 |
 | US-22 Công nợ theo phòng | **Must** | Đồng ý MVP (27/10) | Luồng (4) "Thống kê"; mục tiêu G2 | US-18 | 5 |
 | US-23 Doanh thu theo tháng | **Must** | Đồng ý MVP (27/10) | Luồng (4); mục tiêu G4 | US-18 | 2 |
 | US-24 Khoản chi | Should | | Cần cho lợi nhuận | US-01 | 2 |
@@ -93,7 +93,7 @@ Nếu velocity Sprint 2 thấp, cắt hoặc thu gọn theo thứ tự:
 | Câu hỏi | Ghi chú |
 |---|---|
 | AI và Human có chọn khác nhau không? | Nhóm đồng ý MVP do AI đề xuất. Điểm cần theo dõi: US-17 và US-20 (sửa sai minh bạch) đang xếp Should, dù mục tiêu G5 quan trọng |
-| Quyết định nào AI khó tự xác định? | D-16 (không tự duyệt), D-17 (khóa tài khoản khi còn nợ), Q-56 (đóng trước nhiều kỳ). D-16, D-17 đã chốt ngày 09/11/2026 |
+| Quyết định nào AI khó tự xác định? | D-16 (không tự duyệt), D-17 (khóa tài khoản khi còn nợ), Q-56 (đóng trước nhiều kỳ). D-16, D-17 đã chốt ngày 09/11/2026; Q-56 chốt ngày 01/12/2026 |
 | Story nào AI đánh giá cao nhưng có thể chưa nên làm? | US-32 (thông báo): cần tác vụ định kỳ, tăng độ phức tạp hạ tầng |
 
 ---
