@@ -12,7 +12,7 @@ Lược đồ theo `report/db/db.md`: 28 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261130100000_rename_building_ashes.sql` | Đổi tên tòa nhà thành ASHES |
 | `migrations/20261201100000_invoice_refunds.sql` | Hoàn tiền trả thừa (BR-39): bảng `invoice_refunds`, cột `refunded_amount`, `refund_due`, trạng thái `OVERPAID`, thanh toán `CREDIT`; trigger tính tiền mới (IR-08, IR-13) |
 | `migrations/20261202100000_rent_cycle.sql` | Đóng tiền phòng theo chu kỳ (BR-26): cột `rent_cycle_months` của hợp đồng và lần gia hạn, loại hóa đơn `RENT_CYCLE` có `coverage_from`, `coverage_to`, hóa đơn do tác vụ định kỳ lập không có người lập (IR-14) |
-| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy |
+| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
 
 Đẩy lên Supabase:
 
