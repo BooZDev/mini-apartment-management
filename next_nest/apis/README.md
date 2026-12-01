@@ -12,6 +12,35 @@ pnpm start:dev              # http://localhost:3001/api/v1, Swagger: /server-api
 
 Chưa có Supabase thì chạy `pnpm db:test`: CSDL trong bộ nhớ, đủ migration và tài khoản mẫu (mật khẩu `Abc@12345`), cổng 54329. Khi đó đặt `DATABASE_SSL=false`, `DATABASE_POOL_MAX=1`, `COOKIE_SECURE=false`.
 
+## Chạy bằng Docker
+
+CSDL là Postgres của Supabase CLI; API và giao diện chạy trong container (`next_nest/docker-compose.yml`).
+
+```bash
+cd next_nest
+npx supabase start            # CSDL cổng 54422, chạy migration và seed.sql
+cp .env.example .env          # điền JWT_SECRET
+docker compose up --build     # giao diện http://localhost:3000, API http://localhost:3001/api/v1
+pnpm --dir apis db:demo       # (tùy chọn) nạp dữ liệu demo qua API
+```
+
+Tắt bằng `docker compose down` rồi `npx supabase stop`. Ảnh `apis/Dockerfile` cũng dùng cho Railway: đặt thư mục gốc là `next_nest/apis`, khai báo `DATABASE_URL` (Supabase cloud), `JWT_SECRET`, `CORS_ORIGINS` (địa chỉ Vercel), `TRUST_PROXY=1` trong biến môi trường của Railway; Railway tự đặt `PORT`.
+
+## Triển khai lần đầu: tài khoản quản trị
+
+`npx supabase db push` chỉ chạy migration, không chạy `seed.sql`, nên CSDL mới chưa có tài khoản nào. Tạo quản trị viên đầu tiên bằng lệnh dưới, chạy một lần, với cùng biến môi trường của API (`DATABASE_URL`, `DATABASE_SSL`, `JWT_SECRET`...):
+
+```bash
+pnpm build
+pnpm admin:create --username quantri.chinh --full-name "Nguyễn Văn A"
+# trong ảnh Docker (Railway): node dist/cli/create-admin.js --username quantri.chinh --full-name "Nguyễn Văn A"
+```
+
+- Lệnh in mật khẩu tạm ngẫu nhiên **một lần** ra màn hình; lần đăng nhập đầu hệ thống bắt đổi mật khẩu. Chạy tay trong terminal, không đặt làm bước tự động khi deploy (mật khẩu tạm sẽ nằm trong log deploy). Không nhận mật khẩu qua tham số để mật khẩu không nằm lại trong lịch sử lệnh.
+- Chỉ tạo được khi CSDL chưa có quản trị viên nào đang hoạt động; đã có thì tạo thêm trong ứng dụng (USR-02). Mọi quản trị viên đều bị khóa thì lệnh này cũng dùng để lấy lại quyền quản trị.
+- Ghi nhật ký `USER_CREATED`, người thực hiện là "Hệ thống".
+- Ở production (`NODE_ENV=production`), API báo lỗi trong log khi khởi động nếu còn tài khoản đang hoạt động dùng mật khẩu mẫu của `seed.sql`; lệnh `admin:create` cũng cảnh báo. Gặp cảnh báo này thì khóa (USR-06) hoặc đặt lại mật khẩu (USR-08) các tài khoản đó.
+
 ## Dữ liệu thử cho nhóm
 
 `pnpm db:demo` nạp đủ dữ liệu để thử mọi màn hình. Dữ liệu tạo qua API nên số tiền, trạng thái đều đúng quy tắc nghiệp vụ; ngày tính theo hôm nay, gồm 3 kỳ: hai tháng trước, tháng trước, tháng này. Script chỉ chạy trên CSDL chưa có phòng.
@@ -66,7 +95,8 @@ src/
   common/       mã lỗi, bộ lọc lỗi, khuôn phản hồi, middleware, decorator kiểm tra dữ liệu
   auth/         Passport local + JWT, refresh token, guard, Public, Roles
   billing/      tính hóa đơn tháng và thanh lý, kỳ hóa đơn
-  scheduler/    tác vụ hằng ngày: thông báo hạn thanh toán, dọn phiên hết hạn
+  cli/          lệnh chạy tay: tạo quản trị viên đầu tiên
+  scheduler/    tác vụ hằng ngày: hóa đơn tiền phòng theo chu kỳ, thông báo hạn thanh toán, ẩn dữ liệu cá nhân sau 1 năm, dọn phiên hết hạn
   <module>/     controller, service, dto/, enums/ theo nhóm API
 ```
 

@@ -58,6 +58,24 @@ export class AuditLogsService {
     );
   }
 
+  /** Thao tác của tác vụ định kỳ: không có tài khoản thực hiện. */
+  async logSystem(manager: EntityManager, entry: AuditEntry) {
+    await manager.query(
+      `insert into public.audit_logs
+         (actor_id, actor_username, actor_full_name, action, entity_type, entity_id,
+          summary, before_data, after_data, request_id)
+       values (null, 'he-thong', 'Hệ thống', $1, $2, $3, $4, $5::jsonb, $6::jsonb, null)`,
+      [
+        entry.action,
+        entry.entityType,
+        entry.entityId,
+        entry.summary.slice(0, 255),
+        entry.before ? JSON.stringify(entry.before) : null,
+        entry.after ? JSON.stringify(entry.after) : null,
+      ],
+    );
+  }
+
   async findAll(query: FindAuditLogsDto) {
     const where = new WhereBuilder();
     if (query.fromDate) where.add('a.occurred_at >= ?', vnStartOfDay(query.fromDate));

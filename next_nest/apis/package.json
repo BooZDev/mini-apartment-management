@@ -19,7 +19,8 @@
     "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node test/run-e2e.mjs",
     "db:test": "node scripts/test-db.mjs",
-    "db:demo": "node scripts/seed-demo.mjs"
+    "db:demo": "node scripts/seed-demo.mjs",
+    "admin:create": "node dist/cli/create-admin.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

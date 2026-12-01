@@ -4,12 +4,13 @@ import { AppException } from 'src/common/exceptions/app.exception';
 import { toVnDateTime, vnToday } from 'src/common/utils/date.util';
 import { ADJUSTMENT_SELECT, AdjustmentRow, toAdjustment } from 'src/adjustments/adjustment-view';
 import { PAYMENT_SELECT, PaymentRow, toPayment } from 'src/payments/payment-view';
+import { REFUND_SELECT, RefundRow, toRefund } from 'src/refunds/refund-view';
 import { invoiceLines } from './invoice-lines';
 
 export type InvoiceRow = {
   id: string;
   code: string;
-  invoice_type: 'MONTHLY' | 'SETTLEMENT';
+  invoice_type: 'MONTHLY' | 'SETTLEMENT' | 'RENT_CYCLE';
   period_id: string | null;
   period: string | null;
   room_id: string;
@@ -19,13 +20,17 @@ export type InvoiceRow = {
   issued_at: Date;
   billing_date: string;
   due_date: string;
+  coverage_from: string | null;
+  coverage_to: string | null;
   subtotal: number;
   rounding_amount: number;
   total_amount: number;
   adjustment_total: number;
   amount_due: number;
   paid_amount: number;
+  refunded_amount: number;
   balance: number;
+  refund_due: number;
   status: string;
   total?: number;
 };
@@ -33,8 +38,8 @@ export type InvoiceRow = {
 // OVERDUE tính khi đọc: còn nợ và hôm nay ($1) sau hạn thanh toán
 export const INVOICE_SELECT = `
   select i.id, i.code, i.invoice_type, i.period_id, bp.period, i.room_id, r.code as room_code, i.contract_id,
-         i.primary_tenant_name, i.issued_at, i.billing_date, i.due_date, i.subtotal, i.rounding_amount,
-         i.total_amount, i.adjustment_total, i.amount_due, i.paid_amount, i.balance,
+         i.primary_tenant_name, i.issued_at, i.billing_date, i.due_date, i.coverage_from, i.coverage_to, i.subtotal, i.rounding_amount,
+         i.total_amount, i.adjustment_total, i.amount_due, i.paid_amount, i.refunded_amount, i.balance, i.refund_due,
          case when i.balance > 0 and $1::date > i.due_date then 'OVERDUE' else i.status end as status
     from public.invoices i
     join public.rooms r on r.id = i.room_id
@@ -43,6 +48,7 @@ export const INVOICE_SELECT = `
 /** Điều kiện lọc theo trạng thái (gồm OVERDUE tính khi đọc). */
 export const INVOICE_STATUS_SQL: Record<string, string> = {
   PAID: `i.status = 'PAID'`,
+  OVERPAID: `i.status = 'OVERPAID'`,
   OVERDUE: `(i.balance > 0 and $1::date > i.due_date)`,
   PARTIALLY_PAID: `(i.status = 'PARTIALLY_PAID' and $1::date <= i.due_date)`,
   UNPAID: `(i.status = 'UNPAID' and $1::date <= i.due_date)`,
@@ -55,6 +61,8 @@ export function toInvoiceSummary(r: InvoiceRow) {
     invoiceType: r.invoice_type,
     periodId: r.period_id,
     period: r.period,
+    coverageFrom: r.coverage_from,
+    coverageTo: r.coverage_to,
     roomId: r.room_id,
     roomCode: r.room_code,
     contractId: r.contract_id,
@@ -66,7 +74,9 @@ export function toInvoiceSummary(r: InvoiceRow) {
     adjustmentTotal: r.adjustment_total,
     amountDue: r.amount_due,
     paidAmount: r.paid_amount,
+    refundedAmount: r.refunded_amount,
     balance: r.balance,
+    refundDue: r.refund_due,
     status: r.status,
   };
 }
@@ -88,7 +98,7 @@ export async function loadInvoice(
   );
   if (!row) throw new AppException('RESOURCE_NOT_FOUND');
 
-  const [lines, adjustments, payments] = await Promise.all([
+  const [lines, adjustments, payments, refunds] = await Promise.all([
     invoiceLines(manager, invoiceId),
     selectRows<AdjustmentRow>(
       manager,
@@ -96,6 +106,7 @@ export async function loadInvoice(
       [invoiceId],
     ),
     selectRows<PaymentRow>(manager, `${PAYMENT_SELECT} where p.invoice_id = $1 order by p.recorded_at`, [invoiceId]),
+    selectRows<RefundRow>(manager, `${REFUND_SELECT} where f.invoice_id = $1 order by f.recorded_at`, [invoiceId]),
   ]);
 
   return {
@@ -105,5 +116,6 @@ export async function loadInvoice(
     roundingAmount: row.rounding_amount,
     adjustments: adjustments.map(toAdjustment),
     payments: payments.map((p) => toPayment(p, { hideRecordedBy: tenant })),
+    refunds: refunds.map((f) => toRefund(f, { hideRecordedBy: tenant })),
   };
 }

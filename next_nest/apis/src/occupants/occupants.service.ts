@@ -133,6 +133,8 @@ export class OccupantsService {
   async updateIn(manager: EntityManager, id: string, dto: UpdateOccupantDto, ctx: RequestContext) {
     if (!(await lockRow(manager, 'occupants', id))) throw new AppException('RESOURCE_NOT_FOUND');
     const before = await this.findRow(manager, id);
+    // BR-37: hồ sơ đã ẩn không nhập lại dữ liệu cá nhân
+    if (before.is_anonymized) throw new AppException('OCCUPANT_ANONYMIZED');
 
     const changes = definedOnly({
       fullName: dto.fullName,

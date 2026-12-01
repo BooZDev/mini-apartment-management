@@ -1,6 +1,6 @@
 # CSDL trên Supabase
 
-Lược đồ theo `report/db/db.md`: 27 bảng, PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
+Lược đồ theo `report/db/db.md`: 28 bảng, PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
 
 | File | Nội dung |
 |---|---|
@@ -10,7 +10,9 @@ Lược đồ theo `report/db/db.md`: 27 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261118100300_system_data.sql` | Một dòng `building_settings`, khoản thu "Tiền phòng" |
 | `migrations/20261123100000_sessions_note_login_ip.sql` | Bảng `user_sessions` (refresh token), `contracts.note`, `login_attempts` theo tên đăng nhập và IP |
 | `migrations/20261130100000_rename_building_ashes.sql` | Đổi tên tòa nhà thành ASHES |
-| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy |
+| `migrations/20261201100000_invoice_refunds.sql` | Hoàn tiền trả thừa (BR-39): bảng `invoice_refunds`, cột `refunded_amount`, `refund_due`, trạng thái `OVERPAID`, thanh toán `CREDIT`; trigger tính tiền mới (IR-08, IR-13) |
+| `migrations/20261202100000_rent_cycle.sql` | Đóng tiền phòng theo chu kỳ (BR-26): cột `rent_cycle_months` của hợp đồng và lần gia hạn, loại hóa đơn `RENT_CYCLE` có `coverage_from`, `coverage_to`, hóa đơn do tác vụ định kỳ lập không có người lập (IR-14) |
+| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
 
 Đẩy lên Supabase:
 

@@ -74,7 +74,7 @@ export const ERROR_CODES = {
   CONTRACT_HAS_INVOICE: {
     status: 409,
     message:
-      'Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, giá thuê hoặc chỉ số bàn giao',
+      'Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, ngày kết thúc, giá thuê, chu kỳ thu tiền phòng hoặc chỉ số bàn giao',
   },
   PRIMARY_TENANT_CANNOT_MOVE_OUT: {
     status: 409,
@@ -83,6 +83,10 @@ export const ERROR_CODES = {
   OCCUPANT_ALREADY_MOVED_OUT: {
     status: 409,
     message: 'Người này đã được ghi nhận rời đi',
+  },
+  OCCUPANT_ANONYMIZED: {
+    status: 409,
+    message: 'Người này đã rời đi đủ 1 năm, dữ liệu cá nhân đã được ẩn nên không sửa được',
   },
   CHARGE_NAME_TAKEN: { status: 409, message: 'Tên khoản thu đã tồn tại' },
   METER_TYPE_IN_USE: {
@@ -118,15 +122,21 @@ export const ERROR_CODES = {
     status: 409,
     message: 'Yêu cầu trùng mã nhưng khác nội dung',
   },
-  ADJUSTMENT_BELOW_PAID: {
+  ADJUSTMENT_EXCEEDS_TOTAL: {
     status: 409,
-    message: 'Sau điều chỉnh, số phải trả nhỏ hơn số đã thanh toán',
+    message: 'Số tiền giảm vượt quá tổng phải trả của hóa đơn',
   },
+  NO_REFUND_DUE: { status: 409, message: 'Hóa đơn không có tiền trả thừa' },
+  AMOUNT_EXCEEDS_REFUND_DUE: { status: 409, message: 'Số tiền vượt quá số tiền trả thừa' },
   REQUEST_ALREADY_PROCESSED: { status: 409, message: 'Yêu cầu đã được xử lý' },
   PAYMENT_ALREADY_CANCELLED: { status: 409, message: 'Thanh toán đã bị hủy' },
   PAYMENT_NOT_CANCELLABLE: {
     status: 409,
-    message: 'Khoản cấn trừ tiền cọc không hủy được, hãy dùng phiếu điều chỉnh',
+    message: 'Khoản cấn trừ không hủy được, hãy dùng phiếu điều chỉnh rồi hoàn tiền trả thừa',
+  },
+  PAYMENT_HAS_REFUND: {
+    status: 409,
+    message: 'Hóa đơn đã hoàn tiền, không hủy được thanh toán này',
   },
   CANCELLATION_ALREADY_PENDING: {
     status: 409,

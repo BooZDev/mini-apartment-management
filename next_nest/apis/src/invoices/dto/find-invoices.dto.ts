@@ -9,6 +9,8 @@ export enum InvoiceStatus {
   PARTIALLY_PAID = 'PARTIALLY_PAID',
   PAID = 'PAID',
   OVERDUE = 'OVERDUE',
+  // Trả thừa, chờ hoàn tiền (BR-39)
+  OVERPAID = 'OVERPAID',
 }
 
 export class FindInvoicesDto extends SearchPaginationQueryDto {
@@ -32,15 +34,15 @@ export class FindInvoicesDto extends SearchPaginationQueryDto {
   @IsUUID('all', { message: 'contractId không hợp lệ' })
   contractId?: string;
 
-  @ApiPropertyOptional({ description: 'Loại hóa đơn', enum: ['MONTHLY', 'SETTLEMENT'] })
+  @ApiPropertyOptional({ description: 'Loại hóa đơn', enum: ['MONTHLY', 'SETTLEMENT', 'RENT_CYCLE'] })
   @IsOptional()
-  @IsIn(['MONTHLY', 'SETTLEMENT'], { message: 'Loại hóa đơn chỉ gồm MONTHLY, SETTLEMENT' })
-  invoiceType?: 'MONTHLY' | 'SETTLEMENT';
+  @IsIn(['MONTHLY', 'SETTLEMENT', 'RENT_CYCLE'], { message: 'Loại hóa đơn chỉ gồm MONTHLY, SETTLEMENT, RENT_CYCLE' })
+  invoiceType?: 'MONTHLY' | 'SETTLEMENT' | 'RENT_CYCLE';
 
   @ApiPropertyOptional({ description: 'Trạng thái, nhiều giá trị cách nhau bằng dấu phẩy', example: 'UNPAID,OVERDUE' })
   @IsOptional()
   @ToArray()
   @IsArray({ message: 'Trạng thái không hợp lệ' })
-  @IsEnum(InvoiceStatus, { each: true, message: 'Trạng thái chỉ gồm UNPAID, PARTIALLY_PAID, PAID, OVERDUE' })
+  @IsEnum(InvoiceStatus, { each: true, message: 'Trạng thái chỉ gồm UNPAID, PARTIALLY_PAID, PAID, OVERDUE, OVERPAID' })
   status?: InvoiceStatus[];
 }

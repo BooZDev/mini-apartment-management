@@ -1,0 +1,45 @@
+# Chạy API và giao diện bằng Docker; CSDL là Postgres của Supabase CLI.
+#
+#   cd next_nest
+#   npx supabase start            # dựng CSDL, chạy migration và seed.sql (tài khoản mẫu)
+#   cp .env.example .env          # điền JWT_SECRET
+#   docker compose up --build     # giao diện http://localhost:3000, API http://localhost:3001/api/v1
+#
+# Tắt: docker compose down, rồi npx supabase stop.
+# API nối vào mạng Docker mà Supabase CLI tạo (tên theo project_id trong supabase/config.toml),
+# nên phải chạy npx supabase start trước.
+
+name: ashes
+
+services:
+  api:
+    build: ./apis
+    environment:
+      # Chạy ở máy qua http nên tắt cookie Secure; NODE_ENV=production không cho tắt
+      NODE_ENV: development
+      PORT: "3001"
+      DATABASE_URL: postgresql://postgres:postgres@supabase_db_ashes_next_nest:5432/postgres
+      DATABASE_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:?Chưa đặt JWT_SECRET trong next_nest/.env}
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "3001:3001"
+    networks:
+      - supabase
+
+  client:
+    build:
+      context: ./client
+      args:
+        # Trình duyệt gọi API qua cổng đã mở ra máy
+        NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+networks:
+  supabase:
+    name: supabase_network_ashes_next_nest
+    external: true

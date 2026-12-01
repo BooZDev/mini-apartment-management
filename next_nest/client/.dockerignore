@@ -1,0 +1,11 @@
+# Không đưa vào ngữ cảnh build: thư viện, bản build cũ, biến môi trường, file tạm
+node_modules
+.next
+out
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+.dockerignore

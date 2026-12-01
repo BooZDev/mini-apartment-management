@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import { rentSegments, segmentCycles } from 'src/billing/rent-cycle';
+import { RentCycleService } from 'src/billing/rent-cycle.service';
 import { Role } from 'src/auth/enums/role.enum';
 import { CurrentUser } from 'src/auth/types/current-user';
 import { DetailCode } from 'src/common/constants/error-codes';
@@ -21,6 +23,7 @@ import { Occupant } from 'src/entities/occupant.entity';
 import { UserRole } from 'src/entities/user-role.entity';
 import { User } from 'src/entities/user.entity';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
+import { INVOICE_SELECT, InvoiceRow, toInvoiceSummary } from 'src/invoices/invoice-view';
 import {
   findOccupantsOfContracts,
   OccupantVisibility,
@@ -52,6 +55,8 @@ type ContractRow = {
   end_date: string;
   monthly_rent: number;
   current_monthly_rent: number;
+  rent_cycle_months: number;
+  current_rent_cycle_months: number;
   deposit: number;
   initial_electricity_reading: number | null;
   initial_water_reading: number | null;
@@ -84,6 +89,7 @@ type RenewalRow = {
   previous_end_date: string;
   new_end_date: string;
   monthly_rent: number | null;
+  rent_cycle_months: number | null;
   effective_from: string;
 };
 
@@ -95,6 +101,10 @@ const CONTRACT_SELECT = `
          coalesce((select cr.monthly_rent from public.contract_renewals cr
                     where cr.contract_id = c.id and cr.monthly_rent is not null and cr.effective_from <= $1::date
                     order by cr.effective_from desc limit 1), c.monthly_rent) as current_monthly_rent,
+         c.rent_cycle_months,
+         coalesce((select cr.rent_cycle_months from public.contract_renewals cr
+                    where cr.contract_id = c.id and cr.rent_cycle_months is not null and cr.effective_from <= $1::date
+                    order by cr.effective_from desc limit 1), c.rent_cycle_months) as current_rent_cycle_months,
          c.initial_electricity_reading, c.initial_water_reading, c.note, c.ended_on, c.end_note,
          c.final_electricity_reading, c.final_water_reading, c.deposit_refund_amount,
          (select i.id from public.invoices i
@@ -134,6 +144,7 @@ export class ContractsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly rentCycles: RentCycleService,
   ) {}
 
   // CTR-01 Danh sách hợp đồng (không kèm người ở)
@@ -273,6 +284,7 @@ export class ContractsService {
           startDate: dto.startDate,
           endDate: dto.endDate,
           monthlyRent: dto.monthlyRent,
+          rentCycleMonths: dto.rentCycleMonths ?? 1,
           deposit: dto.deposit,
           ...readingColumns(dto.initialReadings),
           note: dto.note ?? null,
@@ -312,11 +324,42 @@ export class ContractsService {
             startDate: dto.startDate,
             endDate: dto.endDate,
             monthlyRent: dto.monthlyRent,
+            rentCycleMonths: dto.rentCycleMonths ?? 1,
             deposit: dto.deposit,
             tenantUsername: dto.tenantUsername,
             occupantCount: 1 + (dto.additionalOccupants?.length ?? 0),
           },
         });
+
+        // Chu kỳ từ 2 tháng: lập hóa đơn tiền phòng của chu kỳ đầu chưa kết thúc tại ngày nhập (BR-26)
+        let rentCycleInvoice: ReturnType<typeof toInvoiceSummary> | null = null;
+        const rentCycleMonths = dto.rentCycleMonths ?? 1;
+        if (rentCycleMonths >= 2) {
+          const [segment] = rentSegments(
+            { startDate: dto.startDate, endDate: dto.endDate, monthlyRent: dto.monthlyRent, rentCycleMonths },
+            [],
+          );
+          const today = vnToday();
+          const cycle = segmentCycles(segment).find((c) => c.to >= today);
+          const issued = cycle
+            ? await this.rentCycles.issueCycle(
+                manager,
+                {
+                  id: contractId,
+                  room_id: dto.roomId,
+                  room_code: room?.code ?? '',
+                  primary_name: dto.primaryTenant.fullName,
+                  tenant_user_id: tenantUserId,
+                },
+                cycle,
+                ctx,
+              )
+            : null;
+          if (issued) {
+            const row = await selectOne<InvoiceRow>(manager, `${INVOICE_SELECT} where i.id = $2`, [today, issued.id]);
+            rentCycleInvoice = row ? toInvoiceSummary(row) : null;
+          }
+        }
 
         return {
           contract: await this.findView(manager, contractId, 'FULL'),
@@ -325,6 +368,7 @@ export class ContractsService {
             username: dto.tenantUsername,
             temporaryPassword: temporaryPassword as string | null,
           },
+          rentCycleInvoice,
         };
       },
     );
@@ -385,6 +429,7 @@ export class ContractsService {
       const moneyChanged =
         startChanged ||
         (dto.monthlyRent !== undefined && dto.monthlyRent !== before.monthlyRent) ||
+        (dto.rentCycleMonths !== undefined && dto.rentCycleMonths !== before.rentCycleMonths) ||
         Object.entries(readings).some(([k, v]) => before[k as keyof Contract] !== v);
       if (moneyChanged) {
         // Sai về tiền trên hóa đơn đã phát hành dùng phiếu điều chỉnh
@@ -397,6 +442,16 @@ export class ContractsService {
         if (renewed) {
           throw AppException.field('endDate', DetailCode.OUT_OF_RANGE, 'Hợp đồng đã gia hạn, không sửa được ngày kết thúc');
         }
+        // Chu kỳ cuối tính theo ngày kết thúc: ngày kết thúc cũ hoặc mới nằm trong hóa đơn chu kỳ đã lập thì không sửa
+        const covered = await selectOne(
+          manager,
+          `select 1 from public.invoices
+            where contract_id = $1 and invoice_type = 'RENT_CYCLE'
+              and (($2::date between coverage_from and coverage_to) or ($3::date between coverage_from and coverage_to))
+            limit 1`,
+          [id, before.endDate, endDate],
+        );
+        if (covered) throw new AppException('CONTRACT_HAS_INVOICE');
       }
       if (startChanged || endDate !== before.endDate) {
         await lockRow(manager, 'rooms', before.roomId);
@@ -409,6 +464,7 @@ export class ContractsService {
         ...(dto.startDate !== undefined && { startDate }),
         ...(dto.endDate !== undefined && { endDate }),
         ...(dto.monthlyRent !== undefined && { monthlyRent: dto.monthlyRent }),
+        ...(dto.rentCycleMonths !== undefined && { rentCycleMonths: dto.rentCycleMonths }),
         ...(dto.deposit !== undefined && { deposit: dto.deposit }),
         ...(dto.note !== undefined && { note: dto.note }),
         ...readings,
@@ -459,6 +515,7 @@ export class ContractsService {
         previousEndDate: contract.endDate,
         newEndDate: dto.newEndDate,
         monthlyRent: dto.newMonthlyRent ?? null,
+        rentCycleMonths: dto.newRentCycleMonths ?? null,
         effectiveFrom: addDays(contract.endDate, 1),
         note: dto.note ?? null,
         createdBy: ctx.user.id,
@@ -472,7 +529,12 @@ export class ContractsService {
         entityId: id,
         summary: `Gia hạn hợp đồng đến ${dto.newEndDate}`,
         before: { endDate: contract.endDate },
-        after: { endDate: dto.newEndDate, monthlyRent: dto.newMonthlyRent ?? null, addendumNumber: dto.addendumNumber ?? null },
+        after: {
+          endDate: dto.newEndDate,
+          monthlyRent: dto.newMonthlyRent ?? null,
+          rentCycleMonths: dto.newRentCycleMonths ?? null,
+          addendumNumber: dto.addendumNumber ?? null,
+        },
       });
 
       return this.findView(manager, id, 'FULL');
@@ -604,7 +666,7 @@ export class ContractsService {
       selectRows<RenewalRow>(
         manager,
         `select contract_id, addendum_number, signed_on, previous_end_date, new_end_date,
-                monthly_rent, effective_from
+                monthly_rent, rent_cycle_months, effective_from
            from public.contract_renewals
           where contract_id = any($1::uuid[])
           order by effective_from`,
@@ -624,6 +686,8 @@ export class ContractsService {
       endDate: r.end_date,
       monthlyRent: r.monthly_rent,
       currentMonthlyRent: r.current_monthly_rent,
+      rentCycleMonths: r.rent_cycle_months,
+      currentRentCycleMonths: r.current_rent_cycle_months,
       deposit: r.deposit,
       initialReadings: readingsOf(r.initial_electricity_reading, r.initial_water_reading),
       status: r.status,
@@ -658,6 +722,7 @@ export class ContractsService {
           previousEndDate: x.previous_end_date,
           newEndDate: x.new_end_date,
           monthlyRent: x.monthly_rent,
+          rentCycleMonths: x.rent_cycle_months,
           effectiveFrom: x.effective_from,
         })),
       createdAt: toVnDateTime(r.created_at),

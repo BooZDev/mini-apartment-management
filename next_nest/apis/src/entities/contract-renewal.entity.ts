@@ -25,6 +25,10 @@ export class ContractRenewal {
   @Column({ name: 'monthly_rent', type: 'bigint', nullable: true })
   monthlyRent: number | null;
 
+  // Chu kỳ thu tiền phòng mới, null nếu giữ chu kỳ cũ
+  @Column({ name: 'rent_cycle_months', type: 'smallint', nullable: true })
+  rentCycleMonths: number | null;
+
   @Column({ name: 'effective_from', type: 'date' })
   effectiveFrom: string;
 

@@ -36,6 +36,7 @@ export type BillableContract = {
   start_date: string;
   end_date: string;
   monthly_rent: number;
+  rent_cycle_months: number;
   deposit: number;
   primary_occupant_id: string;
   primary_name: string;
