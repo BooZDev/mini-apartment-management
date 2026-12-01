@@ -73,7 +73,7 @@
 | BR-34 | Thông báo trong ứng dụng khi: có hóa đơn mới, hóa đơn sắp đến hạn, quá hạn, yêu cầu đã được xử lý. Email: Could | [QĐ Q-30] | Đã chốt |
 | BR-35 | Báo cáo bắt buộc: **doanh thu theo tháng**, **công nợ**. Nên có: thu – chi – lợi nhuận, tỷ lệ lấp đầy, phòng trống, hợp đồng sắp hết hạn | [QĐ Q-35, Q-37] | Đã chốt |
 | BR-36 | Mọi thay đổi về tiền, mọi lần xem hoặc xuất dữ liệu cá nhân đều được **ghi nhật ký**; Chủ nhà xem được nhật ký | [QĐ Q-24, Q-45] | Đã chốt |
-| BR-37 | Dữ liệu tài chính lưu lâu dài; dữ liệu cá nhân của người đã chuyển đi giữ **1 năm** rồi ẩn đi | [QĐ Q-36] | Đã chốt |
+| BR-37 | Dữ liệu tài chính lưu lâu dài; dữ liệu cá nhân của người đã chuyển đi giữ **1 năm** rồi ẩn đi (giữ họ tên để đọc hóa đơn cũ). Người đứng tên còn công nợ (còn nợ hoặc còn tiền trả thừa chưa hoàn) thì **hoãn** đến khi thanh toán xong. Khi ẩn, tên đăng nhập của tài khoản người thuê đổi sang dạng ẩn danh | [QĐ Q-36] | Đã chốt |
 
 ---
 

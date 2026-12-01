@@ -434,7 +434,7 @@ Lưu thông tin xác thực và trạng thái tài khoản của nhân viên l�
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `UUID` | Có | `gen_random_uuid()` | **PK**. Định danh tài khoản |
-| `username` | `VARCHAR(50)` | Có | Không có | **UK** (`LOWER(username)`). Tên đăng nhập duy nhất, không phân biệt hoa thường |
+| `username` | `VARCHAR(50)` | Có | Không có | **UK** (`LOWER(username)`). Tên đăng nhập duy nhất, không phân biệt hoa thường. Tài khoản người thuê đổi thành `andanh.` + `id` bỏ dấu gạch khi hồ sơ người đứng tên bị ẩn dữ liệu |
 | `password_hash` | `VARCHAR(255)` | Có | Không có | Mật khẩu đã băm một chiều (bcrypt/argon2) |
 | `full_name` | `VARCHAR(100)` | Có | Không có | Họ và tên hiển thị |
 | `phone` | `VARCHAR(15)` | Không | `NULL` | Số điện thoại liên hệ (`^0[0-9]{9}$`); tài khoản người thuê xóa về `NULL` khi hồ sơ người đứng tên bị ẩn dữ liệu (bảng `occupants`) |
@@ -495,7 +495,7 @@ Danh sách các phòng trong tòa chung cư mini.
 ---
 
 ### 5. Bảng `occupants` (Thực thể E05: Người ở)
-Thông tin cá nhân và tình trạng tạm trú của người ở. Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân khi mọi lần ở đã có ngày rời đi và ngày rời đi gần nhất đã đủ 1 năm (BR-37): xóa các cột cá nhân về `NULL`, bật `is_anonymized`, ghi `anonymized_at`; cùng lúc xóa `phone`, `email` của tài khoản người thuê (`users`) và bỏ trường cá nhân khỏi `tenant_requests.proposed_data`. Không khôi phục được.
+Thông tin cá nhân và tình trạng tạm trú của người ở. Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân khi mọi lần ở đã có ngày rời đi và ngày rời đi gần nhất đã đủ 1 năm (BR-37): xóa các cột cá nhân về `NULL`, bật `is_anonymized`, ghi `anonymized_at`; cùng lúc xóa `phone`, `email` và đổi `username` của tài khoản người thuê (`users`), bỏ trường cá nhân khỏi `tenant_requests.proposed_data`. Người đứng tên của hợp đồng còn hóa đơn có `balance > 0` hoặc `refund_due > 0` thì hoãn đến khi hết công nợ. Không khôi phục được.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -826,7 +826,7 @@ Lưu yêu cầu thay đổi người ở và yêu cầu sửa chữa, phản án
 | `description` | `TEXT` | Không | `NULL` | Nội dung chi tiết yêu cầu (tối đa 1.000 ký tự) |
 | `occupant_change_action` | `VARCHAR(20)` | Không | `NULL` | `ADD`, `MOVE_OUT`, `UPDATE` (chỉ có khi `type = 'OCCUPANT_CHANGE'`) |
 | `target_occupant_id` | `UUID` | Không | `NULL` | **FK** → `occupants(id)` (khi `action IN ('MOVE_OUT', 'UPDATE')`) |
-| `proposed_data` | `JSONB` | Không | `NULL` | Thông tin người ở đề xuất thêm/sửa (họ tên, ngày sinh, quê quán, CCCD...); bỏ các trường cá nhân, giữ họ tên khi người được đề xuất bị ẩn dữ liệu hoặc hợp đồng đã kết thúc đủ 1 năm |
+| `proposed_data` | `JSONB` | Không | `NULL` | Thông tin người ở đề xuất thêm/sửa (họ tên, ngày sinh, quê quán, CCCD...); bỏ các trường cá nhân, giữ họ tên khi người được đề xuất bị ẩn dữ liệu hoặc hợp đồng đã kết thúc đủ 1 năm và hết công nợ |
 | `move_out_date` | `DATE` | Không | `NULL` | Ngày rời đi đề xuất (khi `action = 'MOVE_OUT'`) |
 | `status` | `VARCHAR(20)` | Có | Không có | Với `OCCUPANT_CHANGE`: `PENDING`, `APPROVED`, `REJECTED`. Với `MAINTENANCE`: `NEW`, `IN_PROGRESS`, `DONE`, `REJECTED` |
 | `submitted_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Tài khoản người thuê gửi |

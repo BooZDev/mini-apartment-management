@@ -34,10 +34,11 @@ export class SchedulerService {
       const cycles = await this.rentCycles.issueDue(today);
       const notified = await this.notifyInvoices(today);
       // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm
-      const anonymized = await this.retention.anonymizeDue(today);
+      const retention = await this.retention.anonymizeDue(today);
       await this.cleanup();
       this.logger.log(
-        `Tác vụ hằng ngày: ${cycles} hóa đơn tiền phòng theo chu kỳ, ${notified} thông báo hóa đơn, ẩn dữ liệu ${anonymized} người ở`,
+        `Tác vụ hằng ngày: ${cycles} hóa đơn tiền phòng theo chu kỳ, ${notified} thông báo hóa đơn, ` +
+          `ẩn dữ liệu ${retention.anonymized} người ở, hoãn ${retention.postponed} người còn công nợ`,
       );
     } catch (error) {
       this.logger.error('Tác vụ hằng ngày lỗi', (error as Error).stack);

@@ -8,11 +8,16 @@ import { vnToday } from 'src/common/utils/date.util';
 // Trường cá nhân trong dữ liệu đề xuất của yêu cầu thay đổi người ở (TEN-07); họ tên, quan hệ giữ lại
 const PROPOSED_PERSONAL_KEYS = ['dateOfBirth', 'gender', 'hometown', 'idNumber', 'phone', 'email', 'note'];
 
+// Hợp đồng còn công nợ hai chiều: hóa đơn còn nợ, hoặc còn tiền trả thừa chưa hoàn (REF-01)
+const OPEN_BALANCE = `(i.balance > 0 or i.refund_due > 0)`;
+
 type DueOccupant = { id: string; full_name: string; last_move_out: string };
+type Outcome = 'anonymized' | 'postponed' | 'skipped';
 
 /**
  * BR-37: dữ liệu cá nhân của người đã rời đi giữ 1 năm kể từ ngày rời đi rồi ẩn đi.
  * Giữ họ tên để hóa đơn, phiếu thu cũ còn đọc được; dữ liệu tài chính không đổi.
+ * Người đứng tên của hợp đồng còn công nợ thì hoãn đến khi thanh toán xong, để còn liên lạc.
  */
 @Injectable()
 export class OccupantRetentionService {
@@ -23,7 +28,7 @@ export class OccupantRetentionService {
     private readonly auditLogsService: AuditLogsService,
   ) {}
 
-  /** Ẩn những người mọi lần ở đều đã rời đi và lần rời đi gần nhất đã đủ 1 năm. Trả về số người đã ẩn. */
+  /** Ẩn những người mọi lần ở đều đã rời đi và lần rời đi gần nhất đã đủ 1 năm. Trả về số người đã ẩn, đã hoãn. */
   async anonymizeDue(today: string = vnToday()) {
     const due = await selectRows<DueOccupant>(
       this.dataSource.manager,
@@ -37,16 +42,18 @@ export class OccupantRetentionService {
       [today],
     );
 
-    let anonymized = 0;
+    const result = { anonymized: 0, postponed: 0 };
     for (const occupant of due) {
       try {
-        if (await this.dataSource.transaction((manager) => this.anonymize(manager, occupant))) anonymized++;
+        const outcome = await this.dataSource.transaction((manager) => this.anonymize(manager, occupant));
+        if (outcome !== 'skipped') result[outcome]++;
       } catch (error) {
         this.logger.error(`Ẩn dữ liệu cá nhân lỗi, người ở ${occupant.id}`, (error as Error).stack);
       }
     }
 
-    // Người được đề xuất thêm vào nhưng không vào ở (bị từ chối, chưa duyệt): xóa khi hợp đồng đã kết thúc đủ 1 năm
+    // Người được đề xuất thêm vào nhưng không vào ở (bị từ chối, chưa duyệt): xóa khi hợp đồng đã kết thúc
+    // đủ 1 năm và hết công nợ
     await this.dataSource.query(
       `update public.tenant_requests t
           set proposed_data = t.proposed_data - $2::text[]
@@ -54,21 +61,33 @@ export class OccupantRetentionService {
         where c.id = t.contract_id
           and c.ended_on is not null
           and (c.ended_on + interval '1 year')::date <= $1::date
+          and not exists (select 1 from public.invoices i where i.contract_id = c.id and ${OPEN_BALANCE})
           and t.proposed_data ?| $2::text[]`,
       [today, PROPOSED_PERSONAL_KEYS],
     );
-    return anonymized;
+    return result;
   }
 
-  private async anonymize(manager: EntityManager, occupant: DueOccupant) {
+  private async anonymize(manager: EntityManager, occupant: DueOccupant): Promise<Outcome> {
     // Khóa hồ sơ: không ẩn song song với OCC-04, kiểm tra lại sau khi khóa
-    if (!(await lockRow(manager, 'occupants', occupant.id))) return false;
+    if (!(await lockRow(manager, 'occupants', occupant.id))) return 'skipped';
     const row = await selectOne<{ id_number: string | null; user_id: string | null; is_anonymized: boolean }>(
       manager,
       `select id_number, user_id, is_anonymized from public.occupants where id = $1`,
       [occupant.id],
     );
-    if (!row || row.is_anonymized) return false;
+    if (!row || row.is_anonymized) return 'skipped';
+
+    // Người đứng tên của hợp đồng còn công nợ: hoãn, lần chạy sau khi thanh toán xong thì ẩn
+    const openBalance = await selectOne(
+      manager,
+      `select 1 from public.contract_occupants co
+         join public.invoices i on i.contract_id = co.contract_id
+        where co.occupant_id = $1 and co.is_primary and ${OPEN_BALANCE}
+        limit 1`,
+      [occupant.id],
+    );
+    if (openBalance) return 'postponed';
 
     // Bản chép trong yêu cầu thay đổi người ở: yêu cầu sửa trỏ thẳng tới người này,
     // yêu cầu thêm người nhận theo CCCD trong các hợp đồng người này từng ở
@@ -92,9 +111,15 @@ export class OccupantRetentionService {
         where id = $1`,
       [occupant.id],
     );
-    // Tài khoản người thuê chép SĐT, email của người đứng tên khi lập hợp đồng (CTR-02)
+    // Tài khoản người thuê chép SĐT, email của người đứng tên khi lập hợp đồng (CTR-02). Tên đăng nhập
+    // thường là SĐT (CTR-09 gợi ý theo SĐT) nên đổi sang tên ẩn danh theo mã tài khoản, không trùng ai
     if (row.user_id) {
-      await manager.query(`update public.users set phone = null, email = null where id = $1`, [row.user_id]);
+      await manager.query(
+        `update public.users
+            set username = 'andanh.' || replace(id::text, '-', ''), phone = null, email = null
+          where id = $1`,
+        [row.user_id],
+      );
     }
 
     await this.auditLogsService.logSystem(manager, {
@@ -104,6 +129,6 @@ export class OccupantRetentionService {
       summary: `Ẩn dữ liệu cá nhân của ${occupant.full_name}, rời đi ngày ${occupant.last_move_out}`,
       after: { lastMoveOutDate: occupant.last_move_out, tenantAccount: row.user_id !== null, requests: requests.length },
     });
-    return true;
+    return 'anonymized';
   }
 }
