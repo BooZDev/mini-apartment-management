@@ -7,6 +7,8 @@ import {
   FileText,
   KeyRound,
   LogOut,
+  ReceiptText,
+  Search,
   UserCircle2,
   UserCog,
   Users,
@@ -83,8 +85,21 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Người thuê",
+    items: [
+      { label: "Hóa đơn của tôi", href: "/me/invoices", icon: ReceiptText, ready: true, visible: (u) => isTenant(u.roles) },
+    ],
+  },
+  {
     title: "Quản lý vận hành",
     items: [
+      {
+        label: "Tìm kiếm chung",
+        href: "/search",
+        icon: Search,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["MANAGER", "ACCOUNTANT"]),
+      },
       { label: "Căn hộ & Phòng trọ", href: "/rooms", icon: Building2, ready: true, visible: (u) => canViewRooms(u.roles) },
       {
         label: "Người ở",

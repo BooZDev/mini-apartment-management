@@ -27,6 +27,10 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-danger: var(--status-danger);
+  --color-status-info: var(--status-info);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -78,6 +82,11 @@
   --chart-collected: #257de0;
   --chart-refund: #f47230;
   --chart-net: #007656;
+  /* Nhãn trạng thái (đã thanh toán, chờ, quá hạn, thông tin): chữ đạt từ 5,3:1 trên nền thẻ và nền nhãn */
+  --status-success: oklch(0.381 0.069 167.4);
+  --status-warning: oklch(0.5 0.11 65);
+  --status-danger: oklch(0.5 0.19 27);
+  --status-info: oklch(0.48 0.11 245);
   --radius: 0.625rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -116,6 +125,10 @@
   --chart-collected: #338ced;
   --chart-refund: #e76624;
   --chart-net: #3eaf86;
+  --status-success: oklch(0.8 0.11 165);
+  --status-warning: oklch(0.83 0.12 80);
+  --status-danger: oklch(0.76 0.14 25);
+  --status-info: oklch(0.8 0.09 240);
   --sidebar: oklch(0.19 0.012 167);
   --sidebar-foreground: oklch(0.96 0.005 167);
   --sidebar-primary: oklch(0.72 0.12 165);
