@@ -18,6 +18,7 @@ import type { TenantInvoiceLine } from "@/lib/types/tenant-billing"
 import {
   formatInvoiceType,
   formatPaymentMethod,
+  formatRefundMethod,
   InvoiceStatusBadge,
   PaymentStatusBadge,
 } from "./tenant-billing-status-badge"
@@ -114,7 +115,11 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {invoice.balance > 0 ? "Cần thanh toán trước hạn" : "Đã hoàn tất thanh toán"}
+            {invoice.refundDue > 0
+              ? `Trả thừa ${formatVnd(invoice.refundDue)}, đang chờ hoàn lại`
+              : invoice.balance > 0
+                ? "Cần thanh toán trước hạn"
+                : "Đã hoàn tất thanh toán"}
           </CardContent>
         </Card>
 
@@ -148,7 +153,9 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Chỉ tính các giao dịch hợp lệ
+            {invoice.refundedAmount > 0
+              ? `Chỉ tính giao dịch hợp lệ, đã hoàn lại ${formatVnd(invoice.refundedAmount)}`
+              : "Chỉ tính các giao dịch hợp lệ"}
           </CardContent>
         </Card>
       </div>
@@ -294,6 +301,72 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Phiếu hoàn tiền trả thừa của hóa đơn (TEN-03, không có người lập phiếu) */}
+      {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-base">Hoàn tiền trả thừa</CardTitle>
+              <span className="text-xs text-muted-foreground">
+                {invoice.refunds.length > 0 ? `${invoice.refunds.length} phiếu hoàn tiền` : "Chưa có phiếu hoàn tiền"}
+              </span>
+            </div>
+            <CardDescription>
+              {invoice.refundDue > 0
+                ? `Còn ${formatVnd(invoice.refundDue)} trả thừa, kế toán sẽ trả lại bạn hoặc cấn trừ sang hóa đơn còn nợ khác.`
+                : "Phần trả thừa của hóa đơn này đã được xử lý xong."}
+            </CardDescription>
+          </CardHeader>
+          {invoice.refunds.length > 0 && (
+            <CardContent>
+              <div className="space-y-3">
+                {invoice.refunds.map((refund) => {
+                  const isOffset = refund.method === "OFFSET"
+                  return (
+                    <div
+                      key={refund.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">Số phiếu: {refund.refundNumber}</span>
+                          <span className="text-xs text-muted-foreground">
+                            · {formatRefundMethod(refund.method)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {isOffset ? "Ngày cấn trừ" : "Ngày hoàn"}: {formatVnDate(refund.refundedOn)}
+                          {refund.recipientName ? ` · Người nhận: ${refund.recipientName}` : ""}
+                          {refund.referenceCode ? ` · Mã giao dịch: ${refund.referenceCode}` : ""}
+                        </p>
+                        {refund.targetInvoice && (
+                          <p className="text-xs text-muted-foreground">
+                            Đã trừ vào hóa đơn{" "}
+                            <Link
+                              href={`/me/invoices/${refund.targetInvoice.id}`}
+                              className="font-medium text-foreground underline underline-offset-4"
+                            >
+                              {refund.targetInvoice.code ?? "còn nợ khác"}
+                            </Link>
+                          </p>
+                        )}
+                        {refund.note && (
+                          <p className="break-words text-xs text-muted-foreground">Ghi chú: {refund.note}</p>
+                        )}
+                      </div>
+
+                      <span className="text-base font-semibold tabular-nums">
+                        {formatVnd(-refund.amount)}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      )}
 
       <TenantReceiptDialog
         paymentId={receiptPaymentId}

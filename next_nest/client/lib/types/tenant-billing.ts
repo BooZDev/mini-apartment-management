@@ -7,6 +7,9 @@ export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT" | "CREDIT"
 
 export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
 
+/** OFFSET: cấn trừ tiền trả thừa vào hóa đơn còn nợ khác của cùng hợp đồng. */
+export type RefundMethod = "CASH" | "BANK_TRANSFER" | "OFFSET"
+
 export type TenantInvoiceSummary = {
   id: string
   code: string
@@ -83,7 +86,7 @@ export type TenantRefund = {
   invoiceCode: string
   roomCode: string
   amount: number
-  method: string
+  method: RefundMethod
   targetInvoice: { id: string; code: string | null } | null
   creditPaymentId: string | null
   recipientName: string | null
