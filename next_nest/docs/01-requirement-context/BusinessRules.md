@@ -81,7 +81,7 @@
 
 | Câu hỏi | Chủ đề | Mặc định tạm cho MVP | Ảnh hưởng |
 |---|---|---|---|
-| Q-51 | Chỉ số công tơ sai | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ; chỉ sửa được khi hóa đơn chưa phát hành | US-14 |
+| Q-51 | Chỉ số công tơ sai, thay công tơ | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ khi không thay công tơ; chỉ sửa được khi hóa đơn chưa phát hành. Thay công tơ hoặc công tơ quay vòng về 0: Quản lý lập **phiếu thay công tơ**, Chủ nhà duyệt; hóa đơn tách dòng theo từng công tơ, cả khi thanh lý (chốt lại 02/12/2026) | US-14 |
 | Q-54 | Loại khoản chi | Danh sách loại chi do Chủ nhà cấu hình | US-24 |
 | Q-55 | Trạng thái yêu cầu sửa chữa | Mới → Đang xử lý → Hoàn thành / Từ chối | US-31 |
 | Q-56 | Đóng trước nhiều kỳ | Đã chốt 01/12/2026: thu tiền phòng theo **chu kỳ nhiều tháng** ghi trong hợp đồng (BR-26) | US-21 |

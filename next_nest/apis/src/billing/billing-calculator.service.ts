@@ -15,6 +15,7 @@ import {
 } from 'src/common/utils/date.util';
 import { MeterType } from 'src/contracts/enums/contract.enum';
 import { lineAmount } from './billing-math';
+import { MeterChange, MeterSegment, meterSegments, segmentDescription, totalConsumption } from './meter-segments';
 import { monthlyRentDays, RentSegment } from './rent-cycle';
 import { RentCycleService } from './rent-cycle.service';
 import { BillableContract, InvoiceLineDraft, METER_LABELS, METHOD_ORDER, MissingData, SkipReason } from './billing.types';
@@ -31,6 +32,23 @@ type ApplicableCharge = {
 };
 
 type Days = { charged: number; inPeriod: number } | null;
+
+type MonthlyReading = {
+  meter_type: MeterType;
+  previous_reading: number;
+  current_reading: number;
+  replaced_on: string | null;
+  replaced_old_final: number | null;
+  replaced_new_start: number | null;
+};
+
+type ReplacementRow = {
+  status: 'PENDING' | 'APPROVED';
+  period: string;
+  replaced_on: string;
+  old_final_reading: number;
+  new_start_reading: number;
+};
 
 // Dòng tiền phòng của hóa đơn tháng, thanh lý: như cũ, bỏ (đã thu trước theo chu kỳ), hoặc chỉ một số ngày
 type RentRule = 'normal' | 'skip' | { days: Days; rent: number };
@@ -92,20 +110,46 @@ export class BillingCalculatorService {
     const rentRule = this.rentRule(segments, cutoff, lastDayOf(period), period);
     const lines = await this.fixedLines(manager, contract, charges, cutoff, days, '', missing, rentRule);
 
-    const readings = await selectRows<{ meter_type: MeterType; previous_reading: number; current_reading: number }>(
+    const readings = await selectRows<MonthlyReading>(
       manager,
-      `select meter_type, previous_reading, current_reading from public.meter_readings
-        where room_id = $1 and period = $2`,
+      `select m.meter_type, m.previous_reading, m.current_reading,
+              x.replaced_on, m.replaced_old_final, m.replaced_new_start
+         from public.meter_readings m
+         left join public.meter_replacements x on x.id = m.replacement_id
+        where m.room_id = $1 and m.period = $2`,
       [contract.room_id, period],
     );
+    const pending = await selectRows<{ meter_type: MeterType }>(
+      manager,
+      `select meter_type from public.meter_replacements
+        where room_id = $1 and period = $2 and status = 'PENDING' and replaced_on >= $3::date`,
+      [contract.room_id, period, contract.start_date],
+    );
     for (const charge of charges.filter((c) => c.calculation_method === CalculationMethod.METER)) {
-      const reading = readings.find((r) => r.meter_type === charge.meter_type);
-      if (!reading) {
-        missing.reasons.add(SkipReason.MISSING_METER_READING);
-        missing.items.push(`Chỉ số ${METER_LABELS[charge.meter_type as MeterType]}`);
+      const type = charge.meter_type as MeterType;
+      // Phiếu thay công tơ chờ duyệt: chưa biết công tơ nào đúng, chưa lập hóa đơn
+      if (pending.some((p) => p.meter_type === type)) {
+        missing.reasons.add(SkipReason.METER_REPLACEMENT_PENDING);
+        missing.items.push(`Phiếu thay công tơ ${METER_LABELS[type]} chờ duyệt`);
         continue;
       }
-      this.pushMeterLine(lines, charge, reading.previous_reading, reading.current_reading, missing);
+      const reading = readings.find((r) => r.meter_type === type);
+      if (!reading) {
+        missing.reasons.add(SkipReason.MISSING_METER_READING);
+        missing.items.push(`Chỉ số ${METER_LABELS[type]}`);
+        continue;
+      }
+      const changes: MeterChange[] =
+        reading.replaced_on !== null
+          ? [
+              {
+                replacedOn: reading.replaced_on,
+                oldFinalReading: reading.replaced_old_final as number,
+                newStartReading: reading.replaced_new_start as number,
+              },
+            ]
+          : [];
+      this.pushMeterLines(lines, charge, meterSegments(reading.previous_reading, reading.current_reading, changes), missing);
     }
 
     const extras = await selectRows<{ description: string; amount: number }>(
@@ -296,18 +340,59 @@ export class BillingCalculatorService {
         continue;
       }
 
-      const recorded = await selectRows<{ current_reading: number; is_locked: boolean }>(
+      const recorded = await selectRows<{ period: string; current_reading: number; is_locked: boolean }>(
         manager,
-        `select current_reading, is_locked from public.meter_readings
+        `select period, current_reading, is_locked from public.meter_readings
           where room_id = $1 and meter_type = $2 and period between $3 and $4
           order by period desc`,
         [contract.room_id, type, periodOf(contract.start_date), periodOf(endedOn)],
       );
       // Chỉ số cũ: chỉ số mới của kỳ đã lập hóa đơn gần nhất, chưa có thì chỉ số bàn giao
-      const billed = recorded.find((r) => r.is_locked)?.current_reading;
+      const billedRow = recorded.find((r) => r.is_locked);
       const initial = type === MeterType.ELECTRICITY ? contract.initial_electricity_reading : contract.initial_water_reading;
-      const previous = billed ?? initial;
-      const latest = Math.max(recorded[0]?.current_reading ?? 0, previous ?? 0);
+      const previous = billedRow?.current_reading ?? initial;
+
+      // Thay công tơ trong các kỳ chưa lập hóa đơn, đến ngày kết thúc (MTR-03)
+      const replacements = await selectRows<ReplacementRow>(
+        manager,
+        `select status, period, replaced_on, old_final_reading, new_start_reading
+           from public.meter_replacements
+          where room_id = $1 and meter_type = $2 and status <> 'REJECTED' and period >= $3
+            and replaced_on between $4::date and $5::date
+          order by replaced_on`,
+        [
+          contract.room_id,
+          type,
+          billedRow ? addPeriods(billedRow.period, 1) : periodOf(contract.start_date),
+          contract.start_date,
+          endedOn,
+        ],
+      );
+      if (replacements.some((x) => x.status === 'PENDING')) {
+        details.push({
+          field: 'finalReadings',
+          code: DetailCode.METER_REPLACEMENT_PENDING,
+          message: `Phiếu thay công tơ ${METER_LABELS[type]} chờ Chủ nhà duyệt`,
+          meterType: type,
+        });
+        continue;
+      }
+      // Chỉ số gần nhất trên công tơ đang dùng: các kỳ từ lần thay cuối
+      const last = replacements.at(-1);
+      const sameMeter = last ? recorded.filter((r) => r.period >= last.period) : recorded;
+      const latest = Math.max(sameMeter[0]?.current_reading ?? 0, last ? last.new_start_reading : (previous ?? 0));
+      const segments =
+        previous === null
+          ? []
+          : meterSegments(
+              previous,
+              final.reading,
+              replacements.map((x) => ({
+                replacedOn: x.replaced_on,
+                oldFinalReading: x.old_final_reading,
+                newStartReading: x.new_start_reading,
+              })),
+            );
 
       if (previous === null) {
         details.push({
@@ -323,19 +408,26 @@ export class BillingCalculatorService {
           message: `Chỉ số ${METER_LABELS[type]} trả phòng nhỏ hơn chỉ số gần nhất (${latest})`,
           meterType: type,
         });
+      } else if (totalConsumption(segments) === null) {
+        details.push({
+          field: 'finalReadings',
+          code: DetailCode.READING_DECREASED,
+          message: `Chỉ số cuối công tơ ${METER_LABELS[type]} cũ nhỏ hơn chỉ số đã lập hóa đơn (${previous})`,
+          meterType: type,
+        });
       } else {
-        this.pushMeterLine(lines, charge, previous, final.reading, missing);
+        this.pushMeterLines(lines, charge, segments, missing);
       }
     }
     if (details.length > 0) throw new AppException('VALIDATION_ERROR', details);
     return lines;
   }
 
-  private pushMeterLine(
+  /** Mỗi công tơ một dòng (thay công tơ trong kỳ thì công tơ cũ, công tơ mới tách dòng); dòng tiêu thụ 0 bỏ qua. */
+  private pushMeterLines(
     lines: InvoiceLineDraft[],
     charge: ApplicableCharge,
-    previous: number,
-    current: number,
+    segments: MeterSegment[],
     missing: MissingData,
   ) {
     if (charge.price_id === null || charge.unit_price === null) {
@@ -343,22 +435,24 @@ export class BillingCalculatorService {
       missing.items.push(`Đơn giá ${charge.name}`);
       return;
     }
-    const quantity = current - previous;
-    if (quantity === 0) return;
-    lines.push({
-      chargeTypeId: charge.id,
-      description: charge.name,
-      calculationMethod: CalculationMethod.METER,
-      quantity,
-      unit: charge.unit,
-      unitPrice: charge.unit_price,
-      amount: quantity * charge.unit_price,
-      previousReading: previous,
-      currentReading: current,
-      daysCharged: null,
-      daysInPeriod: null,
-      priceId: charge.price_id,
-    });
+    for (const segment of segments) {
+      const quantity = segment.to - segment.from;
+      if (quantity === 0) continue;
+      lines.push({
+        chargeTypeId: charge.id,
+        description: segmentDescription(charge.name, segment, segments.length),
+        calculationMethod: CalculationMethod.METER,
+        quantity,
+        unit: charge.unit,
+        unitPrice: charge.unit_price,
+        amount: quantity * charge.unit_price,
+        previousReading: segment.from,
+        currentReading: segment.to,
+        daysCharged: null,
+        daysInPeriod: null,
+        priceId: charge.price_id,
+      });
+    }
   }
 }
 

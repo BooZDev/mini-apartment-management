@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.14, ngày 02/12/2026.
+Phiên bản 0.15, ngày 02/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -241,6 +241,10 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 |---|---|---|---|---|
 | MTR-01 | GET | `/meter-readings` | Bảng chỉ số của một kỳ | MANAGER, OWNER, ACCOUNTANT |
 | MTR-02 | PUT | `/meter-readings` | Ghi chỉ số nhiều phòng một lần | MANAGER |
+| MTR-03 | POST | `/meter-replacements` | Lập phiếu thay công tơ | MANAGER |
+| MTR-04 | GET | `/meter-replacements` | Danh sách phiếu thay công tơ | MANAGER, OWNER, ACCOUNTANT |
+| MTR-05 | POST | `/meter-replacements/{replacementId}/approve` | Duyệt phiếu thay công tơ | OWNER |
+| MTR-06 | POST | `/meter-replacements/{replacementId}/reject` | Từ chối phiếu thay công tơ | OWNER |
 
 ### 3.8. Kỳ hóa đơn, hóa đơn
 
@@ -348,13 +352,13 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | `RefundMethod` | `CASH`, `BANK_TRANSFER`, `OFFSET` | Trả lại người thuê bằng tiền mặt; bằng chuyển khoản; cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng |
 | `InvoiceType` | `MONTHLY`, `SETTLEMENT`, `RENT_CYCLE` | Hóa đơn tháng; hóa đơn thanh lý khi kết thúc hợp đồng; hóa đơn tiền phòng thu trước theo chu kỳ nhiều tháng (mục 5.8) |
 | `PaymentStatus` | `VALID`, `PENDING_CANCELLATION`, `CANCELLED` | Hợp lệ; đang chờ duyệt hủy (vẫn được tính); đã hủy |
-| `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED` | Dùng cho phiếu điều chỉnh, yêu cầu hủy, yêu cầu thay đổi người ở |
+| `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED` | Dùng cho phiếu điều chỉnh, yêu cầu hủy, yêu cầu thay đổi người ở, phiếu thay công tơ |
 | `RequestType` | `OCCUPANT_CHANGE`, `MAINTENANCE` | Thay đổi người ở; sửa chữa, phản ánh |
 | `OccupantChangeAction` | `ADD`, `MOVE_OUT`, `UPDATE` | Thêm người, người rời đi, sửa thông tin |
 | `MaintenanceStatus` | `NEW`, `IN_PROGRESS`, `DONE`, `REJECTED` | Mới, đang xử lý, hoàn thành, từ chối |
 | `NotificationType` | `INVOICE_ISSUED`, `INVOICE_DUE_SOON`, `INVOICE_OVERDUE`, `REQUEST_PROCESSED` | Hóa đơn mới, sắp đến hạn, quá hạn, yêu cầu đã xử lý |
 | `PreviewRoomStatus` | `READY`, `SKIPPED`, `ALREADY_ISSUED` | Trạng thái một phòng trong bản xem trước |
-| `SkipReason` | `MISSING_METER_READING`, `MISSING_PRICE` | Lý do phòng chưa phát hành được |
+| `SkipReason` | `METER_REPLACEMENT_PENDING`, `MISSING_METER_READING`, `MISSING_PRICE` | Lý do phòng chưa phát hành được |
 | `ReportType` | `debts`, `revenue`, `profit`, `occupancy` | Dùng ở RPT-05 (chữ thường vì nằm trên đường dẫn) |
 
 ### 4.2. Đối tượng
@@ -510,10 +514,28 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `period` | period | |
 | `previousReading` | integer \| null | Kỳ đầu tiên của hợp đồng: chỉ số bàn giao của hợp đồng. Các kỳ sau: chỉ số mới của kỳ trước của phòng; `null` nếu kỳ trước chưa ghi |
 | `currentReading` | integer \| null | `null` nếu chưa ghi |
-| `consumption` | integer \| null | `currentReading - previousReading` |
+| `consumption` | integer \| null | `currentReading - previousReading`; kỳ có thay công tơ là tổng tiêu thụ của công tơ cũ và công tơ mới (mục 5.7) |
 | `isLocked` | boolean | `true` khi hóa đơn của phòng trong kỳ đã phát hành |
+| `replacement` | đối tượng \| null | Phiếu thay công tơ chờ duyệt hoặc đã duyệt của kỳ: `id`, `status`, `replacedOn`, `oldFinalReading`, `newStartReading` |
 | `recordedBy` | đối tượng \| null | `id`, `fullName` |
 | `recordedAt` | datetime \| null | |
+
+#### MeterReplacement: Phiếu thay công tơ
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `id` | id | |
+| `roomId`, `roomCode` | id, string | |
+| `meterType` | MeterType | |
+| `replacedOn` | date | Ngày thay |
+| `period` | period | Kỳ chứa ngày thay |
+| `oldFinalReading` | integer | Chỉ số cuối của công tơ cũ lúc tháo |
+| `newStartReading` | integer | Chỉ số đầu của công tơ mới lúc lắp |
+| `reason` | string | |
+| `status` | ApprovalStatus | |
+| `requestedBy`, `decidedBy` | đối tượng \| null | `id`, `fullName`; `decidedBy` là `null` khi chờ duyệt |
+| `requestedAt`, `decidedAt` | datetime \| null | |
+| `decisionNote` | string \| null | |
 
 #### BillingPeriod: Kỳ hóa đơn
 
@@ -767,6 +789,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `CONTRACT_CREATED`, `CONTRACT_UPDATED`, `CONTRACT_RENEWED`, `CONTRACT_ENDED`, `OCCUPANT_CREATED`, `OCCUPANT_UPDATED`, `OCCUPANT_MOVED_OUT` | CTR-02, CTR-06, CTR-07, CTR-04, OCC-02, OCC-04, OCC-05, REQ-03 |
 | `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED` | CTR-04 |
 | `REFUND_CREATED` | REF-01 |
+| `METER_REPLACEMENT_CREATED`, `METER_REPLACEMENT_APPROVED`, `METER_REPLACEMENT_REJECTED` | MTR-03, MTR-05, MTR-06 |
 | `RENT_CYCLE_INVOICE_ISSUED` | CTR-02; tác vụ định kỳ hằng ngày (người thực hiện là hệ thống) |
 | `USER_CREATED`, `USER_ROLES_CHANGED`, `USER_LOCKED`, `USER_UNLOCKED`, `PASSWORD_RESET` | USR-02, USR-05, USR-06, USR-07, USR-08 |
 
@@ -1120,7 +1143,7 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
 | `endedOn` | date | Có | Từ `startDate` đến hôm nay. Hợp đồng `UPCOMING` thì là hôm nay, coi như hủy trước khi vào ở |
-| `finalReadings` | đối tượng[] | Điều kiện | Bắt buộc với hợp đồng `ACTIVE`: mỗi loại công tơ có khoản thu `METER` đang dùng một phần tử `meterType`, `reading` (integer, không nhỏ hơn chỉ số gần nhất của phòng trong thời gian hợp đồng). Không gửi với hợp đồng `UPCOMING` |
+| `finalReadings` | đối tượng[] | Điều kiện | Bắt buộc với hợp đồng `ACTIVE`: mỗi loại công tơ có khoản thu `METER` đang dùng một phần tử `meterType`, `reading` (integer, không nhỏ hơn chỉ số gần nhất của phòng trong thời gian hợp đồng; có thay công tơ thì là chỉ số của công tơ mới, mục 5.7). Không gửi với hợp đồng `UPCOMING` |
 | `extraCharges` | đối tượng[] | Không | Khoản phát sinh khi trả phòng: `description` (1 đến 100 ký tự), `amount` (money > 0). Ví dụ hư hỏng, vệ sinh phòng, phạt chấm dứt trước hạn theo hợp đồng |
 | `applyDeposit` | boolean | Không | Mặc định `true`: cấn trừ tiền cọc vào các khoản còn nợ của hợp đồng. `false`: không cấn trừ, trả lại toàn bộ tiền cọc |
 | `dueDate` | date | Không | Hạn thanh toán của hóa đơn thanh lý; mặc định bằng `endedOn`; không trước `endedOn` |
@@ -1128,7 +1151,7 @@ Kết thúc hợp đồng và thanh lý trong một thao tác: ghi chỉ số tr
 
 **Phản hồi**: `200`, `data` gồm `contract` (**Contract**), `settlementInvoice` (**Invoice**, `null` khi không có khoản nào phải thu), `deposit`: `amount`, `applied`, `refund`.
 
-**Lỗi**: `CONTRACT_ALREADY_ENDED` (409); `VALIDATION_ERROR` (400): thiếu chỉ số trả phòng có `code = FINAL_READING_REQUIRED`, chỉ số nhỏ hơn chỉ số gần nhất có `code = READING_DECREASED`, `endedOn` ngoài khoảng cho phép có `code = OUT_OF_RANGE`; `IDEMPOTENCY_KEY_REUSED` (409).
+**Lỗi**: `CONTRACT_ALREADY_ENDED` (409); `VALIDATION_ERROR` (400): thiếu chỉ số trả phòng có `code = FINAL_READING_REQUIRED`, chỉ số nhỏ hơn chỉ số gần nhất có `code = READING_DECREASED`, còn phiếu thay công tơ chờ duyệt có `code = METER_REPLACEMENT_PENDING`, `endedOn` ngoài khoảng cho phép có `code = OUT_OF_RANGE`; `IDEMPOTENCY_KEY_REUSED` (409).
 
 **Quy tắc xử lý** (một giao dịch)
 1. Khóa hợp đồng; hợp đồng chưa `ENDED`.
@@ -1170,7 +1193,7 @@ Trả phòng giữa tháng **sau khi** hóa đơn tháng đó đã phát hành: 
 **Quy tắc tính**
 1. **Khoảng chưa có hóa đơn tháng**: từ ngày sau ngày cuối của tháng có hóa đơn tháng gần nhất của hợp đồng (chưa có hóa đơn tháng nào thì từ `startDate`) đến `endedOn`. Rỗng nếu `endedOn` không sau ngày đó.
 2. **Tiền phòng và khoản cố định**: với mỗi tháng thuộc khoảng ở bước 1, các dòng `CONTRACT_RENT`, `PER_PERSON`, `PER_ROOM`, `PER_VEHICLE` tính như BIL-04 bước 3 đến 6, ngày chốt là ngày đầu của khoảng trong tháng đó. Tháng không trọn tính theo số ngày: `daysCharged` = số ngày của khoảng trong tháng (tính cả hai đầu), `daysInPeriod` = số ngày của tháng. Dòng `CONTRACT_RENT` chỉ tính những ngày thuộc đoạn có chu kỳ 1 tháng; ngày thuộc đoạn có chu kỳ từ 2 tháng đã nằm trên hóa đơn tiền phòng (mục 5.8).
-3. **Điện, nước**: chỉ số cũ là chỉ số mới của kỳ gần nhất **đã phát hành hóa đơn** của phòng trong thời gian hợp đồng, chưa có kỳ nào thì là chỉ số bàn giao; chỉ số mới là chỉ số trả phòng; đơn giá hiệu lực tại `endedOn`. Không phụ thuộc khoảng ở bước 1.
+3. **Điện, nước**: chỉ số cũ là chỉ số mới của kỳ gần nhất **đã phát hành hóa đơn** của phòng trong thời gian hợp đồng, chưa có kỳ nào thì là chỉ số bàn giao; chỉ số mới là chỉ số trả phòng; đơn giá hiệu lực tại `endedOn`. Không phụ thuộc khoảng ở bước 1. Có phiếu thay công tơ đã duyệt với ngày thay thuộc các kỳ chưa lập hóa đơn, từ `startDate` đến `endedOn`, thì tách dòng theo từng công tơ (mục 5.7); chỉ số trả phòng là chỉ số của công tơ đang dùng, không nhỏ hơn chỉ số đầu công tơ mới và chỉ số đã ghi sau lần thay.
 4. **Khoản phát sinh**: mỗi phần tử `extraCharges` là một dòng `MANUAL`. Dòng có `quantity = 0` không xuất hiện. Tổng làm tròn như BIL-04 bước 8.
 5. **Tiền cọc**: như CTR-04 bước 5, 6, tính trên số còn nợ hiện tại.
 6. **Tiền phòng trả trước chưa dùng** (`unusedPrepaidRent`): trên các hóa đơn `RENT_CYCLE` của hợp đồng, phần tiền phòng của những ngày sau `endedOn`. Mỗi dòng tháng tính `unitPrice × số ngày sau endedOn trong khoảng của dòng ÷ số ngày của tháng`, làm tròn đến đồng; `amount` là tổng, không làm tròn đến 1.000 đ.
@@ -1429,12 +1452,68 @@ Khoản thu "Tiền phòng" (`CONTRACT_RENT`) được **tạo sẵn** khi khở
 **Phản hồi**: `200` **MeterReadingRow[]** của các dòng vừa ghi.
 
 **Lỗi**
-- `VALIDATION_ERROR` (400): `details` theo từng dòng, ví dụ `field = items[3].currentReading`, `code = READING_DECREASED`; kỳ trước của phòng chưa ghi chỉ số: `code = PREVIOUS_READING_MISSING`.
+- `VALIDATION_ERROR` (400): `details` theo từng dòng, ví dụ `field = items[3].currentReading`, `code = READING_DECREASED`; kỳ trước của phòng chưa ghi chỉ số: `code = PREVIOUS_READING_MISSING`; phòng có phiếu thay công tơ chờ duyệt trong kỳ: `code = METER_REPLACEMENT_PENDING`.
 - `METER_READING_LOCKED` (409): có dòng thuộc phòng đã phát hành hóa đơn kỳ này; phải dùng phiếu điều chỉnh.
 - `ROOM_NOT_OCCUPIED` (409): có dòng thuộc phòng không được lập hóa đơn trong kỳ (phòng trống, bảo trì).
 - `PERIOD_NOT_FOUND` (404).
 
-**Quy tắc xử lý**: **hoặc lưu tất cả, hoặc không lưu dòng nào**. Ghi lại dòng đã có là cập nhật, nếu chưa khóa.
+**Quy tắc xử lý**: **hoặc lưu tất cả, hoặc không lưu dòng nào**. Ghi lại dòng đã có là cập nhật, nếu chưa khóa. Kỳ có phiếu thay công tơ đã duyệt: chỉ số mới là chỉ số của công tơ mới, không nhỏ hơn `newStartReading` (`READING_DECREASED`).
+
+#### Thay công tơ, công tơ quay vòng về 0
+
+Công tơ hỏng được thay mới, hoặc công tơ quay vòng về 0, thì chỉ số mới nhỏ hơn chỉ số cũ. Quản lý lập **phiếu thay công tơ** (MTR-03), Chủ nhà duyệt (MTR-05) hoặc từ chối (MTR-06).
+
+- Mỗi phòng, loại công tơ, kỳ có tối đa một phiếu chờ duyệt hoặc đã duyệt; phiếu bị từ chối thì lập lại được. Kỳ của phiếu là kỳ chứa `replacedOn`.
+- Phiếu chỉ áp cho **hợp đồng đang hiệu lực vào ngày thay**: phòng phải có hợp đồng chưa kết thúc đã bắt đầu không sau `replacedOn` (`ROOM_NOT_OCCUPIED` nếu không). Thay công tơ khi phòng trống hoặc giữa hai lượt thuê thì chỉ số bàn giao của hợp đồng sau đã là chỉ số của công tơ mới; phiếu của hợp đồng trước không áp cho hợp đồng sau, kể cả trong cùng tháng.
+- **Phiếu chờ duyệt**: chưa ghi được chỉ số của kỳ cho công tơ đó (MTR-02 trả `code = METER_REPLACEMENT_PENDING`); phòng chưa phát hành được hóa đơn của kỳ (BIL-04, BIL-05: `SKIPPED` với `METER_REPLACEMENT_PENDING`); chưa thanh lý được nếu ngày thay thuộc các kỳ chưa lập hóa đơn (CTR-04, CTR-08).
+- **Khi duyệt**: chỉ số của kỳ đã ghi trước khi có phiếu là của công tơ cũ nên bị xóa (`readingCleared = true`), Quản lý ghi lại chỉ số của công tơ mới.
+- **Kỳ có phiếu đã duyệt**: `previousReading` vẫn là chỉ số cũ của công tơ cũ; `currentReading` là chỉ số của công tơ mới, không nhỏ hơn `newStartReading`. Tiêu thụ = (`oldFinalReading` - `previousReading`) + (`currentReading` - `newStartReading`).
+- **Hóa đơn tách dòng** cùng đơn giá: "Điện (công tơ cũ)" từ `previousReading` đến `oldFinalReading`; "Điện (công tơ mới từ dd/mm/yyyy)" từ `newStartReading` đến `currentReading`. Dòng có tiêu thụ 0 thì bỏ. Kỳ sau lấy chỉ số cũ là chỉ số của công tơ mới.
+- Kỳ đã phát hành hóa đơn tháng của phòng, hoặc ngày thay thuộc hợp đồng đã thanh lý: không lập, không duyệt phiếu được (`METER_READING_LOCKED`); sửa sai bằng phiếu điều chỉnh (ADJ-01).
+
+**Ví dụ**: P101 kỳ 2027-03, chỉ số cũ 1.250. Ngày 15/03 thay công tơ, công tơ cũ chỉ 1.310, công tơ mới bắt đầu từ 0, cuối kỳ chỉ 45. Tiêu thụ 60 + 45 = 105 kWh; hóa đơn có hai dòng điện 60 kWh và 45 kWh.
+
+#### MTR-03 Lập phiếu thay công tơ
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/meter-replacements` |
+| Vai trò | MANAGER |
+| Ghi nhật ký | Có (`METER_REPLACEMENT_CREATED`) |
+
+**Dữ liệu vào**
+
+| Trường | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `roomId` | id | Có | |
+| `meterType` | MeterType | Có | |
+| `replacedOn` | date | Có | Không sau hôm nay |
+| `oldFinalReading` | integer | Có | ≥ 0; không nhỏ hơn chỉ số cũ của kỳ nếu đã biết. Công tơ quay vòng về 0: số lớn nhất công tơ hiện được |
+| `newStartReading` | integer | Có | ≥ 0; thường là 0 |
+| `reason` | string | Có | 5 đến 500 ký tự |
+
+**Phản hồi**: `201` **MeterReplacement** với `status = PENDING`.
+
+**Lỗi**: `VALIDATION_ERROR` (400: `oldFinalReading` nhỏ hơn chỉ số cũ có `code = READING_DECREASED`; `replacedOn` sau hôm nay có `code = DATE_IN_FUTURE`), `RESOURCE_NOT_FOUND` (404: phòng), `ROOM_NOT_OCCUPIED` (409: không có hợp đồng hiệu lực vào ngày thay), `METER_READING_LOCKED` (409), `METER_REPLACEMENT_EXISTS` (409).
+
+#### MTR-04 Danh sách phiếu thay công tơ
+
+`GET /api/v1/meter-replacements`. Vai trò: MANAGER, OWNER, ACCOUNTANT. Tham số: `status`, `roomId`, `period`, `meterType`, `page`, `pageSize`; mới nhất trước. Phản hồi `200` **MeterReplacement[]**.
+
+#### MTR-05 Duyệt, MTR-06 Từ chối phiếu thay công tơ
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/meter-replacements/{replacementId}/approve`, `POST /api/v1/meter-replacements/{replacementId}/reject` |
+| Vai trò | OWNER |
+| Ghi nhật ký | Có (`METER_REPLACEMENT_APPROVED`, `METER_REPLACEMENT_REJECTED`) |
+
+**Dữ liệu vào**: duyệt: `note` (không bắt buộc, tối đa 500 ký tự); từ chối: `note` (bắt buộc, tối đa 500 ký tự).
+
+**Phản hồi**: `200` **MeterReplacement**; khi duyệt có thêm `readingCleared` (boolean): `true` khi chỉ số của kỳ đã ghi trước đó bị xóa để ghi lại theo công tơ mới.
+
+**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người lập phiếu, ví dụ tài khoản vừa là Chủ nhà vừa là Quản lý), `METER_READING_LOCKED` (409: kiểm tra lại khi duyệt).
+
 
 ### 5.8. Kỳ hóa đơn, hóa đơn
 
@@ -1489,7 +1568,7 @@ Khoản thu "Tiền phòng" (`CONTRACT_RENT`) được **tạo sẵn** khi khở
 | Cách tính | `quantity` | `unitPrice` |
 |---|---|---|
 | `CONTRACT_RENT` | 1 | Giá thuê tại ngày chốt: `monthlyRent`, hoặc giá mới của lần gia hạn đã có hiệu lực (CTR-07) |
-| `METER` | `currentReading - previousReading` của kỳ | Đơn giá ở bước 3 |
+| `METER` | `currentReading - previousReading` của kỳ; kỳ có thay công tơ tách một dòng cho mỗi công tơ (mục 5.7) | Đơn giá ở bước 3 |
 | `PER_PERSON` | Số người ở (bước 4) | Đơn giá ở bước 3 |
 | `PER_ROOM` | 1 | Đơn giá ở bước 3 |
 | `PER_VEHICLE` | `quantity` trong `services` | Đơn giá ở bước 3 |
@@ -1501,7 +1580,7 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): dòng `CONTRACT_RENT` chỉ tính những ngày của tháng thu thuộc đoạn có chu kỳ 1 tháng. Tháng nằm trọn trong đoạn có chu kỳ từ 2 tháng thì không có dòng tiền phòng. Tháng có cả hai loại đoạn (gia hạn đổi chu kỳ giữa tháng) thì tiền phòng tính theo số ngày thuộc đoạn chu kỳ 1 tháng, với giá của đoạn đó. Các dòng khác không đổi.
 
-7. **Thiếu dữ liệu**: thiếu chỉ số → `SKIPPED` với `MISSING_METER_READING`; khoản thu không có đơn giá hiệu lực → `MISSING_PRICE`. `missingItems` ghi rõ cái thiếu.
+7. **Thiếu dữ liệu**: phiếu thay công tơ của kỳ chờ duyệt → `SKIPPED` với `METER_REPLACEMENT_PENDING`; thiếu chỉ số → `MISSING_METER_READING`; khoản thu không có đơn giá hiệu lực → `MISSING_PRICE`. `missingItems` ghi rõ cái thiếu.
 8. **Tổng**: `subtotal` = tổng `amount`; `totalAmount` = `subtotal` làm tròn đến 1.000 đ (mục 2.9); `roundingAmount` = `totalAmount - subtotal`.
 9. Không lưu gì. Thoát ở bước này thì không có hóa đơn nào được phát hành.
 
@@ -1545,7 +1624,7 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Dữ liệu vào**: `roomIds` (id[], không bắt buộc; không gửi = mọi phòng `READY`).
 
-**Phản hồi**: `200`, `data` gồm `issued` (**InvoiceSummary[]**) và `skipped` (mỗi phần tử: `roomId`, `roomCode`, `reason` là `ALREADY_ISSUED`, `MISSING_METER_READING` hoặc `MISSING_PRICE`).
+**Phản hồi**: `200`, `data` gồm `issued` (**InvoiceSummary[]**) và `skipped` (mỗi phần tử: `roomId`, `roomCode`, `reason` là `ALREADY_ISSUED`, `METER_REPLACEMENT_PENDING`, `MISSING_METER_READING` hoặc `MISSING_PRICE`).
 
 **Lỗi**: `PERIOD_NOT_FOUND` (404), `FORBIDDEN` (403).
 
@@ -2066,7 +2145,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `FORBIDDEN` | 403 | "Bạn không có quyền thực hiện thao tác này" | Mọi endpoint |
 | `ACCOUNT_LOCKED` | 403 | "Tài khoản đã bị khóa" | AUTH-01 |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | "Bạn cần đổi mật khẩu trước khi tiếp tục" | Mọi endpoint trừ AUTH-02 đến AUTH-05 |
-| `SELF_APPROVAL_NOT_ALLOWED` | 403 | "Bạn không thể tự duyệt yêu cầu do chính mình gửi" | ADJ-03, PAY-07 |
+| `SELF_APPROVAL_NOT_ALLOWED` | 403 | "Bạn không thể tự duyệt yêu cầu do chính mình gửi" | ADJ-03, PAY-07, MTR-05 |
 | `TENANT_READ_ONLY` | 403 | "Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem" | TEN-07, USR-09 |
 | `RESOURCE_NOT_FOUND` | 404 | "Không tìm thấy dữ liệu" | Mọi endpoint có `{id}` |
 | `PERIOD_NOT_FOUND` | 404 | "Kỳ hóa đơn không tồn tại" | MTR-02, BIL-04, BIL-05 |
@@ -2080,7 +2159,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `ROOM_CODE_LOCKED` | 409 | "Phòng đã có hợp đồng, không đổi được mã phòng" | ROOM-04 |
 | `ROOM_HAS_ACTIVE_CONTRACT` | 409 | "Phòng đang có hợp đồng hiệu lực hoặc sắp hiệu lực" | ROOM-04 |
 | `ROOM_UNDER_MAINTENANCE` | 409 | "Phòng đang bảo trì" | CTR-02 |
-| `ROOM_NOT_OCCUPIED` | 409 | "Phòng không có hợp đồng hiệu lực hoặc sắp hiệu lực" | OCC-02, MTR-02, BIL-06 |
+| `ROOM_NOT_OCCUPIED` | 409 | "Phòng không có hợp đồng hiệu lực hoặc sắp hiệu lực" | OCC-02, MTR-02, MTR-03, BIL-06 |
 | `ID_NUMBER_TAKEN` | 409 | "Số CCCD trùng với một người ở khác trong cùng thời gian" | CTR-02, OCC-02, OCC-04 |
 | `CONTRACT_ALREADY_ENDED` | 409 | "Hợp đồng đã kết thúc" | CTR-04, CTR-05, CTR-06, CTR-07, CTR-08 |
 | `CONTRACT_PERIOD_OVERLAP` | 409 | "Thời gian hợp đồng trùng với hợp đồng khác của phòng" | CTR-02, CTR-06, CTR-07 |
@@ -2096,7 +2175,8 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `CHARGE_TYPE_HAS_NO_PRICE` | 409 | "Khoản thu này không dùng bảng giá" | CHG-05 |
 | `PRICE_EFFECTIVE_DATE_TAKEN` | 409 | "Đã có đơn giá với ngày hiệu lực này" | CHG-05 |
 | `PRICE_IN_USE` | 409 | "Đơn giá đã được dùng, không xóa được" | CHG-06 |
-| `METER_READING_LOCKED` | 409 | "Hóa đơn kỳ này đã phát hành, hãy dùng phiếu điều chỉnh" | MTR-02 |
+| `METER_READING_LOCKED` | 409 | "Hóa đơn kỳ này đã phát hành, hãy dùng phiếu điều chỉnh" | MTR-02, MTR-03, MTR-05 |
+| `METER_REPLACEMENT_EXISTS` | 409 | "Kỳ này đã có phiếu thay công tơ chờ duyệt hoặc đã duyệt cho công tơ này" | MTR-03 |
 | `PERIOD_ALREADY_EXISTS` | 409 | "Kỳ hóa đơn đã tồn tại" | BIL-02 |
 | `PERIOD_ALREADY_ISSUED` | 409 | "Đã có hóa đơn phát hành trong kỳ này" | BIL-06, BIL-07, BIL-08, CTR-05 |
 | `INVOICE_ALREADY_PAID` | 409 | "Hóa đơn đã được thanh toán đủ" | PAY-01 |
@@ -2106,7 +2186,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `NO_REFUND_DUE` | 409 | "Hóa đơn không có tiền trả thừa" | REF-01 |
 | `AMOUNT_EXCEEDS_REFUND_DUE` | 409 | "Số tiền vượt quá số tiền trả thừa" (kèm số trả thừa) | REF-01 |
 | `PAYMENT_HAS_REFUND` | 409 | "Hóa đơn đã hoàn tiền, không hủy được thanh toán này" | PAY-05, PAY-07 |
-| `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, PAY-07, PAY-08, REQ-03, REQ-04 |
+| `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, PAY-07, PAY-08, REQ-03, REQ-04, MTR-05, MTR-06 |
 | `PAYMENT_ALREADY_CANCELLED` | 409 | "Thanh toán đã bị hủy" | PAY-05 |
 | `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ không hủy được, hãy dùng phiếu điều chỉnh rồi hoàn tiền trả thừa" | PAY-05 |
 | `CANCELLATION_ALREADY_PENDING` | 409 | "Thanh toán này đang có yêu cầu hủy chờ duyệt" | PAY-05 |
@@ -2119,7 +2199,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `TOO_MANY_REQUESTS` | 429 | "Thao tác quá nhanh, vui lòng thử lại sau ít phút" | Mọi endpoint (120 yêu cầu mỗi phút mỗi IP; đăng nhập, đổi mật khẩu 10) |
 | `INTERNAL_ERROR` | 500 | "Hệ thống gặp lỗi, vui lòng thử lại sau" | Mọi endpoint |
 
-**Mã lỗi chi tiết** trong `details[].code`: `REQUIRED`, `INVALID_FORMAT`, `TOO_SHORT`, `TOO_LONG`, `OUT_OF_RANGE`, `DUPLICATE_ITEM`, `END_BEFORE_START`, `DUE_BEFORE_BILLING`, `DATE_IN_FUTURE`, `READING_DECREASED`, `PREVIOUS_READING_MISSING`.
+**Mã lỗi chi tiết** trong `details[].code`: `REQUIRED`, `INVALID_FORMAT`, `TOO_SHORT`, `TOO_LONG`, `OUT_OF_RANGE`, `DUPLICATE_ITEM`, `END_BEFORE_START`, `DUE_BEFORE_BILLING`, `DATE_IN_FUTURE`, `READING_DECREASED`, `PREVIOUS_READING_MISSING`, `FINAL_READING_REQUIRED`, `METER_REPLACEMENT_PENDING`.
 
 **Thông báo**:
 

@@ -1,6 +1,6 @@
 # CSDL trên Supabase
 
-Lược đồ theo `report/db/db.md`: 28 bảng, PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
+Lược đồ theo `report/db/db.md`: 29 bảng, PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
 
 | File | Nội dung |
 |---|---|
@@ -12,6 +12,7 @@ Lược đồ theo `report/db/db.md`: 28 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261130100000_rename_building_ashes.sql` | Đổi tên tòa nhà thành ASHES |
 | `migrations/20261201100000_invoice_refunds.sql` | Hoàn tiền trả thừa (BR-39): bảng `invoice_refunds`, cột `refunded_amount`, `refund_due`, trạng thái `OVERPAID`, thanh toán `CREDIT`; trigger tính tiền mới (IR-08, IR-13) |
 | `migrations/20261202100000_rent_cycle.sql` | Đóng tiền phòng theo chu kỳ (BR-26): cột `rent_cycle_months` của hợp đồng và lần gia hạn, loại hóa đơn `RENT_CYCLE` có `coverage_from`, `coverage_to`, hóa đơn do tác vụ định kỳ lập không có người lập (IR-14) |
+| `migrations/20261202200000_meter_replacements.sql` | Thay công tơ, công tơ quay vòng về 0 (Q-51): bảng `meter_replacements` (Quản lý lập, Chủ nhà duyệt), dòng chỉ số lưu bản chép phiếu đã duyệt, CK-09 và cột `consumption` tính theo hai công tơ (IR-15) |
 | `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
 
 Đẩy lên Supabase:
@@ -27,7 +28,7 @@ Chuỗi kết nối lấy ở Project Settings > Database, đặt trong biến m
 
 ## Lỗi CSDL sang mã lỗi API
 
-Trigger báo SQLSTATE `P0001`, `message` là mã lỗi API dùng nguyên; riêng `DELETE_NOT_ALLOWED`, `IMMUTABLE_RECORD`, `DEPOSIT_EXCEEDED` là lỗi lập trình, trả `INTERNAL_ERROR`.
+Trigger báo SQLSTATE `P0001`, `message` là mã lỗi API dùng nguyên; riêng `DELETE_NOT_ALLOWED`, `IMMUTABLE_RECORD`, `DEPOSIT_EXCEEDED`, `METER_REPLACEMENT_MISMATCH` là lỗi lập trình, trả `INTERNAL_ERROR`.
 
 | Ràng buộc | Mã lỗi API |
 |---|---|
@@ -43,6 +44,7 @@ Trigger báo SQLSTATE `P0001`, `message` là mã lỗi API dùng nguyên; riêng
 | `invoices_settlement_uk` | `CONTRACT_ALREADY_ENDED` |
 | `payment_cancellation_requests_pending_uk` | `CANCELLATION_ALREADY_PENDING` |
 | `expense_categories_name_uk` | `CATEGORY_NAME_TAKEN` |
+| `meter_replacements_active_uk` | `METER_REPLACEMENT_EXISTS` |
 | CHECK khác | `VALIDATION_ERROR` |
 
 Các quy tắc CSDL không tự kiểm tra (người đứng tên không rời đi khi hợp đồng còn hiệu lực, người thuê chỉ đọc 30 ngày, chỉ số cũ của kỳ, tính dòng hóa đơn và thanh lý) do `apis` làm trong cùng giao dịch.

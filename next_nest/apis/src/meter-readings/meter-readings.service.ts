@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { BillingCalculatorService } from 'src/billing/billing-calculator.service';
 import { BillableContract, METER_LABELS } from 'src/billing/billing.types';
+import { meterSegments, totalConsumption } from 'src/billing/meter-segments';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { selectOne, selectRows } from 'src/common/database/query.util';
 import { AppException, ErrorDetail } from 'src/common/exceptions/app.exception';
@@ -20,6 +21,26 @@ type ReadingRow = {
   recorded_by: string;
   recorded_by_name: string;
   recorded_at: Date;
+  replacement_id: string | null;
+};
+
+type ReplacementRow = {
+  id: string;
+  room_id: string;
+  meter_type: MeterType;
+  status: 'PENDING' | 'APPROVED';
+  replaced_on: string;
+  old_final_reading: number;
+  new_start_reading: number;
+};
+
+/** Phiếu thay công tơ chờ duyệt hoặc đã duyệt của dòng (MTR-03). */
+type RowReplacement = {
+  id: string;
+  status: 'PENDING' | 'APPROVED';
+  replacedOn: string;
+  oldFinalReading: number;
+  newStartReading: number;
 };
 
 type Row = {
@@ -31,6 +52,7 @@ type Row = {
   currentReading: number | null;
   consumption: number | null;
   isLocked: boolean;
+  replacement: RowReplacement | null;
   recordedBy: { id: string; fullName: string } | null;
   recordedAt: string | null;
 };
@@ -75,15 +97,35 @@ export class MeterReadingsService {
         }
         const row = rows.find((r) => r.roomId === item.roomId && r.meterType === item.meterType) as Row;
         if (row.isLocked) throw new AppException('METER_READING_LOCKED');
-        if (row.previousReading === null) {
+        const field = `items[${i}].currentReading`;
+        const replacement = row.replacement;
+        if (replacement?.status === 'PENDING') {
           details.push({
-            field: `items[${i}].currentReading`,
+            field,
+            code: DetailCode.METER_REPLACEMENT_PENDING,
+            message: `Phiếu thay công tơ ${METER_LABELS[item.meterType]} phòng ${row.roomCode} chờ Chủ nhà duyệt`,
+          });
+        } else if (row.previousReading === null) {
+          details.push({
+            field,
             code: DetailCode.PREVIOUS_READING_MISSING,
             message: `Phòng ${row.roomCode} chưa ghi chỉ số ${METER_LABELS[item.meterType]} kỳ trước`,
           });
-        } else if (item.currentReading < row.previousReading) {
+        } else if (replacement && replacement.oldFinalReading < row.previousReading) {
           details.push({
-            field: `items[${i}].currentReading`,
+            field,
+            code: DetailCode.READING_DECREASED,
+            message: `Chỉ số cuối công tơ cũ (${replacement.oldFinalReading}) nhỏ hơn chỉ số cũ (${row.previousReading})`,
+          });
+        } else if (replacement && item.currentReading < replacement.newStartReading) {
+          details.push({
+            field,
+            code: DetailCode.READING_DECREASED,
+            message: `Chỉ số mới nhỏ hơn chỉ số đầu công tơ mới (${replacement.newStartReading})`,
+          });
+        } else if (!replacement && item.currentReading < row.previousReading) {
+          details.push({
+            field,
             code: DetailCode.READING_DECREASED,
             message: `Chỉ số mới nhỏ hơn chỉ số cũ (${row.previousReading})`,
           });
@@ -93,15 +135,29 @@ export class MeterReadingsService {
 
       for (const item of dto.items) {
         const row = rows.find((r) => r.roomId === item.roomId && r.meterType === item.meterType) as Row;
+        // Kỳ có thay công tơ: lưu bản chép phiếu đã duyệt (trigger IR-15 kiểm tra khớp phiếu)
+        const replacement = row.replacement;
         // Ghi lại dòng đã có là cập nhật; dòng đã khóa bị trigger chặn (METER_READING_LOCKED)
         await manager.query(
           `insert into public.meter_readings
-             (room_id, meter_type, period, previous_reading, current_reading, recorded_by)
-           values ($1, $2, $3, $4, $5, $6)
+             (room_id, meter_type, period, previous_reading, current_reading, recorded_by,
+              replacement_id, replaced_old_final, replaced_new_start)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            on conflict (room_id, meter_type, period) do update set
              previous_reading = excluded.previous_reading, current_reading = excluded.current_reading,
-             recorded_by = excluded.recorded_by, recorded_at = now()`,
-          [item.roomId, item.meterType, dto.period, row.previousReading, item.currentReading, userId],
+             recorded_by = excluded.recorded_by, recorded_at = now(), replacement_id = excluded.replacement_id,
+             replaced_old_final = excluded.replaced_old_final, replaced_new_start = excluded.replaced_new_start`,
+          [
+            item.roomId,
+            item.meterType,
+            dto.period,
+            row.previousReading,
+            item.currentReading,
+            userId,
+            replacement?.id ?? null,
+            replacement?.oldFinalReading ?? null,
+            replacement?.newStartReading ?? null,
+          ],
         );
       }
 
@@ -124,7 +180,7 @@ export class MeterReadingsService {
         where calculation_method = 'METER' and is_active order by meter_type`,
     );
     const roomIds = contracts.map((c) => c.room_id);
-    const [current, previous, issued] = await Promise.all([
+    const [current, previous, issued, replacements] = await Promise.all([
       selectRows<ReadingRow>(
         manager,
         `select m.*, u.full_name as recorded_by_name from public.meter_readings m
@@ -144,6 +200,13 @@ export class MeterReadingsService {
           where bp.period = $1 and i.invoice_type = 'MONTHLY'`,
         [period],
       ),
+      selectRows<ReplacementRow>(
+        manager,
+        `select id, room_id, meter_type, status, replaced_on, old_final_reading, new_start_reading
+           from public.meter_replacements
+          where period = $1 and room_id = any($2::uuid[]) and status <> 'REJECTED'`,
+        [period, roomIds],
+      ),
     ]);
     const issuedRooms = new Set(issued.map((r) => r.room_id));
 
@@ -156,6 +219,21 @@ export class MeterReadingsService {
             : (previous.find((r) => r.room_id === contract.room_id && r.meter_type === type)?.current_reading ?? null);
         // Dòng đã khóa giữ chỉ số cũ đã lập hóa đơn
         const previousReading = saved?.is_locked ? saved.previous_reading : computed;
+        // Phiếu thay trước ngày bắt đầu hợp đồng (thay giữa hai lượt thuê) không áp cho hợp đồng này
+        const found = replacements.find(
+          (r) => r.room_id === contract.room_id && r.meter_type === type && r.replaced_on >= contract.start_date,
+        );
+        const replacement: RowReplacement | null = found
+          ? {
+              id: found.id,
+              status: found.status,
+              replacedOn: found.replaced_on,
+              oldFinalReading: found.old_final_reading,
+              newStartReading: found.new_start_reading,
+            }
+          : null;
+        // Tiêu thụ theo từng công tơ khi dòng đã ghi kèm phiếu thay công tơ
+        const changes = saved?.replacement_id && replacement ? [replacement] : [];
         return {
           roomId: contract.room_id,
           roomCode: contract.room_code,
@@ -163,8 +241,12 @@ export class MeterReadingsService {
           period,
           previousReading,
           currentReading: saved?.current_reading ?? null,
-          consumption: saved && previousReading !== null ? saved.current_reading - previousReading : null,
+          consumption:
+            saved && previousReading !== null
+              ? totalConsumption(meterSegments(previousReading, saved.current_reading, changes))
+              : null,
           isLocked: (saved?.is_locked ?? false) || issuedRooms.has(contract.room_id),
+          replacement,
           recordedBy: saved ? { id: saved.recorded_by, fullName: saved.recorded_by_name } : null,
           recordedAt: toVnDateTime(saved?.recorded_at),
         };
@@ -173,6 +255,6 @@ export class MeterReadingsService {
   }
 }
 
-function initialReading(contract: BillableContract, type: MeterType) {
+export function initialReading(contract: BillableContract, type: MeterType) {
   return type === MeterType.ELECTRICITY ? contract.initial_electricity_reading : contract.initial_water_reading;
 }

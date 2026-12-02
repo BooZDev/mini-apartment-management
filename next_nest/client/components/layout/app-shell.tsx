@@ -1,6 +1,18 @@
 "use client"
 
-import { Building2, CircleDollarSign, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
+import {
+  BarChart3,
+  Building2,
+  CircleDollarSign,
+  FileText,
+  KeyRound,
+  LogOut,
+  UserCircle2,
+  UserCog,
+  Users,
+  Zap,
+  type LucideIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
@@ -33,7 +45,15 @@ import {
 import { AshesMark } from "@/components/brand/ashes-mark"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
-import { canManageUsers, canViewContracts, canViewRooms, formatPrimaryRole, isTenant, type User } from "@/lib/types/auth"
+import {
+  canManageUsers,
+  canViewContracts,
+  canViewRooms,
+  formatPrimaryRole,
+  hasAnyRole,
+  isTenant,
+  type User,
+} from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
@@ -87,6 +107,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
+    ],
+  },
+  {
+    title: "Báo cáo & Thống kê",
+    items: [
+      {
+        label: "Doanh thu theo tháng",
+        href: "/reports/revenue",
+        icon: BarChart3,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
       },
     ],
   },
@@ -186,28 +218,32 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
                 className="text-destructive hover:text-destructive"
               >
                 <LogOut />
-                <span>{logout.isPending ? "Đang đăng xuất..." : "Đăng xuất"}</span>
+                <span>{logout.isPending ? "Đang đăng xuất…" : "Đăng xuất"}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-1 h-4" />
-            <Breadcrumb>
-              <BreadcrumbList>
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
                 {breadcrumbs.map((crumb, index) => {
                   const isLast = index === breadcrumbs.length - 1
                   return (
                     <Fragment key={`${crumb.label}-${index}`}>
-                      {index > 0 && <BreadcrumbSeparator className={isLast ? undefined : "hidden md:block"} />}
-                      <BreadcrumbItem className={isLast ? undefined : "hidden md:inline-flex"}>
+                      {index > 0 && (
+                        <BreadcrumbSeparator className={isLast ? "shrink-0" : "hidden shrink-0 lg:block"} />
+                      )}
+                      <BreadcrumbItem className={isLast ? "min-w-0" : "hidden shrink-0 whitespace-nowrap lg:inline-flex"}>
                         {isLast ? (
-                          <BreadcrumbPage className="font-semibold">{crumb.label}</BreadcrumbPage>
+                          <BreadcrumbPage className="truncate font-semibold" title={crumb.label}>
+                            {crumb.label}
+                          </BreadcrumbPage>
                         ) : crumb.href ? (
                           <BreadcrumbLink asChild>
                             <Link href={crumb.href}>{crumb.label}</Link>
@@ -223,7 +259,7 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
             </Breadcrumb>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <ThemeToggle />
             <div className="flex items-center gap-2.5" title={`${user.fullName} (${roleLabel})`}>
               <div className="hidden text-right sm:block">
