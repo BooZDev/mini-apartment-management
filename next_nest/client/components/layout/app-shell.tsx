@@ -1,6 +1,18 @@
 "use client"
 
-import { Building2, CircleDollarSign, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
+import {
+  BarChart3,
+  Building2,
+  CircleDollarSign,
+  FileText,
+  KeyRound,
+  LogOut,
+  UserCircle2,
+  UserCog,
+  Users,
+  Zap,
+  type LucideIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
@@ -33,7 +45,15 @@ import {
 import { AshesMark } from "@/components/brand/ashes-mark"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
-import { canManageUsers, canViewContracts, canViewRooms, formatPrimaryRole, isTenant, type User } from "@/lib/types/auth"
+import {
+  canManageUsers,
+  canViewContracts,
+  canViewRooms,
+  formatPrimaryRole,
+  hasAnyRole,
+  isTenant,
+  type User,
+} from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
@@ -87,6 +107,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
+    ],
+  },
+  {
+    title: "Báo cáo & Thống kê",
+    items: [
+      {
+        label: "Doanh thu theo tháng",
+        href: "/reports/revenue",
+        icon: BarChart3,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
       },
     ],
   },

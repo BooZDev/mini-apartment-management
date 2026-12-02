@@ -215,14 +215,14 @@ function RevenueReportContent() {
           title="Tổng thực thu"
           value={formatVnd(totals.totalCollected)}
           description={`${totals.paymentCount} lượt thanh toán hợp lệ`}
-          icon={<Wallet className="size-4 text-emerald-600" />}
+          icon={<Wallet className="size-4 text-muted-foreground" />}
           loading={isPending}
         />
         <SummaryCard
           title="Tiền hoàn trả"
           value={formatVnd(totals.refundedAmount)}
           description="Tiền mặt & chuyển khoản hoàn lại"
-          icon={<Banknote className="size-4 text-amber-600" />}
+          icon={<Banknote className="size-4 text-muted-foreground" />}
           loading={isPending}
         />
         <SummaryCard
@@ -238,7 +238,7 @@ function RevenueReportContent() {
         <CardHeader>
           <CardTitle className="text-base">Biểu đồ doanh thu theo tháng</CardTitle>
           <CardDescription>
-            Kỳ {formatMonthLabel(appliedRange.fromMonth)} – {formatMonthLabel(appliedRange.toMonth)}
+            Kỳ {formatMonthLabel(appliedRange.fromMonth)} đến {formatMonthLabel(appliedRange.toMonth)}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -253,16 +253,30 @@ function RevenueReportContent() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={formatCompactMoney} />
+                  <XAxis
+                    dataKey="label"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "var(--muted-foreground)" }}
+                  />
+                  <YAxis
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={formatCompactMoney}
+                    tick={{ fill: "var(--muted-foreground)" }}
+                  />
+                  {/* Chữ dùng màu chữ của giao diện; màu chỉ để nhận diện loại cột */}
                   <Tooltip
                     formatter={(value) => formatVnd(Number(value ?? 0))}
                     labelFormatter={(label) => `Tháng ${String(label)}`}
+                    itemStyle={{ color: "var(--foreground)" }}
                   />
-                  <Legend />
-                  <Bar dataKey="totalCollected" name="Tổng thực thu" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="refundedAmount" name="Hoàn tiền" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="netCollected" name="Doanh thu thuần" fill="#16a34a" radius={[4, 4, 0, 0]} />
+                  <Legend formatter={(value) => <span className="text-foreground">{value}</span>} />
+                  <Bar dataKey="totalCollected" name="Tổng thực thu" fill="var(--chart-collected)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="refundedAmount" name="Hoàn tiền" fill="var(--chart-refund)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="netCollected" name="Doanh thu thuần" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -309,9 +323,7 @@ function RevenueReportContent() {
                       <TableCell className="text-right">{formatVnd(row.bankTransferAmount)}</TableCell>
                       <TableCell className="text-right">{formatVnd(row.depositAmount)}</TableCell>
                       <TableCell className="text-right font-medium">{formatVnd(row.totalCollected)}</TableCell>
-                      <TableCell className="text-right text-amber-700 dark:text-amber-400">
-                        {formatVnd(row.refundedAmount)}
-                      </TableCell>
+                      <TableCell className="text-right">{formatVnd(row.refundedAmount)}</TableCell>
                       <TableCell className="text-right font-semibold">
                         {row.netCollected < 0 ? (
                           <Badge variant="destructive">{formatVnd(row.netCollected)}</Badge>

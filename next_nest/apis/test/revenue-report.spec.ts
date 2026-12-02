@@ -18,6 +18,7 @@ import { HttpExceptionFilter } from 'src/common/filters/http-exception.filter';
 import { TransformInterceptor } from 'src/common/interceptors/transform.interceptor';
 import { createValidationPipe } from 'src/common/pipes/validation.pipe';
 import { ReportsModule } from 'src/reports/reports.module';
+import { UserStatus } from 'src/users/enums/user-status.enum';
 
 @Injectable()
 class TestAuthGuard implements CanActivate {
@@ -31,8 +32,11 @@ class TestAuthGuard implements CanActivate {
     const user: CurrentUser = {
       id: userId,
       username: req.header('x-test-username') ?? 'testuser',
+      fullName: 'Người dùng thử',
       roles: rolesHeader.split(',').map((r) => r.trim() as Role),
+      status: UserStatus.ACTIVE,
       mustChangePassword: false,
+      tenant: null,
       sessionId: '00000000-0000-4000-8000-000000000099',
     };
     req.user = user;
