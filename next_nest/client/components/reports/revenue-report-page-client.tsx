@@ -1,8 +1,9 @@
 "use client"
 
 import { BarChart3, Banknote, CalendarRange, CircleDollarSign, RefreshCw, RotateCcw, Wallet } from "lucide-react"
-import { useMemo, useState } from "react"
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useMemo, useState } from "react"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -16,10 +17,25 @@ import { useRevenueReport } from "@/hooks/use-revenue-report"
 import { errorMessage } from "@/lib/api"
 import { formatVnd, todayIsoDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
+import { formatPeriod } from "@/lib/types/contracts"
 import type { RevenueReportQuery, RevenueReportRow } from "@/lib/types/revenue-report"
 
 const BREADCRUMBS = [{ label: "Báo cáo & Thống kê" }, { label: "Doanh thu theo tháng" }]
 const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
+const RANGE_ERROR_ID = "revenue-range-error"
+
+/** Trục tiền của biểu đồ: 20 Tr, 5,5 Tr, 800 N. */
+const compactMoney = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 })
+
+/** Các cột của biểu đồ, theo thứ tự hiển thị; màu lấy từ token trong globals.css. */
+const SERIES = [
+  { key: "totalCollected", name: "Tổng thực thu", fill: "var(--chart-collected)", swatch: "bg-[var(--chart-collected)]" },
+  { key: "refundedAmount", name: "Hoàn tiền", fill: "var(--chart-refund)", swatch: "bg-[var(--chart-refund)]" },
+  { key: "netCollected", name: "Doanh thu thuần", fill: "var(--chart-net)", swatch: "bg-[var(--chart-net)]" },
+] as const
+
+type RangeField = "fromMonth" | "toMonth"
+type RangeError = { field: RangeField; message: string }
 
 function shiftMonth(ym: string, delta: number): string {
   const [y, m] = ym.split("-").map(Number)
@@ -33,52 +49,56 @@ function monthCountBetween(fromMonth: string, toMonth: string): number {
   return (ty - fy) * 12 + (tm - fm) + 1
 }
 
-function validateRange(fromMonth: string, toMonth: string): string | null {
-  if (!PERIOD_REGEX.test(fromMonth) || !PERIOD_REGEX.test(toMonth)) {
-    return "Tháng phải có dạng YYYY-MM"
+/** Lỗi gắn với ô cần sửa để đưa con trỏ về đúng ô đó. */
+function validateRange(fromMonth: string, toMonth: string): RangeError | null {
+  if (!PERIOD_REGEX.test(fromMonth)) {
+    return { field: "fromMonth", message: "Chọn tháng bắt đầu của khoảng thống kê" }
+  }
+  if (!PERIOD_REGEX.test(toMonth)) {
+    return { field: "toMonth", message: "Chọn tháng kết thúc của khoảng thống kê" }
   }
   if (toMonth < fromMonth) {
-    return "Khoảng tháng từ 1 đến 12 tháng, đến tháng không trước từ tháng"
+    return { field: "toMonth", message: "Đến tháng không được trước từ tháng, hãy chọn lại" }
   }
-  const count = monthCountBetween(fromMonth, toMonth)
-  if (count < 1 || count > 12) {
-    return "Khoảng tháng tối đa 12 tháng"
+  if (monthCountBetween(fromMonth, toMonth) > 12) {
+    return { field: "toMonth", message: "Khoảng thống kê tối đa 12 tháng, hãy chọn khoảng ngắn hơn" }
   }
   return null
-}
-
-function formatMonthLabel(ym: string): string {
-  const [y, m] = ym.split("-")
-  return m && y ? `${m}/${y}` : ym
-}
-
-function formatCompactMoney(value: number): string {
-  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`
-  if (Math.abs(value) >= 1_000) return `${Math.round(value / 1_000)}K`
-  return String(value)
 }
 
 export function RevenueReportPageClient() {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => hasAnyRole(user.roles, ["OWNER"])}>
-      {() => <RevenueReportContent />}
+      {() => (
+        // Khoảng tháng đọc từ URL (useSearchParams) nên cần Suspense
+        <Suspense fallback={null}>
+          <RevenueReportContent />
+        </Suspense>
+      )}
     </AuthGate>
   )
 }
 
 function RevenueReportContent() {
-  const defaultToMonth = useMemo(() => todayIsoDate().slice(0, 7), [])
-  const defaultFromMonth = useMemo(() => shiftMonth(defaultToMonth, -5), [defaultToMonth])
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
-  const [draftRange, setDraftRange] = useState<RevenueReportQuery>({
-    fromMonth: defaultFromMonth,
-    toMonth: defaultToMonth,
-  })
-  const [appliedRange, setAppliedRange] = useState<RevenueReportQuery>({
-    fromMonth: defaultFromMonth,
-    toMonth: defaultToMonth,
-  })
-  const [validationError, setValidationError] = useState<string | null>(null)
+  const defaultRange = useMemo<RevenueReportQuery>(() => {
+    const toMonth = todayIsoDate().slice(0, 7)
+    return { fromMonth: shiftMonth(toMonth, -5), toMonth }
+  }, [])
+  // Khoảng tháng nằm trên URL (?from=YYYY-MM&to=YYYY-MM) để tải lại, chia sẻ đường dẫn vẫn giữ;
+  // thiếu hoặc sai thì dùng 6 tháng gần nhất
+  const appliedRange = useMemo<RevenueReportQuery>(() => {
+    const fromMonth = searchParams.get("from") ?? ""
+    const toMonth = searchParams.get("to") ?? ""
+    return validateRange(fromMonth, toMonth) ? defaultRange : { fromMonth, toMonth }
+  }, [searchParams, defaultRange])
+
+  const [rangeError, setRangeError] = useState<RangeError | null>(null)
+  // Đổi key để ô nhập lấy lại giá trị đang áp dụng (ô nhập không điều khiển)
+  const [formVersion, setFormVersion] = useState(0)
 
   const { data = [], isPending, isFetching, error, refetch } = useRevenueReport(appliedRange)
 
@@ -111,37 +131,44 @@ function RevenueReportContent() {
     () =>
       data.map((row) => ({
         ...row,
-        label: formatMonthLabel(row.month),
+        label: formatPeriod(row.month),
       })),
     [data],
   )
 
-  function handleApply(e: React.FormEvent) {
+  function handleApply(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const err = validateRange(draftRange.fromMonth.trim(), draftRange.toMonth.trim())
+    const form = e.currentTarget
+    const values = new FormData(form)
+    const fromMonth = String(values.get("fromMonth") ?? "").trim()
+    const toMonth = String(values.get("toMonth") ?? "").trim()
+    const err = validateRange(fromMonth, toMonth)
     if (err) {
-      setValidationError(err)
+      setRangeError(err)
+      const field = form.elements.namedItem(err.field)
+      if (field instanceof HTMLInputElement) field.focus()
       return
     }
-    setValidationError(null)
-    setAppliedRange({
-      fromMonth: draftRange.fromMonth.trim(),
-      toMonth: draftRange.toMonth.trim(),
-    })
+    setRangeError(null)
+    router.replace(`${pathname}?${new URLSearchParams({ from: fromMonth, to: toMonth })}`, { scroll: false })
   }
 
   function handleReset() {
-    const next = { fromMonth: defaultFromMonth, toMonth: defaultToMonth }
-    setDraftRange(next)
-    setAppliedRange(next)
-    setValidationError(null)
+    setRangeError(null)
+    setFormVersion((v) => v + 1)
+    router.replace(pathname, { scroll: false })
   }
+
+  const fieldProps = (field: RangeField) => ({
+    "aria-invalid": rangeError?.field === field || undefined,
+    "aria-describedby": rangeError?.field === field ? RANGE_ERROR_ID : undefined,
+  })
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Báo cáo doanh thu theo tháng</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">Báo cáo doanh thu theo tháng</h1>
           <p className="text-sm text-muted-foreground">
             Theo dõi tiền thực thu theo ngày nộp (gồm cấn trừ cọc, trừ hoàn tiền, không tính giao dịch đã hủy và chuyển khoản bù trừ).
           </p>
@@ -160,26 +187,35 @@ function RevenueReportContent() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleApply} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <form
+            key={`${appliedRange.fromMonth}_${appliedRange.toMonth}_${formVersion}`}
+            onSubmit={handleApply}
+            noValidate
+            className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
+          >
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="fromMonth">Từ tháng</Label>
               <Input
                 id="fromMonth"
+                name="fromMonth"
                 type="month"
-                value={draftRange.fromMonth}
-                onChange={(e) => setDraftRange((prev) => ({ ...prev, fromMonth: e.target.value }))}
+                autoComplete="off"
+                defaultValue={appliedRange.fromMonth}
+                {...fieldProps("fromMonth")}
               />
             </div>
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="toMonth">Đến tháng</Label>
               <Input
                 id="toMonth"
+                name="toMonth"
                 type="month"
-                value={draftRange.toMonth}
-                onChange={(e) => setDraftRange((prev) => ({ ...prev, toMonth: e.target.value }))}
+                autoComplete="off"
+                defaultValue={appliedRange.toMonth}
+                {...fieldProps("toMonth")}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="submit">Xem báo cáo</Button>
               <Button type="button" variant="outline" onClick={handleReset}>
                 <RotateCcw className="mr-2 size-4" />
@@ -188,10 +224,10 @@ function RevenueReportContent() {
             </div>
           </form>
 
-          {validationError ? (
-            <Alert variant="destructive" className="mt-4">
-              <AlertDescription>{validationError}</AlertDescription>
-            </Alert>
+          {rangeError ? (
+            <p id={RANGE_ERROR_ID} role="alert" className="mt-2 text-sm text-destructive">
+              {rangeError.message}
+            </p>
           ) : null}
 
           {error ? (
@@ -238,7 +274,7 @@ function RevenueReportContent() {
         <CardHeader>
           <CardTitle className="text-base">Biểu đồ doanh thu theo tháng</CardTitle>
           <CardDescription>
-            Kỳ {formatMonthLabel(appliedRange.fromMonth)} đến {formatMonthLabel(appliedRange.toMonth)}
+            Kỳ {formatPeriod(appliedRange.fromMonth)} đến {formatPeriod(appliedRange.toMonth)}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -249,37 +285,47 @@ function RevenueReportContent() {
               Không có dữ liệu trong khoảng tháng đã chọn.
             </div>
           ) : (
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: "var(--muted-foreground)" }}
-                  />
-                  <YAxis
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={formatCompactMoney}
-                    tick={{ fill: "var(--muted-foreground)" }}
-                  />
-                  {/* Chữ dùng màu chữ của giao diện; màu chỉ để nhận diện loại cột */}
-                  <Tooltip
-                    formatter={(value) => formatVnd(Number(value ?? 0))}
-                    labelFormatter={(label) => `Tháng ${String(label)}`}
-                    itemStyle={{ color: "var(--foreground)" }}
-                  />
-                  <Legend formatter={(value) => <span className="text-foreground">{value}</span>} />
-                  <Bar dataKey="totalCollected" name="Tổng thực thu" fill="var(--chart-collected)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="refundedAmount" name="Hoàn tiền" fill="var(--chart-refund)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="netCollected" name="Doanh thu thuần" fill="var(--chart-net)" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <>
+              {/* Chú thích đặt ngoài biểu đồ, tự xuống dòng trên màn hình hẹp, không đè lên trục */}
+              <ul aria-label="Chú thích biểu đồ" className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {SERIES.map((series) => (
+                  <li key={series.key} className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${series.swatch}`} />
+                    {series.name}
+                  </li>
+                ))}
+              </ul>
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 288 }}>
+                  <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: "var(--muted-foreground)" }}
+                    />
+                    <YAxis
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(value: number) => compactMoney.format(value)}
+                      tick={{ fill: "var(--muted-foreground)" }}
+                    />
+                    {/* Chữ dùng màu chữ của giao diện; màu chỉ để nhận diện loại cột */}
+                    <Tooltip
+                      formatter={(value) => formatVnd(Number(value ?? 0))}
+                      labelFormatter={(label) => `Tháng ${String(label)}`}
+                      itemStyle={{ color: "var(--foreground)" }}
+                    />
+                    {SERIES.map((series) => (
+                      <Bar key={series.key} dataKey={series.key} name={series.name} fill={series.fill} radius={[4, 4, 0, 0]} />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -300,7 +346,7 @@ function RevenueReportContent() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="tabular-nums">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Tháng</TableHead>
@@ -317,7 +363,7 @@ function RevenueReportContent() {
                 <TableBody>
                   {data.map((row: RevenueReportRow) => (
                     <TableRow key={row.month}>
-                      <TableCell className="font-medium">{formatMonthLabel(row.month)}</TableCell>
+                      <TableCell className="font-medium">{formatPeriod(row.month)}</TableCell>
                       <TableCell className="text-right">{row.paymentCount}</TableCell>
                       <TableCell className="text-right">{formatVnd(row.cashAmount)}</TableCell>
                       <TableCell className="text-right">{formatVnd(row.bankTransferAmount)}</TableCell>
@@ -386,7 +432,9 @@ function SummaryCard({
         {loading ? (
           <Skeleton className="h-7 w-32" />
         ) : (
-          <div className={negative ? "text-2xl font-bold text-destructive" : "text-2xl font-bold"}>{value}</div>
+          <div className={negative ? "text-2xl font-bold tabular-nums text-destructive" : "text-2xl font-bold tabular-nums"}>
+            {value}
+          </div>
         )}
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       </CardContent>
