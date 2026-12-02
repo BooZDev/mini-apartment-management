@@ -2,9 +2,10 @@ export type InvoiceStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "
 
 export type InvoiceType = "MONTHLY" | "SETTLEMENT" | "RENT_CYCLE"
 
-export type PaymentMethod = "CASH" | "BANK_TRANSFER"
+/** DEPOSIT: cấn trừ tiền cọc khi thanh lý; CREDIT: cấn trừ tiền trả thừa của hóa đơn khác. */
+export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT" | "CREDIT"
 
-export type PaymentStatus = "VALID" | "PENDING_CANCEL" | "CANCELLED"
+export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
 
 export type TenantInvoiceSummary = {
   id: string

@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useGlobalSearch } from "@/hooks/use-global-search"
 import { errorMessage } from "@/lib/api"
 import type { SearchType } from "@/lib/types/search"
+import { STATUS_TONE, type StatusTone } from "@/lib/status-tone"
 import { normalizeVietnamese } from "@/lib/vietnamese"
 
 const TYPE_OPTIONS: { value: "ALL" | SearchType; label: string }[] = [
@@ -21,19 +22,10 @@ const TYPE_OPTIONS: { value: "ALL" | SearchType; label: string }[] = [
   { value: "invoices", label: "Hóa đơn" },
 ]
 
-const ROOM_STATUS_LABELS: Record<string, { label: string; className: string }> = {
-  OCCUPIED: {
-    label: "Đang thuê",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
-  },
-  VACANT: {
-    label: "Trống",
-    className: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
-  },
-  MAINTENANCE: {
-    label: "Bảo trì",
-    className: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
-  },
+const ROOM_STATUS_LABELS: Record<string, { label: string; tone: StatusTone }> = {
+  OCCUPIED: { label: "Đang thuê", tone: "success" },
+  VACANT: { label: "Trống", tone: "neutral" },
+  MAINTENANCE: { label: "Bảo trì", tone: "warning" },
 }
 
 const INVOICE_STATUS_LABELS: Record<string, string> = {
@@ -87,7 +79,7 @@ export function GlobalSearchBox({ isManager }: { isManager: boolean }) {
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nhập từ khóa không dấu hoặc có dấu (ít nhất 2 ký tự)..."
+              placeholder="Nhập từ khóa không dấu hoặc có dấu (ít nhất 2 ký tự)…"
               className="pr-9 pl-9"
               aria-label="Tìm kiếm tiếng Việt không dấu"
             />
@@ -128,7 +120,7 @@ export function GlobalSearchBox({ isManager }: { isManager: boolean }) {
           </div>
 
           {trimmedInput.length === 1 && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-xs text-status-warning">
               Vui lòng nhập ít nhất 2 ký tự để thực hiện tìm kiếm.
             </p>
           )}
@@ -138,7 +130,7 @@ export function GlobalSearchBox({ isManager }: { isManager: boolean }) {
       {isFetching && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
           <Spinner className="size-5 text-primary" />
-          <span>Đang tìm kiếm...</span>
+          <span>Đang tìm kiếm…</span>
         </div>
       )}
 
@@ -188,7 +180,7 @@ export function GlobalSearchBox({ isManager }: { isManager: boolean }) {
                             className="flex items-center justify-between rounded-lg border p-2.5 text-sm transition-colors hover:bg-muted/50"
                           >
                             <span className="font-medium">Phòng {room.code}</span>
-                            <Badge variant="outline" className={statusMeta.className}>
+                            <Badge variant="outline" className={STATUS_TONE[statusMeta.tone]}>
                               {statusMeta.label}
                             </Badge>
                           </Link>

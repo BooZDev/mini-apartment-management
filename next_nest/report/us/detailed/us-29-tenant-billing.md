@@ -1,7 +1,7 @@
 # Đặc tả Bổ sung User Story & Acceptance Criteria: US-29 Người thuê xem hóa đơn và lịch sử thanh toán của phòng mình
 
 > [!NOTE]
-> **Tài liệu bổ sung độc lập** đối chiếu với [`us-29.md`](./us-29.md), Mockup **M17–M19**, [`API-Specification.md`](../../api/API-Specification.md) và mã nguồn Backend thực tế trong `next_nest/apis/src/tenant-portal/` (`TEN-02` đến `TEN-05`). Không sửa đè lên `us-29.md` gốc.
+> **Tài liệu bổ sung độc lập** đối chiếu với [`us-29.md`](./us-29.md), Mockup **M17 đến M19**, [`API-Specification.md`](../../api/API-Specification.md) và mã nguồn Backend thực tế trong `next_nest/apis/src/tenant-portal/` (`TEN-02` đến `TEN-05`). Không sửa đè lên `us-29.md` gốc.
 
 **Vai trò** [QĐ Q-01]: **QT** Quản trị hệ thống · **CN** Chủ nhà · **QL** Quản lý · **KT** Kế toán · **NT** Người thuê. Một người có thể giữ nhiều vai trò (BR-02).
 
@@ -16,7 +16,7 @@ Mọi điểm nghiệp vụ chưa chốt chi tiết trong mô tả gốc đượ
    - Nếu tài khoản không có thông tin `user.tenant`, hệ thống trả `404 RESOURCE_NOT_FOUND`.
    - Hóa đơn trả về bao gồm cả `MONTHLY`, `SETTLEMENT` (hóa đơn thanh lý) và `RENT_CYCLE`.
 2. **Công nợ (`balance`) & Trạng thái hóa đơn (`E13`)**:
-   - Backend theo dõi `balance` trên **từng hóa đơn**: `balance = amountDue - paidAmount`, trong đó `amountDue = totalAmount + adjustmentTotal` (chỉ tính phiếu điều chỉnh `APPROVED`) và `paidAmount` chỉ cộng các giao dịch `VALID` / `PENDING_CANCEL`, **không** cộng giao dịch `CANCELLED`.
+   - Backend theo dõi `balance` trên **từng hóa đơn**: `balance = max(amountDue - (paidAmount - refundedAmount), 0)` (đặc tả mục 4.3), trong đó `amountDue = totalAmount + adjustmentTotal` (chỉ tính phiếu điều chỉnh `APPROVED`), `paidAmount` chỉ cộng các giao dịch `VALID` / `PENDING_CANCELLATION`, **không** cộng giao dịch `CANCELLED`, còn `refundedAmount` là tiền trả thừa đã hoàn (REF-01).
    - Trên màn hình **M17 / M19**, chỉ số **"Tổng còn phải trả"** được tổng hợp bằng tổng `balance` của các hóa đơn thuộc hợp đồng người thuê.
    - Trạng thái `OVERDUE` được tính động khi đọc: `i.balance > 0 AND today > i.due_date`.
    - Bản xem trước hóa đơn (chưa phát hành) không lưu trong `public.invoices`, nên `TEN-02` chỉ trả về các hóa đơn đã phát hành.
@@ -28,12 +28,12 @@ Mọi điểm nghiệp vụ chưa chốt chi tiết trong mô tả gốc đượ
 
 ---
 
-## 2. Đối chiếu Giao diện Mockup M17–M19 & Endpoint API
+## 2. Đối chiếu Giao diện Mockup M17 đến M19 & Endpoint API
 
 | Màn hình | Route Next.js (Mới) | Endpoint API sử dụng | Nội dung hiển thị chính |
 |---|---|---|---|
 | **M17 · Hóa đơn của tôi** | `/me/invoices` (Tab `Hóa đơn`) | `GET /api/v1/me/invoices` (`TEN-02`) | Thẻ tổng quan `Tổng còn phải trả`, hạn thanh toán gần nhất, bộ lọc trạng thái (`UNPAID`, `PARTIALLY_PAID`, `OVERDUE`, `PAID`, `OVERPAID`), bảng hóa đơn sắp xếp kỳ mới nhất lên đầu (`-billingDate`), nút `Xem chi tiết`, trạng thái rỗng *"Chưa có hóa đơn phát hành"*. |
-| **M18 · Chi tiết hóa đơn** | `/me/invoices/[invoiceId]` | `GET /api/v1/me/invoices/:invoiceId` (`TEN-03`) | 4 thẻ tóm tắt (`Còn phải trả`, `Hạn thanh toán`, `Tổng tiền hóa đơn`, `Đã thanh toán`), bảng kê dòng hóa đơn `invoice_lines` (chỉ số điện/nước cũ → mới, đơn giá chốt, thành tiền), phiếu điều chỉnh đã duyệt (`APPROVED`), lịch sử thanh toán của hóa đơn, nút `In phiếu báo tiền` (`window.print()`). |
+| **M18 · Chi tiết hóa đơn** | `/me/invoices/[invoiceId]` | `GET /api/v1/me/invoices/:invoiceId` (`TEN-03`) | 4 thẻ tóm tắt (`Còn phải trả`, `Hạn thanh toán`, `Tổng tiền hóa đơn`, `Đã thanh toán`), bảng kê dòng hóa đơn `invoice_lines` (chỉ số điện/nước cũ đến mới, đơn giá chốt, thành tiền), phiếu điều chỉnh đã duyệt (`APPROVED`), lịch sử thanh toán của hóa đơn, nút `In phiếu báo tiền` (`window.print()`). |
 | **M19 · Lịch sử thanh toán** | `/me/invoices?tab=payments` (Tab `Lịch sử thanh toán`) | `GET /api/v1/me/payments` (`TEN-04`) + `GET /api/v1/me/payments/:paymentId/receipt` (`TEN-05`) | Danh sách giao dịch (`receiptNumber`, `paidOn`, `amount`, `method`, `invoiceCode`, `status`), giao dịch `CANCELLED` gạch ngang/gắn nhãn `Đã hủy` và không tính vào `paidAmount`, nút `Xem biên lai` mở dialog biên lai (`TEN-05`). |
 
 ---

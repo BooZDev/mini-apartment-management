@@ -107,7 +107,7 @@ export function TenantReceiptDialog({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Số tiền lần nộp này</span>
-                <span className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                <span className="font-semibold text-status-success tabular-nums">
                   {formatVnd(receipt.amount)}
                 </span>
               </div>

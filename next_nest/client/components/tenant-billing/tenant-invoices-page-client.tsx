@@ -14,7 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useMyInvoices, useMyPayments } from "@/hooks/use-tenant-billing"
 import { errorMessage } from "@/lib/api"
-import { formatDateRange, formatVnDate, formatVnd } from "@/lib/format"
+import { EMPTY, formatDateRange, formatVnDate, formatVnd } from "@/lib/format"
+import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
 import type { InvoiceStatus } from "@/lib/types/tenant-billing"
 import {
@@ -97,21 +98,21 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
               <span className="text-sm text-muted-foreground">Tổng còn phải trả:</span>
               <span
                 className={`text-2xl font-bold tabular-nums ${
-                  totalBalance > 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"
+                  totalBalance > 0 ? "text-destructive" : "text-status-success"
                 }`}
               >
-                {summaryInvoicesQuery.isPending ? "..." : formatVnd(totalBalance)}
+                {summaryInvoicesQuery.isPending ? "…" : formatVnd(totalBalance)}
               </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {unpaidCount > 0 ? (
-              <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+              <Badge variant="outline" className={STATUS_TONE.warning}>
                 {unpaidCount} hóa đơn chờ thanh toán
               </Badge>
             ) : (
-              <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Badge variant="outline" className={STATUS_TONE.success}>
                 Không có công nợ
               </Badge>
             )}
@@ -250,7 +251,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                           </TableCell>
                           <TableCell
                             className={`text-right font-semibold tabular-nums ${
-                              inv.balance > 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"
+                              inv.balance > 0 ? "text-destructive" : "text-status-success"
                             }`}
                           >
                             {formatVnd(inv.balance)}
@@ -359,7 +360,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                             <TableCell>{formatVnDate(payment.paidOn)}</TableCell>
                             <TableCell
                               className={`text-right font-semibold tabular-nums ${
-                                isCancelled ? "line-through text-muted-foreground" : "text-emerald-700 dark:text-emerald-400"
+                                isCancelled ? "line-through text-muted-foreground" : "text-status-success"
                               }`}
                             >
                               {formatVnd(payment.amount)}
@@ -378,7 +379,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                             </TableCell>
                             <TableCell className="text-right">
                               {isCancelled ? (
-                                <span className="text-xs text-muted-foreground">—</span>
+                                <span className="text-xs text-muted-foreground">{EMPTY}</span>
                               ) : (
                                 <Button
                                   type="button"

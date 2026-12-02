@@ -1,7 +1,7 @@
 # Đặc tả Test Case Kiểm thử Hộp đen (Bổ sung): US-29 Người thuê xem hóa đơn và lịch sử thanh toán của phòng mình
 
 > [!NOTE]
-> **Tài liệu bổ sung độc lập** cho [`tc-29.md`](./tc-29.md), chuẩn hóa theo cấu trúc bảng của `tc-02.md`, `tc-07.md`, `tc-29.md` và đồng bộ 100% với quyền chỉ xem của `TENANT` cùng logic Backend thực tế trong `next_nest/apis/src/tenant-portal/` (`TEN-02`–`TEN-05`). Không sửa đè lên `tc-29.md` gốc.
+> **Tài liệu bổ sung độc lập** cho [`tc-29.md`](./tc-29.md), chuẩn hóa theo cấu trúc bảng của `tc-02.md`, `tc-07.md`, `tc-29.md` và đồng bộ 100% với quyền chỉ xem của `TENANT` cùng logic Backend thực tế trong `next_nest/apis/src/tenant-portal/` (`TEN-02` đến `TEN-05`). Không sửa đè lên `tc-29.md` gốc.
 > - **Giả định nghiệp vụ theo Backend**: Công nợ `balance` được tính trên từng hóa đơn (`amountDue - paidAmount`); `Tổng còn phải trả` trên UI là tổng `balance` các hóa đơn thuộc hợp đồng người thuê. Chỉ phiếu điều chỉnh `APPROVED` mới hiển thị trong `TEN-03`; trường `recordedBy` bị ẩn trong `TEN-03` và `TEN-04`; hóa đơn/biên lai phòng khác trả về `404 RESOURCE_NOT_FOUND`.
 
 **Vai trò** [QĐ Q-01]: **QT** Quản trị hệ thống · **CN** Chủ nhà · **QL** Quản lý · **KT** Kế toán · **NT** Người thuê. Một người có thể giữ nhiều vai trò (BR-02).

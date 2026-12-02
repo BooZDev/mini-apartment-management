@@ -1,16 +1,11 @@
-"use client"
+import type { Metadata } from "next"
+import { SearchPageClient } from "@/components/search/search-page-client"
 
-import { AuthGate } from "@/components/auth/auth-gate"
-import { GlobalSearchBox } from "@/components/search/global-search-box"
-import { hasAnyRole } from "@/lib/types/auth"
+export const metadata: Metadata = {
+  title: "Tìm kiếm chung",
+  description: "Tìm phòng, người ở và hóa đơn bằng tiếng Việt có dấu hoặc không dấu.",
+}
 
 export default function SearchPage() {
-  return (
-    <AuthGate
-      breadcrumbs={[{ label: "Tìm kiếm chung" }]}
-      allow={(user) => hasAnyRole(user.roles, ["MANAGER", "ACCOUNTANT"])}
-    >
-      {(user) => <GlobalSearchBox isManager={user.roles.includes("MANAGER")} />}
-    </AuthGate>
-  )
+  return <SearchPageClient />
 }

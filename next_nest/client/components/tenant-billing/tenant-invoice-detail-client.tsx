@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useMyInvoiceDetail } from "@/hooks/use-tenant-billing"
 import { errorMessage, errorStatus } from "@/lib/api"
-import { formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
+import { EMPTY, formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
 import { isTenant } from "@/lib/types/auth"
 import type { TenantInvoiceLine } from "@/lib/types/tenant-billing"
 import {
@@ -25,7 +25,7 @@ import { TenantReceiptDialog } from "./tenant-receipt-dialog"
 
 function renderLineBasis(line: TenantInvoiceLine): string {
   if (line.previousReading !== null && line.currentReading !== null) {
-    return `Chỉ số: ${line.previousReading} → ${line.currentReading} (Tiêu thụ: ${line.quantity} ${line.unit})`
+    return `Chỉ số ${line.previousReading} đến ${line.currentReading} (tiêu thụ ${line.quantity} ${line.unit})`
   }
   if (line.daysCharged !== null && line.daysInPeriod !== null) {
     return `Tính theo ${line.daysCharged}/${line.daysInPeriod} ngày`
@@ -107,7 +107,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
             <CardDescription>Còn phải trả</CardDescription>
             <CardTitle
               className={`text-2xl tabular-nums ${
-                invoice.balance > 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"
+                invoice.balance > 0 ? "text-status-warning" : "text-status-success"
               }`}
             >
               {formatVnd(invoice.balance)}
@@ -143,7 +143,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Đã thanh toán</CardDescription>
-            <CardTitle className="text-2xl text-emerald-700 tabular-nums dark:text-emerald-400">
+            <CardTitle className="text-2xl text-status-success tabular-nums">
               {formatVnd(invoice.paidAmount)}
             </CardTitle>
           </CardHeader>
@@ -188,12 +188,12 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                   </TableRow>
                 ))}
                 {invoice.adjustments.map((adj) => (
-                  <TableRow key={adj.id} className="bg-amber-50/40 dark:bg-amber-950/20">
+                  <TableRow key={adj.id} className="bg-status-warning/5">
                     <TableCell className="text-muted-foreground">ĐC</TableCell>
                     <TableCell className="font-medium">Điều chỉnh đã duyệt</TableCell>
                     <TableCell className="text-muted-foreground">{adj.reason}</TableCell>
                     <TableCell>Phiếu</TableCell>
-                    <TableCell className="text-right tabular-nums">—</TableCell>
+                    <TableCell className="text-right tabular-nums">{EMPTY}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatVnd(adj.amount)}</TableCell>
                   </TableRow>
                 ))}
@@ -270,7 +270,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                     <div className="flex items-center gap-3">
                       <span
                         className={`text-base font-semibold tabular-nums ${
-                          isCancelled ? "line-through text-muted-foreground" : "text-emerald-700 dark:text-emerald-400"
+                          isCancelled ? "line-through text-muted-foreground" : "text-status-success"
                         }`}
                       >
                         {isCancelled ? formatVnd(payment.amount) : `+${formatVnd(payment.amount)}`}
