@@ -1,6 +1,6 @@
 # apis: máy chủ NestJS
 
-NestJS 12, TypeORM, PostgreSQL trên Supabase (chỉ dùng CSDL, xác thực tự làm). Đặc tả: `report/api/API-Specification.md` (93 endpoint); lược đồ: `supabase/migrations`.
+NestJS 12, TypeORM, PostgreSQL trên Supabase (chỉ dùng CSDL, xác thực tự làm). Đặc tả: `report/api/API-Specification.md` (100 endpoint); lược đồ: `supabase/migrations`.
 
 ## Chạy
 

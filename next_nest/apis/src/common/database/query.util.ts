@@ -31,7 +31,8 @@ type LockableTable =
   | 'invoice_adjustments'
   | 'payment_cancellation_requests'
   | 'tenant_requests'
-  | 'billing_periods';
+  | 'billing_periods'
+  | 'meter_replacements';
 
 /** SELECT ... FOR UPDATE theo id; false khi không có dòng. */
 export async function lockRow(manager: EntityManager, table: LockableTable, id: string): Promise<boolean> {

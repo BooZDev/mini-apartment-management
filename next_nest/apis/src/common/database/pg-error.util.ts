@@ -21,10 +21,16 @@ const CONSTRAINT_CODES: Record<string, ErrorCode> = {
   invoices_settlement_uk: 'CONTRACT_ALREADY_ENDED',
   payment_cancellation_requests_pending_uk: 'CANCELLATION_ALREADY_PENDING',
   expense_categories_name_uk: 'CATEGORY_NAME_TAKEN',
+  meter_replacements_active_uk: 'METER_REPLACEMENT_EXISTS',
 };
 
 // Trigger báo các mã này nghĩa là máy chủ ghi sai: lỗi lập trình, trả 500
-const INTERNAL_TRIGGER_CODES = new Set(['DELETE_NOT_ALLOWED', 'IMMUTABLE_RECORD', 'DEPOSIT_EXCEEDED']);
+const INTERNAL_TRIGGER_CODES = new Set([
+  'DELETE_NOT_ALLOWED',
+  'IMMUTABLE_RECORD',
+  'DEPOSIT_EXCEEDED',
+  'METER_REPLACEMENT_MISMATCH',
+]);
 
 export function pgErrorOf(error: unknown): PgError | null {
   if (error instanceof QueryFailedError) return error.driverError as PgError;

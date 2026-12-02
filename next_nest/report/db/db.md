@@ -23,7 +23,7 @@
 | **E08** | Khoản thu | `charge_types` | Danh mục khoản thu và cách tính; bắt buộc hoặc đăng ký thêm |
 | **E09** | Đơn giá | `charge_prices` | Đơn giá theo ngày hiệu lực; đã dùng trong hóa đơn thì không sửa, xóa |
 | **E10** | Dịch vụ đăng ký | `contract_services` | Khoản thu không bắt buộc mà hợp đồng đăng ký, theo khoảng kỳ |
-| **E11** | Chỉ số công tơ | `meter_readings` | Chỉ số điện, nước của phòng theo kỳ; khóa sau khi phát hành hóa đơn |
+| **E11** | Chỉ số công tơ, thay công tơ | `meter_readings`, `meter_replacements` | Chỉ số điện, nước của phòng theo kỳ; khóa sau khi phát hành hóa đơn. Phiếu thay công tơ hoặc công tơ quay vòng về 0, Chủ nhà duyệt |
 | **E12** | Kỳ hóa đơn, khoản phát sinh | `billing_periods`, `extra_charges` | Lịch thu của kỳ do Kế toán đặt; khoản phát sinh chờ phát hành |
 | **E13** | Hóa đơn | `invoices` | Hóa đơn tháng (`HD-YYYYMM-<phòng>`), hóa đơn thanh lý (`TL-YYYYMMDD-<phòng>`) và hóa đơn tiền phòng thu trước theo chu kỳ (`TP-YYYYMMDD-<phòng>`); số tiền, số còn nợ, trạng thái |
 | **E14** | Dòng hóa đơn | `invoice_lines` | Giá trị chụp lại lúc phát hành, không tính lại khi bảng giá đổi |
@@ -55,6 +55,8 @@ erDiagram
     contracts ||--o{ contract_services : "subscribes (E06-E10)"
     charge_types ||--o{ contract_services : "optional service (E08-E10)"
     rooms ||--o{ meter_readings : "records (E04-E11)"
+    rooms ||--o{ meter_replacements : "meter replaced (E04-E11)"
+    meter_replacements |o--o| meter_readings : "applied to (E11)"
     billing_periods ||--o{ extra_charges : "has draft extra (E12)"
     rooms ||--o{ extra_charges : "incurs (E04-E12)"
     contracts ||--o{ extra_charges : "under (E06-E12)"
@@ -234,6 +236,26 @@ erDiagram
         boolean is_locked
         uuid recorded_by FK
         timestamptz recorded_at
+        uuid replacement_id FK "null"
+        integer replaced_old_final "null"
+        integer replaced_new_start "null"
+    }
+
+    meter_replacements {
+        uuid id PK
+        uuid room_id FK
+        varchar meter_type "ELECTRICITY | WATER"
+        date replaced_on
+        char period "YYYY-MM"
+        integer old_final_reading
+        integer new_start_reading
+        text reason
+        varchar status "PENDING | APPROVED | REJECTED"
+        uuid requested_by FK
+        timestamptz requested_at
+        uuid decided_by FK "null"
+        timestamptz decided_at "null"
+        text decision_note "null"
     }
 
     billing_periods {
@@ -538,7 +560,7 @@ Lưu hợp đồng thuê phòng đã ký giấy được Quản lý nhập lên 
 | `ended_on` | `DATE` | Không | `NULL` | Ngày kết thúc thực tế. Trạng thái hợp đồng: `ENDED` nếu có giá trị; nếu không thì `UPCOMING` khi hôm nay trước `start_date`, còn lại `ACTIVE`. Sớm hơn `start_date` khi hủy hợp đồng chưa hiệu lực; khi đó hợp đồng không chiếm thời gian nào của phòng (IR-01) |
 | `note` | `TEXT` | Không | `NULL` | Ghi chú khi nhập, sửa hợp đồng (tối đa 500 ký tự) |
 | `end_note` | `TEXT` | Không | `NULL` | Ghi chú khi kết thúc hợp đồng và xử lý tiền cọc |
-| `final_electricity_reading` | `INTEGER` | Không* | `NULL` | Chỉ số điện trả phòng, ghi khi thanh lý; bắt buộc khi kết thúc hợp đồng đang hiệu lực mà có khoản thu `METER` loại điện đang dùng; không nhỏ hơn chỉ số bàn giao |
+| `final_electricity_reading` | `INTEGER` | Không* | `NULL` | Chỉ số điện trả phòng, ghi khi thanh lý; bắt buộc khi kết thúc hợp đồng đang hiệu lực mà có khoản thu `METER` loại điện đang dùng; `>= 0`. Không thay công tơ thì không nhỏ hơn chỉ số bàn giao; có thay công tơ trong thời gian hợp đồng thì là chỉ số của công tơ mới (máy chủ kiểm tra theo từng công tơ, IR-15) |
 | `final_water_reading` | `INTEGER` | Không* | `NULL` | Chỉ số nước trả phòng, quy tắc như chỉ số điện |
 | `deposit_refund_amount` | `BIGINT` | Không | `NULL` | Số tiền cọc trả lại người thuê khi thanh lý (`0..deposit`); tiền cọc đã cấn trừ cộng số trả lại không vượt `deposit` (IR-12) |
 | `created_by` | `UUID` | Có | Không có | **FK** → `users(id)` |
@@ -633,7 +655,7 @@ Lưu các khoản thu tùy chọn (`is_mandatory = FALSE`, ví dụ Wifi, Gửi 
 ---
 
 ### 11. Bảng `meter_readings` (Thực thể E11: Chỉ số công tơ điện, nước theo kỳ)
-Lưu chỉ số điện, nước hằng tháng của từng phòng.
+Lưu chỉ số điện, nước hằng tháng của từng phòng. Kỳ có thay công tơ đã duyệt (bảng `meter_replacements`), dòng chỉ số lưu bản chép của phiếu: `previous_reading` là chỉ số cũ của công tơ cũ, `current_reading` là chỉ số của công tơ mới (IR-15).
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -642,11 +664,36 @@ Lưu chỉ số điện, nước hằng tháng của từng phòng.
 | `meter_type` | `VARCHAR(20)` | Có | Không có | `ELECTRICITY` (điện) hoặc `WATER` (nước) |
 | `period` | `CHAR(7)` | Có | Không có | Kỳ ghi chỉ số (`YYYY-MM`). **UK** trên bộ `(room_id, meter_type, period)` |
 | `previous_reading` | `INTEGER` | Có | Không có | Chỉ số cũ (`>= 0`): kỳ đầu tiên của hợp đồng lấy chỉ số bàn giao của hợp đồng; các kỳ sau lấy `current_reading` kỳ trước của phòng |
-| `current_reading` | `INTEGER` | Có | Không có | Chỉ số mới (`current_reading >= previous_reading`) |
-| `consumption` | `INTEGER` | Có | Tự tính | Cột sinh tự động `GENERATED ALWAYS AS (current_reading - previous_reading) STORED`; máy chủ không ghi |
+| `current_reading` | `INTEGER` | Có | Không có | Chỉ số mới; không thay công tơ thì `>= previous_reading`, có thay thì `>= replaced_new_start` (CK-09) |
+| `consumption` | `INTEGER` | Có | Tự tính | Cột sinh tự động: `current_reading - previous_reading`; kỳ có thay công tơ là `(replaced_old_final - previous_reading) + (current_reading - replaced_new_start)`; máy chủ không ghi |
 | `is_locked` | `BOOLEAN` | Có | `FALSE` | `TRUE` ngay khi hóa đơn của phòng trong kỳ `period` được phát hành (chặn sửa/xóa) |
 | `recorded_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Quản lý ghi chỉ số |
 | `recorded_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm ghi |
+| `replacement_id` | `UUID` | Không | `NULL` | **UK, FK** → `meter_replacements(id)`. Phiếu thay công tơ đã duyệt của kỳ |
+| `replaced_old_final` | `INTEGER` | Không | `NULL` | Bản chép `old_final_reading` của phiếu |
+| `replaced_new_start` | `INTEGER` | Không | `NULL` | Bản chép `new_start_reading` của phiếu |
+
+---
+
+### 11a. Bảng `meter_replacements` (Thực thể E11: Phiếu thay công tơ)
+Thay công tơ hỏng hoặc công tơ quay vòng về 0 (Q-51): Quản lý lập phiếu, Chủ nhà duyệt. Phiếu không xóa; đã duyệt hoặc từ chối thì không sửa.
+
+| Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
+|---|---|---|---|---|
+| `id` | `UUID` | Có | `gen_random_uuid()` | **PK** |
+| `room_id` | `UUID` | Có | Không có | **FK** → `rooms(id) ON DELETE RESTRICT` |
+| `meter_type` | `VARCHAR(20)` | Có | Không có | `ELECTRICITY` hoặc `WATER` |
+| `replaced_on` | `DATE` | Có | Không có | Ngày thay, không sau hôm nay |
+| `period` | `CHAR(7)` | Có | Không có | Kỳ chứa `replaced_on` (`YYYY-MM`) |
+| `old_final_reading` | `INTEGER` | Có | Không có | Chỉ số cuối của công tơ cũ lúc tháo (`>= 0`) |
+| `new_start_reading` | `INTEGER` | Có | Không có | Chỉ số đầu của công tơ mới lúc lắp (`>= 0`) |
+| `reason` | `TEXT` | Có | Không có | Lý do, 5 đến 500 ký tự |
+| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED` |
+| `requested_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Quản lý lập phiếu |
+| `requested_at` | `TIMESTAMPTZ` | Có | `NOW()` | |
+| `decided_by` | `UUID` | Không | `NULL` | **FK** → `users(id)`. Chủ nhà duyệt hoặc từ chối, khác người lập |
+| `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | |
+| `decision_note` | `TEXT` | Không | `NULL` | Bắt buộc khi từ chối |
 
 ---
 
@@ -976,6 +1023,8 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **UK-17** | `invoice_refunds` | `refund_number` | Toàn bảng | Số phiếu hoàn tiền (`PH-YYYYMM-xxxx`) là duy nhất |
 | **UK-18** | `invoice_refunds` | `credit_payment_id` | Chỉ áp dụng khi `credit_payment_id IS NOT NULL` | Mỗi thanh toán `CREDIT` thuộc đúng một phiếu hoàn tiền |
 | **UK-19** | `invoices` | `(contract_id, coverage_from)` | Chỉ áp dụng khi `invoice_type = 'RENT_CYCLE'` | Mỗi chu kỳ của hợp đồng có tối đa một hóa đơn, tác vụ định kỳ chạy lại không lập trùng |
+| **UK-20** | `meter_replacements` | `(room_id, meter_type, period)` | Chỉ áp dụng khi `status <> 'REJECTED'` | Mỗi phòng, loại công tơ, kỳ có tối đa một phiếu thay công tơ chờ duyệt hoặc đã duyệt (`METER_REPLACEMENT_EXISTS`) |
+| **UK-21** | `meter_readings` | `replacement_id` | Chỉ áp dụng khi `replacement_id` có giá trị | Mỗi phiếu thay công tơ gắn với tối đa một dòng chỉ số |
 
 ---
 
@@ -986,12 +1035,12 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **CK-01** | `building_settings` | Bảng chỉ có duy nhất 1 bản ghi cấu hình tòa nhà (`id = 1`); ngày thu mặc định từ `1` đến `31`; số ngày hạn thanh toán từ `0` đến `60`; đơn vị làm tròn cố định là `1.000` đ. |
 | **CK-02** | `rooms` | Tầng (`floor`) từ `0` đến `100`; diện tích (`area_m2`) lớn hơn `0`; giá niêm yết (`listed_price`) không âm. |
 | **CK-03** | `occupants` | Khi bản ghi chưa bị ẩn (`is_anonymized = false`), bắt buộc phải có đủ 4 trường: Họ tên, Ngày sinh, Quê quán và Số CCCD gồm đúng 12 chữ số. Khi đã ẩn (`is_anonymized = true`), cho phép để trống Ngày sinh, Quê quán, CCCD, SĐT nhưng vẫn phải giữ Họ tên. |
-| **CK-04** | `contracts` | Ngày kết thúc (`end_date`) phải sau ngày bắt đầu (`start_date`); ngày kết thúc thực tế (`ended_on`) được phép trước `start_date` khi hủy hợp đồng chưa hiệu lực; giá thuê (`monthly_rent > 0`), chu kỳ thu tiền phòng (`rent_cycle_months` từ `1` đến `12`), tiền cọc (`deposit >= 0`) và chỉ số điện/nước bàn giao (`>= 0`); ngày ký không sau hôm nay. Chỉ số trả phòng và số tiền cọc trả lại chỉ có khi hợp đồng đã kết thúc; chỉ số trả phòng không nhỏ hơn chỉ số bàn giao; số trả lại từ `0` đến `deposit`. |
+| **CK-04** | `contracts` | Ngày kết thúc (`end_date`) phải sau ngày bắt đầu (`start_date`); ngày kết thúc thực tế (`ended_on`) được phép trước `start_date` khi hủy hợp đồng chưa hiệu lực; giá thuê (`monthly_rent > 0`), chu kỳ thu tiền phòng (`rent_cycle_months` từ `1` đến `12`), tiền cọc (`deposit >= 0`) và chỉ số điện/nước bàn giao (`>= 0`); ngày ký không sau hôm nay. Chỉ số trả phòng và số tiền cọc trả lại chỉ có khi hợp đồng đã kết thúc; chỉ số trả phòng `>= 0` (thay công tơ thì có thể nhỏ hơn chỉ số bàn giao, máy chủ kiểm tra theo từng công tơ); số trả lại từ `0` đến `deposit`. |
 | **CK-05** | `contract_occupants` | Ngày rời đi (`move_out_date`, nếu có) phải lớn hơn hoặc bằng ngày vào ở (`move_in_date`). |
 | **CK-06** | `charge_types` | Độ dài tên khoản thu từ `1` đến `50` ký tự; trường loại công tơ (`meter_type`) bắt buộc có giá trị (`ELECTRICITY` hoặc `WATER`) khi và chỉ khi cách tính là theo chỉ số (`METER`). |
 | **CK-07** | `charge_prices` | Đơn giá (`unit_price`) là số nguyên từ `0` đến `1.000.000.000`. |
 | **CK-08** | `contract_services` | Số lượng đăng ký (`quantity`) phải `>= 1`; kỳ kết thúc áp dụng (`to_period`, nếu có) không được nhỏ hơn kỳ bắt đầu (`from_period`). |
-| **CK-09** | `meter_readings` | Chỉ số cũ (`previous_reading >= 0`), chỉ số mới không được nhỏ hơn chỉ số cũ (`current_reading >= previous_reading`), và sản lượng tiêu thụ luôn bằng `current_reading - previous_reading`. Cột `consumption` là cột sinh tự động. |
+| **CK-09** | `meter_readings` | Chỉ số cũ `previous_reading >= 0`. Không thay công tơ (`replacement_id` rỗng, không có bản chép): `current_reading >= previous_reading`. Có thay công tơ (đủ `replacement_id` và bản chép): `replaced_old_final >= previous_reading` và `current_reading >= replaced_new_start`. Cột `consumption` là cột sinh tự động theo hai trường hợp trên. |
 | **CK-10** | `billing_periods` | Hạn thanh toán (`due_date`) phải lớn hơn hoặc bằng ngày thu (`billing_date`); mã kỳ đúng định dạng `YYYY-MM`. |
 | **CK-11** | `extra_charges` | Số tiền phát sinh (`amount`) phải lớn hơn `0` và mô tả không được để trống. |
 | **CK-12** | `invoices` | Đảm bảo tính nhất quán các cột tiền trên hóa đơn:<br>• `total_amount = subtotal + rounding_amount` (trong đó `total_amount` chia hết cho `1.000`)<br>• `amount_due = total_amount + adjustment_total >= 0`<br>• `paid_amount >= 0`, `0 <= refunded_amount <= paid_amount`<br>• `balance >= 0`, `refund_due >= 0`, không cùng lớn hơn `0`, và `balance - refund_due = amount_due - (paid_amount - refunded_amount)` (trả thừa sau phiếu điều chỉnh giảm thì ghi vào `refund_due`)<br>• `total_amount` là `subtotal` làm tròn gần nhất đến `1.000` (`rounding_amount` từ `-499` đến `500`)<br>• `status` khớp số tiền: `OVERPAID` khi `refund_due > 0`, `PAID` khi `balance = 0`, `PARTIALLY_PAID` khi đã trả một phần, còn lại `UNPAID`<br>• `MONTHLY` có `period_id`, `SETTLEMENT` và `RENT_CYCLE` không có; `RENT_CYCLE` có `coverage_from <= coverage_to`, loại khác không có<br>• `issued_by` chỉ được trống với `RENT_CYCLE` |
@@ -1001,6 +1050,7 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **CK-16** | `payment_cancellation_requests` | Lý do yêu cầu hủy không được để trống; khi duyệt, người duyệt hủy (`decided_by`) phải khác người gửi yêu cầu (`requested_by`); người gửi được tự từ chối (rút) yêu cầu của mình. |
 | **CK-17** | `expenses` | Số tiền chi (`amount`) phải lớn hơn `0`. |
 | **CK-18** | `invoice_refunds` | Số tiền lớn hơn `0`; cách hoàn là `CASH`, `BANK_TRANSFER` hoặc `OFFSET`; `OFFSET` khi và chỉ khi có `target_invoice_id` và `credit_payment_id`, khi đó không có `recipient_name`; cách khác bắt buộc có người nhận (1 đến 100 ký tự); hóa đơn được cấn trừ khác hóa đơn trả thừa; `refunded_on` không sau hôm nay. |
+| **CK-19** | `meter_replacements` | Loại công tơ `ELECTRICITY` hoặc `WATER`; `period` là kỳ chứa `replaced_on`; hai chỉ số `>= 0`; lý do 5 đến 500 ký tự; trạng thái `PENDING`, `APPROVED`, `REJECTED`; chờ duyệt thì chưa có người duyệt, thời điểm duyệt và ngược lại; người duyệt khác người lập; từ chối phải có ghi chú. |
 
 ---
 
@@ -1022,4 +1072,5 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **IR-12** | **Thanh lý hợp đồng và tiền cọc** | `contracts`, `invoices`, `payments` | Khi kết thúc hợp đồng, máy chủ ghi chỉ số trả phòng và lập tối đa một hóa đơn thanh lý (`SETTLEMENT`) gồm: tiền phòng và khoản cố định cho những ngày chưa có hóa đơn tháng, tính theo số ngày; điện nước từ chỉ số gần nhất đến chỉ số trả phòng; khoản phát sinh (hư hỏng, phạt chấm dứt trước hạn). Tiền cọc được cấn trừ vào hóa đơn thanh lý trước, rồi các hóa đơn còn nợ khác của hợp đồng theo hạn sớm nhất, mỗi lần là một thanh toán `DEPOSIT`; phần còn lại ghi vào `deposit_refund_amount`. Tổng cấn trừ cộng số trả lại không vượt `deposit` (`DEPOSIT_EXCEEDED`); thanh toán `DEPOSIT` không hủy được (`PAYMENT_NOT_CANCELLABLE`). Cọc không đủ thì phần thiếu vẫn là công nợ của hợp đồng. |
 | **IR-13** | **Hoàn tiền trả thừa** | `invoices`, `invoice_refunds`, `payments`, `payment_cancellation_requests` | Phiếu hoàn tiền chỉ lập khi hóa đơn có `refund_due > 0` (`NO_REFUND_DUE`), số tiền không vượt `refund_due` (`AMOUNT_EXCEEDS_REFUND_DUE`); trigger khóa dòng hóa đơn trước khi kiểm tra. `OFFSET`: hóa đơn được cấn trừ cùng hợp đồng, và thanh toán `CREDIT` ở hóa đơn đó khớp phiếu về hóa đơn, số tiền, hình thức. Thanh toán `CREDIT` không hủy được. Không hủy thanh toán nếu sau khi hủy `paid_amount` nhỏ hơn `refunded_amount` (`PAYMENT_HAS_REFUND`), kiểm tra cả lúc gửi yêu cầu hủy và lúc duyệt. |
 | **IR-14** | **Tiền phòng thu trước theo chu kỳ** | `contracts`, `contract_renewals`, `invoices` | Đoạn của hợp đồng: đoạn gốc và mỗi lần gia hạn, mỗi đoạn có giá thuê và chu kỳ riêng. Đoạn có chu kỳ từ 2 tháng chia thành chu kỳ theo tháng dương lịch (chu kỳ đầu từ ngày bắt đầu đoạn đến hết tháng thứ N, chu kỳ cuối dừng ở ngày kết thúc đoạn); mỗi chu kỳ một hóa đơn `RENT_CYCLE`, lập khi nhập hợp đồng (chu kỳ đầu) và bởi tác vụ định kỳ 5 ngày trước ngày bắt đầu chu kỳ. Mỗi ngày ở chỉ tính tiền phòng một lần: hóa đơn tháng và hóa đơn thanh lý bỏ tiền phòng của ngày thuộc đoạn thu trước; hóa đơn chu kỳ bỏ tháng đã có tiền phòng trên hóa đơn tháng. Không sửa chu kỳ, giá thuê, ngày bắt đầu khi hợp đồng đã có hóa đơn; không sửa ngày kết thúc khi ngày cũ hoặc mới nằm trong hóa đơn chu kỳ đã lập (`CONTRACT_HAS_INVOICE`). |
+| **IR-15** | **Thay công tơ** | `meter_replacements`, `meter_readings`, `invoices` | Phiếu chờ duyệt: chưa ghi được chỉ số của kỳ cho công tơ đó, phòng chưa lập được hóa đơn của kỳ. Kỳ có phiếu đã duyệt: dòng chỉ số bắt buộc kèm phiếu đó và bản chép khớp phiếu (trigger `meter_readings_replacement_match`); hóa đơn tách một dòng cho mỗi công tơ. Duyệt phiếu thì xóa dòng chỉ số của kỳ đã ghi trước đó để ghi lại theo công tơ mới. Phiếu chỉ áp cho hợp đồng đang hiệu lực vào ngày thay: lập phiếu cần phòng có hợp đồng chưa kết thúc đã bắt đầu không sau ngày thay; hợp đồng bắt đầu sau ngày thay dùng chỉ số bàn giao của công tơ mới, phiếu không áp dụng. Kỳ đã phát hành hóa đơn tháng của phòng, hoặc ngày thay thuộc hợp đồng đã thanh lý: không lập, không duyệt phiếu (`METER_READING_LOCKED`). |
 

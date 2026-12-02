@@ -278,9 +278,8 @@ export class BillingPeriodsService {
         await lockRow(manager, 'rooms', contract.room_id);
         const { lines, missing } = await this.calculator.monthlyLines(manager, contract, period.period);
         if (missing.reasons.size > 0) {
-          return skip(
-            missing.reasons.has(SkipReason.MISSING_METER_READING) ? SkipReason.MISSING_METER_READING : SkipReason.MISSING_PRICE,
-          );
+          // Lý do đầu tiên theo thứ tự của SkipReason: phiếu thay công tơ chờ duyệt, thiếu chỉ số, thiếu đơn giá
+          return skip(Object.values(SkipReason).find((reason) => missing.reasons.has(reason)) as SkipReason);
         }
 
         const code = `HD-${period.period.replace('-', '')}-${contract.room_code}`;

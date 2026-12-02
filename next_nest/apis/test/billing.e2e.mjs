@@ -562,6 +562,169 @@ async function main() {
   r = await manager.post(`/contracts/${k4?.id}/renew`, { newEndDate: addDays(addMonths(cycleStart, 24), -1), signedOn: TODAY, newRentCycleMonths: 6 });
   check('CTR-07 gia hạn đổi chu kỳ: lưu chu kỳ mới, chu kỳ đang áp dụng chưa đổi', r.status === 200 && r.body.data.renewals[0].rentCycleMonths === 6 && r.body.data.currentRentCycleMonths === 3, r.body);
 
+  console.log('== MTR-03..06 Thay công tơ, công tơ quay vòng');
+  const ownerManager = new Client('owner-manager');
+  r = await ownerManager.login('chuquanly01', 'Abc@12345');
+  check('Đăng nhập chuquanly01 (OWNER + MANAGER)', r.status === 200, r.body);
+  const vnDate = (d) => d.split('-').reverse().join('/');
+  const curPeriodId = (await owner.get('/billing-periods')).body.data.find((p) => p.period === CUR)?.id;
+  const rowsB102 = async (period = CUR) => (await manager.get(`/meter-readings?period=${period}`)).body.data.filter((x) => x.roomCode === 'B102');
+  let cur102 = await rowsB102();
+  const prevE = cur102.find((x) => x.meterType === 'ELECTRICITY')?.previousReading;
+  const prevW = cur102.find((x) => x.meterType === 'WATER')?.previousReading;
+  check('MTR-01 B102 kỳ này: có chỉ số cũ, chưa ghi chỉ số mới, chưa có phiếu thay', Number.isInteger(prevE) && Number.isInteger(prevW) && cur102.every((x) => x.currentReading === null && x.replacement === null), cur102);
+  const repl = (meterType, extra) => ({ roomId: b102, meterType, replacedOn: TODAY, oldFinalReading: 0, newStartReading: 0, reason: 'Công tơ hỏng, thay mới', ...extra });
+
+  // Nước: đã ghi chỉ số kỳ này rồi mới phát hiện thay công tơ
+  r = await manager.put('/meter-readings', { period: CUR, items: [{ roomId: b102, meterType: 'WATER', currentReading: prevW + 3 }] });
+  check('MTR-02 ghi chỉ số nước B102 trước khi lập phiếu thay', r.status === 200, r.body);
+  r = await accountant.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 2 }));
+  check('MTR-03 Kế toán lập phiếu thay công tơ: 403', r.status === 403 && code(r) === 'FORBIDDEN', r.body);
+  r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW - 1 }));
+  check('MTR-03 chỉ số cuối công tơ cũ nhỏ hơn chỉ số cũ: 400 READING_DECREASED', r.status === 400 && hasDetail(r, 'oldFinalReading', 'READING_DECREASED'), r.body);
+  r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 2, replacedOn: addDays(TODAY, 1) }));
+  check('MTR-03 ngày thay sau hôm nay: 400 DATE_IN_FUTURE', r.status === 400 && hasDetail(r, 'replacedOn', 'DATE_IN_FUTURE'), r.body);
+  r = await manager.post('/meter-replacements', { ...repl('WATER', { oldFinalReading: prevW + 2 }), status: 'APPROVED' });
+  check('MTR-03 trường lạ: 400', r.status === 400 && code(r) === 'VALIDATION_ERROR', r.body);
+  r = await manager.post('/meter-replacements', repl('ELECTRICITY', { roomId: b101, replacedOn: `${PREV}-15`, oldFinalReading: 1360 }));
+  check('MTR-03 kỳ đã phát hành hóa đơn: 409 METER_READING_LOCKED', r.status === 409 && code(r) === 'METER_READING_LOCKED', r.body);
+
+  r = await ownerManager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 2 }));
+  const selfRepl = r.body?.data;
+  check('MTR-03 lập phiếu: 201 PENDING, kỳ theo ngày thay', r.status === 201 && selfRepl.status === 'PENDING' && selfRepl.period === CUR && selfRepl.roomCode === 'B102' && selfRepl.requestedBy?.fullName === 'Chủ nhà kiêm quản lý', r.body);
+  r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 3 }));
+  check('MTR-03 đã có phiếu chờ duyệt cùng phòng, công tơ, kỳ: 409 METER_REPLACEMENT_EXISTS', r.status === 409 && code(r) === 'METER_REPLACEMENT_EXISTS', r.body);
+  r = await ownerManager.post(`/meter-replacements/${selfRepl?.id}/approve`, {});
+  check('MTR-05 tự duyệt phiếu mình lập: 403 SELF_APPROVAL_NOT_ALLOWED', r.status === 403 && code(r) === 'SELF_APPROVAL_NOT_ALLOWED', r.body);
+  r = await manager.post(`/meter-replacements/${selfRepl?.id}/approve`, {});
+  check('MTR-05 Quản lý duyệt: 403 (chỉ Chủ nhà duyệt)', r.status === 403 && code(r) === 'FORBIDDEN', r.body);
+  r = await owner.post(`/meter-replacements/${selfRepl?.id}/reject`, {});
+  check('MTR-06 từ chối không ghi lý do: 400', r.status === 400 && hasDetail(r, 'note'), r.body);
+  r = await owner.post(`/meter-replacements/${selfRepl?.id}/reject`, { note: 'Sai chỉ số cuối' });
+  check('MTR-06 từ chối: 200 REJECTED', r.status === 200 && r.body.data.status === 'REJECTED' && r.body.data.decisionNote === 'Sai chỉ số cuối' && r.body.data.decidedBy?.fullName === 'Chủ nhà', r.body);
+  r = await owner.post(`/meter-replacements/${selfRepl?.id}/approve`, {});
+  check('MTR-05 duyệt phiếu đã xử lý: 409 REQUEST_ALREADY_PROCESSED', r.status === 409 && code(r) === 'REQUEST_ALREADY_PROCESSED', r.body);
+
+  r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 3, reason: 'Thay công tơ nước theo lịch kiểm định' }));
+  const waterRepl = r.body?.data;
+  check('MTR-03 lập lại sau khi phiếu cũ bị từ chối: 201', r.status === 201 && waterRepl.status === 'PENDING', r.body);
+  r = await manager.post(`/contracts/${k2.id}/settlement-preview`, { endedOn: TODAY, finalReadings: readings(prevE + 100, 10) });
+  check('CTR-08 có phiếu thay công tơ chờ duyệt: 400 METER_REPLACEMENT_PENDING', r.status === 400 && hasDetail(r, 'finalReadings', 'METER_REPLACEMENT_PENDING'), r.body);
+  r = await owner.post(`/meter-replacements/${waterRepl?.id}/approve`, { note: 'Đã kiểm tra' });
+  check('MTR-05 Chủ nhà duyệt: 200 APPROVED; chỉ số nước đã ghi của kỳ bị xóa để ghi lại', r.status === 200 && r.body.data.status === 'APPROVED' && r.body.data.readingCleared === true, r.body);
+  cur102 = await rowsB102();
+  const w102 = cur102.find((x) => x.meterType === 'WATER');
+  check('MTR-01 dòng nước B102: chưa có chỉ số mới, kèm phiếu đã duyệt', w102?.currentReading === null && w102.replacement?.status === 'APPROVED' && w102.replacement.oldFinalReading === prevW + 3, w102);
+
+  // Điện: lập phiếu trước khi ghi chỉ số; công tơ mới bắt đầu từ 5
+  r = await manager.post('/meter-replacements', repl('ELECTRICITY', { oldFinalReading: prevE + 30, newStartReading: 5, reason: 'Công tơ quay vòng, thay mới' }));
+  const elecRepl = r.body?.data;
+  check('MTR-03 lập phiếu thay công tơ điện: 201', r.status === 201, r.body);
+  r = await manager.put('/meter-readings', { period: CUR, items: [{ roomId: b102, meterType: 'ELECTRICITY', currentReading: 20 }] });
+  check('MTR-02 phiếu thay công tơ chờ duyệt: 400 METER_REPLACEMENT_PENDING', r.status === 400 && hasDetail(r, 'items[0].currentReading', 'METER_REPLACEMENT_PENDING'), r.body);
+  r = await manager.get(`/billing-periods/${curPeriodId}/preview`);
+  const pend = r.body?.data?.rooms?.find((x) => x.roomCode === 'B102');
+  check('BIL-04 phòng có phiếu thay công tơ chờ duyệt: SKIPPED, METER_REPLACEMENT_PENDING', pend?.status === 'SKIPPED' && pend.skipReasons.includes('METER_REPLACEMENT_PENDING'), pend);
+  r = await owner.get('/meter-replacements?status=PENDING');
+  check('MTR-04 danh sách chờ duyệt', r.status === 200 && r.body.data.some((x) => x.id === elecRepl?.id) && r.body.data.every((x) => x.status === 'PENDING'), r.body);
+  r = await accountant.get(`/meter-replacements?roomId=${b102}&period=${CUR}`);
+  check('MTR-04 lọc theo phòng, kỳ (Kế toán xem được)', r.status === 200 && r.body.data.length === 3 && r.body.meta.totalItems === 3, r.body);
+  r = await owner.post(`/meter-replacements/${elecRepl?.id}/approve`, {});
+  check('MTR-05 duyệt phiếu điện: chưa có chỉ số kỳ này nên không xóa gì', r.status === 200 && r.body.data.readingCleared === false, r.body);
+  r = await owner.get('/audit-logs?action=METER_REPLACEMENT_APPROVED');
+  check('Nhật ký METER_REPLACEMENT_APPROVED', r.status === 200 && r.body.data.some((a) => a.entityId === elecRepl?.id), r.body);
+
+  r = await manager.put('/meter-readings', { period: CUR, items: [{ roomId: b102, meterType: 'ELECTRICITY', currentReading: 3 }] });
+  check('MTR-02 chỉ số mới nhỏ hơn chỉ số đầu công tơ mới: 400 READING_DECREASED', r.status === 400 && hasDetail(r, 'items[0].currentReading', 'READING_DECREASED'), r.body);
+  r = await manager.put('/meter-readings', {
+    period: CUR,
+    items: [
+      { roomId: b102, meterType: 'ELECTRICITY', currentReading: 20 },
+      { roomId: b102, meterType: 'WATER', currentReading: 4 },
+    ],
+  });
+  const savedE = r.body?.data?.find((x) => x.meterType === 'ELECTRICITY');
+  const savedW = r.body?.data?.find((x) => x.meterType === 'WATER');
+  check('MTR-02 ghi chỉ số công tơ mới: tiêu thụ = (cuối công tơ cũ - chỉ số cũ) + (chỉ số mới - đầu công tơ mới)', r.status === 200 && savedE?.previousReading === prevE && savedE.consumption === 30 + 15 && savedW?.consumption === 3 + 4, r.body);
+
+  r = await manager.get(`/billing-periods/${curPeriodId}/preview`);
+  const ready = r.body?.data?.rooms?.find((x) => x.roomCode === 'B102');
+  const meterLines = (ready?.lines ?? []).filter((l) => l.calculationMethod === 'METER');
+  const eOld = meterLines.find((l) => l.previousReading === prevE);
+  const eNew = meterLines.find((l) => l.previousReading === 5);
+  check(
+    'BIL-04 tách dòng theo công tơ: công tơ cũ từ chỉ số cũ đến chỉ số cuối, công tơ mới từ chỉ số đầu đến chỉ số mới',
+    ready?.status === 'READY' && meterLines.length === 4 &&
+      eOld?.currentReading === prevE + 30 && eOld.quantity === 30 && eOld.description === 'Điện (công tơ cũ)' &&
+      eNew?.currentReading === 20 && eNew.quantity === 15 && eNew.description === `Điện (công tơ mới từ ${vnDate(TODAY)})` && eNew.amount === 15 * 3456 &&
+      meterLines.some((l) => l.previousReading === 0 && l.currentReading === 4 && l.amount === 4 * 25000),
+    meterLines,
+  );
+
+  r = await manager.post(`/contracts/${k2.id}/settlement-preview`, { endedOn: TODAY, finalReadings: readings(18, 6) });
+  check('CTR-08 chỉ số trả phòng nhỏ hơn chỉ số công tơ mới đã ghi: 400 READING_DECREASED', r.status === 400 && hasDetail(r, 'finalReadings', 'READING_DECREASED'), r.body);
+  r = await manager.post(`/contracts/${k2.id}/settlement-preview`, { endedOn: TODAY, finalReadings: readings(25, 6) });
+  const sLines = (r.body?.data?.lines ?? []).filter((l) => l.calculationMethod === 'METER');
+  check(
+    'CTR-08 thanh lý tách dòng theo công tơ: điện cũ đến cuối, mới 5 đến 25; nước cũ đến cuối, mới 0 đến 6',
+    r.status === 200 && sLines.length === 4 &&
+      sLines.some((l) => l.previousReading === prevE && l.currentReading === prevE + 30) &&
+      sLines.some((l) => l.previousReading === 5 && l.currentReading === 25) &&
+      sLines.some((l) => l.previousReading === prevW && l.currentReading === prevW + 3) &&
+      sLines.some((l) => l.previousReading === 0 && l.currentReading === 6),
+    r.body,
+  );
+
+  r = await manager.post(`/billing-periods/${curPeriodId}/issue`, { roomIds: [b102] }, { 'Idempotency-Key': key() });
+  const issued102 = r.body?.data?.issued?.find((x) => x.roomCode === 'B102');
+  check('BIL-05 phát hành B102 có thay công tơ', r.status === 200 && issued102, r.body);
+  r = await accountant.get(`/invoices/${issued102?.id}`);
+  check('Hóa đơn đã lưu đủ 4 dòng điện nước theo công tơ', r.body?.data?.lines?.filter((l) => l.calculationMethod === 'METER').length === 4, r.body?.data?.lines);
+  r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: 10, reason: 'Thay lần nữa' }));
+  check('MTR-03 sau khi phát hành hóa đơn kỳ này: 409 METER_READING_LOCKED', r.status === 409 && code(r) === 'METER_READING_LOCKED', r.body);
+  r = await manager.post(`/contracts/${k2.id}/settlement-preview`, { endedOn: TODAY, finalReadings: readings(25, 6) });
+  check('CTR-08 sau khi kỳ có thay công tơ đã lập hóa đơn: tính tiếp từ chỉ số công tơ mới', r.status === 200 && r.body.data.lines.filter((l) => l.calculationMethod === 'METER').map((l) => `${l.previousReading}-${l.currentReading}`).join() === '20-25,4-6', r.body?.data?.lines);
+  const next102 = await rowsB102(NEXT);
+  check('MTR-01 kỳ sau: chỉ số cũ là chỉ số công tơ mới', next102.find((x) => x.meterType === 'ELECTRICITY')?.previousReading === 20 && next102.every((x) => x.replacement === null), next102);
+
+  console.log('== Thay công tơ giữa hai hợp đồng trong cùng tháng');
+  const b104 = await room('B104');
+  r = await manager.post('/meter-replacements', { ...repl('ELECTRICITY', { oldFinalReading: 10 }), roomId: b104 });
+  check('MTR-03 phòng không có hợp đồng hiệu lực vào ngày thay: 409 ROOM_NOT_OCCUPIED', r.status === 409 && code(r) === 'ROOM_NOT_OCCUPIED', r.body);
+  if (TODAY === lastDay(CUR_START)) {
+    console.log('  Bỏ qua: hôm nay là ngày cuối tháng, không có hợp đồng mới bắt đầu sau hôm nay trong tháng này');
+  } else {
+    r = await manager.post('/contracts', contract(b104, PREV_START, person('Vũ Văn S', '079000000051'), { initialReadings: readings(100, 10), tenantUsername: 'b104.old' }));
+    const kOld = r.body?.data?.contract;
+    check('Hợp đồng cũ B104', r.status === 201, r.body);
+    r = await manager.post('/meter-replacements', { ...repl('ELECTRICITY', { oldFinalReading: 130, reason: 'Thay công tơ trước khi trả phòng' }), roomId: b104 });
+    r = await owner.post(`/meter-replacements/${r.body?.data?.id}/approve`, {});
+    check('Phiếu thay công tơ trong thời gian hợp đồng cũ: duyệt được', r.status === 200 && r.body.data.status === 'APPROVED', r.body);
+    r = await manager.post(`/contracts/${kOld?.id}/end`, { endedOn: TODAY, finalReadings: readings(20, 12) }, { 'Idempotency-Key': key() });
+    const tl104 = r.body?.data?.settlementInvoice;
+    check('CTR-04 thanh lý hợp đồng cũ', r.status === 200 && tl104, r.body);
+    r = await accountant.get(`/invoices/${tl104?.id}`);
+    const tlMeter = (r.body?.data?.lines ?? []).filter((l) => l.calculationMethod === 'METER').map((l) => `${l.previousReading}-${l.currentReading}`).join();
+    check('Hóa đơn thanh lý hợp đồng cũ tách dòng theo công tơ: 100-130, 0-20, nước 10-12', tlMeter === '100-130,0-20,10-12', tlMeter);
+
+    r = await manager.post('/contracts', contract(b104, addDays(TODAY, 1), person('Đỗ Thị T', '079000000052'), { initialReadings: readings(25, 12), tenantUsername: 'b104.new' }));
+    check('Hợp đồng mới B104 bắt đầu ngày mai, chỉ số bàn giao là của công tơ mới', r.status === 201, r.body);
+    const e104 = (await manager.get(`/meter-readings?period=${CUR}`)).body.data.find((x) => x.roomCode === 'B104' && x.meterType === 'ELECTRICITY');
+    check('MTR-01 hợp đồng mới: phiếu thay trước ngày bắt đầu không áp dụng, chỉ số cũ là chỉ số bàn giao', e104?.replacement === null && e104.previousReading === 25, e104);
+    r = await manager.put('/meter-readings', {
+      period: CUR,
+      items: [
+        { roomId: b104, meterType: 'ELECTRICITY', currentReading: 40 },
+        { roomId: b104, meterType: 'WATER', currentReading: 15 },
+      ],
+    });
+    check('MTR-02 hợp đồng mới ghi chỉ số như bình thường: tiêu thụ điện 15', r.status === 200 && r.body.data.find((x) => x.meterType === 'ELECTRICITY')?.consumption === 15, r.body);
+    r = await manager.get(`/billing-periods/${curPeriodId}/preview`);
+    const p104 = r.body?.data?.rooms?.find((x) => x.roomCode === 'B104');
+    const m104 = (p104?.lines ?? []).filter((l) => l.calculationMethod === 'METER');
+    check('BIL-04 hợp đồng mới: một dòng điện từ chỉ số bàn giao, không tách công tơ', p104?.status === 'READY' && m104.length === 2 && m104[0].previousReading === 25 && m104[0].quantity === 15 && m104[0].description === 'Điện', p104);
+  }
+
   finish();
 }
 

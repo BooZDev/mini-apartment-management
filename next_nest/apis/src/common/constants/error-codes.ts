@@ -111,6 +111,10 @@ export const ERROR_CODES = {
     status: 409,
     message: 'Hóa đơn kỳ này đã phát hành, hãy dùng phiếu điều chỉnh',
   },
+  METER_REPLACEMENT_EXISTS: {
+    status: 409,
+    message: 'Kỳ này đã có phiếu thay công tơ chờ duyệt hoặc đã duyệt cho công tơ này',
+  },
   PERIOD_ALREADY_EXISTS: { status: 409, message: 'Kỳ hóa đơn đã tồn tại' },
   PERIOD_ALREADY_ISSUED: {
     status: 409,
@@ -185,6 +189,7 @@ export enum DetailCode {
   READING_DECREASED = 'READING_DECREASED',
   PREVIOUS_READING_MISSING = 'PREVIOUS_READING_MISSING',
   FINAL_READING_REQUIRED = 'FINAL_READING_REQUIRED',
+  METER_REPLACEMENT_PENDING = 'METER_REPLACEMENT_PENDING',
 }
 
 export function isErrorCode(value: unknown): value is ErrorCode {
