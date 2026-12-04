@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Bell } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -15,6 +15,7 @@ import type { User } from "@/lib/types/auth"
 
 export function NotificationBell({ user }: { user: User }) {
   const queryClient = useQueryClient()
+  const heading = useRef<HTMLHeadingElement>(null)
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -62,9 +63,13 @@ export function NotificationBell({ user }: { user: User }) {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-2rem))] p-0" aria-label="Thông báo">
+      <PopoverContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-2rem))] p-0" aria-label="Thông báo"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          heading.current?.focus()
+        }}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-          <h2 className="font-semibold">Thông báo</h2>
+          <h2 ref={heading} tabIndex={-1} className="font-semibold outline-none">Thông báo</h2>
           <Button type="button" variant="ghost" size="sm" disabled={!unread || markRead.isPending}
             onClick={() => markRead.mutate(undefined)}>Đánh dấu tất cả đã đọc</Button>
         </div>
