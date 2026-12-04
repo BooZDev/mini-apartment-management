@@ -1,6 +1,19 @@
 "use client"
 
-import { Building2, CircleDollarSign, FileText, KeyRound, LogOut, UserCircle2, UserCog, Users, Zap, type LucideIcon } from "lucide-react"
+import {
+  Building2,
+  CalendarClock,
+  CircleDollarSign,
+  FileText,
+  KeyRound,
+  LogOut,
+  ReceiptText,
+  UserCircle2,
+  UserCog,
+  Users,
+  Zap,
+  type LucideIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Fragment } from "react"
@@ -33,7 +46,15 @@ import {
 import { AshesMark } from "@/components/brand/ashes-mark"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
-import { canManageUsers, canViewContracts, canViewRooms, formatPrimaryRole, isTenant, type User } from "@/lib/types/auth"
+import {
+  canManageUsers,
+  canViewBilling,
+  canViewContracts,
+  canViewRooms,
+  formatPrimaryRole,
+  isTenant,
+  type User,
+} from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
@@ -87,6 +108,25 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
+    ],
+  },
+  {
+    title: "Hóa đơn & Thu phí",
+    items: [
+      {
+        label: "Kỳ thu & Lập hóa đơn",
+        href: "/billing-periods",
+        icon: CalendarClock,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
+      {
+        label: "Hóa đơn",
+        href: "/invoices",
+        icon: ReceiptText,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
       },
     ],
   },
