@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -112,6 +113,7 @@ function RecordPaymentDialogBody({
   const [serverError, setServerError] = useState<string | null>(null)
   const [result, setResult] = useState<CreatePaymentResult | null>(null)
   const [copiedReceipt, setCopiedReceipt] = useState(false)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   const form = useForm<CreatePaymentFormValues>({
     resolver: zodResolver(createPaymentSchema),
@@ -333,6 +335,11 @@ function RecordPaymentDialogBody({
   // Màn hình kết quả sau khi lưu thành công (AC-18-01, AC-18-02)
   if (result) {
     const { payment, invoice } = result
+    if (showReceipt) {
+      return (
+        <TenantReceiptDialog staff paymentId={payment.id} open onOpenChange={setShowReceipt} />
+      )
+    }
     return (
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -419,6 +426,9 @@ function RecordPaymentDialogBody({
         </div>
 
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+          <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
+            Xem biên lai
+          </Button>
           <Button type="button" variant="outline" onClick={() => handleStartNextPayment(false)}>
             Ghi nhận hóa đơn khác
           </Button>
