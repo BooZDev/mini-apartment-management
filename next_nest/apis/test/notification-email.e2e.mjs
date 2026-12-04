@@ -86,7 +86,13 @@ try {
   assert.deepEqual(remaining.rows, [{ title: 'Thư thử 101' }]);
   assert.equal(await unlocked.run(), 1);
   assert.equal(await unlocked.run(), 0);
-  console.log('US-34 đạt: off, đúng người nhận, nội dung thư và chạy lại không trùng.');
+  const permissions = await db.query(`
+    select has_table_privilege('anon', 'public.notification_email_captures', 'SELECT') as anon_read,
+           has_table_privilege('authenticated', 'public.notification_email_captures', 'SELECT') as auth_read,
+           (select relrowsecurity from pg_class where oid = 'public.notification_email_captures'::regclass) as rls
+  `);
+  assert.deepEqual(permissions.rows, [{ anon_read: false, auth_read: false, rls: true }]);
+  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô và quyền đọc.');
 } finally {
   await db.close();
 }
