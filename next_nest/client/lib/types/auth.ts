@@ -52,6 +52,15 @@ export const isTenant = (roles?: Role[]) => hasAnyRole(roles, ["TENANT"])
 // USR-01..USR-05 (US-04)
 export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
 
+// BIL-01, BIL-03, SET-01, INV-01, INV-02 (US-15)
+export const canViewBilling = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
+
+// BIL-02, BIL-08, SET-02 (US-15: Kế toán lên lịch kỳ thu & thiết lập mặc định)
+export const canScheduleBilling = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT"])
+
+// BIL-04, BIL-05 (US-15: Quản lý xem trước & phát hành hóa đơn)
+export const canIssueInvoices = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
+
 /** Vai trò hiển thị dưới tên người dùng; tài khoản nhiều vai trò lấy vai trò vận hành chính. */
 export function formatPrimaryRole(roles: Role[] | undefined): string {
   const priority: Role[] = ["MANAGER", "OWNER", "ACCOUNTANT", "SYSTEM_ADMIN", "TENANT"]
