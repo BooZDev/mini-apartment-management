@@ -45,6 +45,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { AshesMark } from "@/components/brand/ashes-mark"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
 import {
@@ -275,6 +276,7 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
+            {!user.mustChangePassword && <NotificationBell key={user.id} user={user} />}
             <ThemeToggle />
             <div className="flex items-center gap-2.5" title={`${user.fullName} (${roleLabel})`}>
               <div className="hidden text-right sm:block">
