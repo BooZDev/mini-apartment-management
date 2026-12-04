@@ -31,7 +31,7 @@ export function TenantReceiptDialog({
     enabled: staff && open && Boolean(paymentId),
     queryFn: () => getPaymentReceipt(paymentId!),
   })
-  const { data: receipt, isPending, error } = staff ? staffReceipt : tenantReceipt
+  const { data: receipt, isPending, isFetching, error, refetch } = staff ? staffReceipt : tenantReceipt
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -50,6 +50,8 @@ export function TenantReceiptDialog({
         ) : error ? (
           <Alert variant="destructive">
             <AlertDescription>{errorMessage(error, "Không tải được thông tin biên lai")}</AlertDescription>
+            <Button type="button" size="sm" variant="outline" className="mt-2" disabled={isFetching}
+              onClick={() => void refetch()}>Tải lại biên lai</Button>
           </Alert>
         ) : receipt ? (
           <div data-receipt-print className="space-y-4 text-sm">
@@ -134,7 +136,7 @@ export function TenantReceiptDialog({
         ) : null}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => window.print()} disabled={!receipt}>
+          <Button type="button" variant="outline" onClick={() => window.print()} disabled={!receipt || Boolean(error) || isFetching}>
             <Printer className="mr-1.5 size-4" />
             In biên lai
           </Button>
