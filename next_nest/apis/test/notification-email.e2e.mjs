@@ -45,6 +45,31 @@ try {
     subject: 'Hóa đơn mới',
     body: 'Có hóa đơn mới cho phòng của bạn',
   }]);
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message)
+    select u.id, events.type, events.title, events.title
+      from public.users u
+      cross join (values ('INVOICE_DUE_SOON', 'Hóa đơn sắp hạn'),
+                         ('INVOICE_OVERDUE', 'Hóa đơn quá hạn'),
+                         ('REQUEST_PROCESSED', 'Yêu cầu đã xử lý')) events(type, title)
+     where u.username = 'tenantmail';
+  `);
+  const stopped = new NotificationEmailService(source, {
+    get: (key) => key === 'SCHEDULER' ? 'false' : 'mock',
+  });
+  assert.equal(await stopped.run(), 0);
+  const unlocked = new NotificationEmailService(source, {
+    get: (key) => key === 'SCHEDULER' ? 'true' : 'mock',
+  });
+  assert.equal(await unlocked.run(), 3);
+  const eventCaptures = await db.query(`
+    select n.type from public.notification_email_captures c
+    join public.notifications n on n.id = c.notification_id
+    order by n.type
+  `);
+  assert.deepEqual(eventCaptures.rows.map(({ type }) => type), [
+    'INVOICE_DUE_SOON', 'INVOICE_ISSUED', 'INVOICE_OVERDUE', 'REQUEST_PROCESSED',
+  ]);
   console.log('US-34 đạt: off, đúng người nhận, nội dung thư và chạy lại không trùng.');
 } finally {
   await db.close();
