@@ -17,6 +17,7 @@ export function NotificationBell({ user }: { user: User }) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const queryKey = ["notifications", user.id]
   const firstPage = useQuery({
     queryKey: [...queryKey, 1],
@@ -24,15 +25,18 @@ export function NotificationBell({ user }: { user: User }) {
     refetchInterval: 60_000,
   })
   const selectedPage = useQuery({
-    queryKey: [...queryKey, "list", page],
-    queryFn: () => getNotifications(page),
-    enabled: open && page > 1,
+    queryKey: [...queryKey, "list", page, unreadOnly],
+    queryFn: () => getNotifications(page, unreadOnly ? false : undefined),
+    enabled: open && (page > 1 || unreadOnly),
   })
-  const current = page === 1 ? firstPage : selectedPage
+  const current = page === 1 && !unreadOnly ? firstPage : selectedPage
   const unread = firstPage.data?.meta.unreadCount ?? 0
   const markRead = useMutation({
     mutationFn: markNotificationsRead,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: () => {
+      if (unreadOnly) setPage(1)
+      return queryClient.invalidateQueries({ queryKey })
+    },
     onError: (error) => toast.error(errorMessage(error, "Không cập nhật được thông báo")),
   })
 
@@ -64,6 +68,12 @@ export function NotificationBell({ user }: { user: User }) {
           <Button type="button" variant="ghost" size="sm" disabled={!unread || markRead.isPending}
             onClick={() => markRead.mutate(undefined)}>Đánh dấu tất cả đã đọc</Button>
         </div>
+        <div className="flex gap-1 border-b px-3 py-1.5" role="group" aria-label="Lọc thông báo">
+          <Button type="button" size="sm" variant={unreadOnly ? "ghost" : "secondary"}
+            aria-pressed={!unreadOnly} onClick={() => { setUnreadOnly(false); setPage(1) }}>Tất cả</Button>
+          <Button type="button" size="sm" variant={unreadOnly ? "secondary" : "ghost"}
+            aria-pressed={unreadOnly} onClick={() => { setUnreadOnly(true); setPage(1) }}>Chưa đọc</Button>
+        </div>
         {current.isPending ? (
           <div className="flex justify-center p-6"><Spinner aria-label="Đang tải thông báo" /></div>
         ) : current.isError ? (
@@ -72,7 +82,7 @@ export function NotificationBell({ user }: { user: User }) {
             <Button type="button" size="sm" variant="outline" onClick={() => void current.refetch()}>Thử lại</Button>
           </div>
         ) : current.data.data.length === 0 ? (
-          <p className="p-3 text-muted-foreground">Chưa có thông báo.</p>
+          <p className="p-3 text-muted-foreground">{unreadOnly ? "Không còn thông báo chưa đọc." : "Chưa có thông báo."}</p>
         ) : (
           <ul className="max-h-[min(60vh,28rem)] divide-y overflow-y-auto">
             {current.data.data.map((notification) => (
