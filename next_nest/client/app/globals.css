@@ -158,9 +158,13 @@
     display: none;
   }
 
+  body:has([data-receipt-print]) {
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+
   body:has([data-receipt-print]) [data-receipt-dialog] {
-    position: absolute;
-    inset: 0 auto auto 0;
+    position: static;
     width: 100%;
     max-width: none;
     max-height: none;
@@ -175,6 +179,14 @@
 
   [data-receipt-dialog] > :not([data-receipt-print]) {
     display: none;
+  }
+
+  [data-receipt-print] [data-slot="table-container"] {
+    overflow: visible;
+  }
+
+  [data-receipt-print] tr {
+    break-inside: avoid;
   }
 
   [data-receipt-print],
