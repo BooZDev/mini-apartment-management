@@ -16,7 +16,12 @@ export class NotificationEmailService {
 
   @Cron('*/1 * * * *', { name: 'notification-email-mock', waitForCompletion: true })
   async run() {
-    if (this.config.get('EMAIL_NOTIFICATIONS', { infer: true }) !== 'mock') return 0;
+    if (
+      this.config.get('SCHEDULER', { infer: true }) === 'false' ||
+      this.config.get('EMAIL_NOTIFICATIONS', { infer: true }) !== 'mock'
+    ) {
+      return 0;
+    }
     try {
       const captured = await this.dataSource.query<{ notification_id: string }[]>(
         `insert into public.notification_email_captures (notification_id, recipient_email, subject, body)
