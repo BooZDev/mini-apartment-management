@@ -86,13 +86,25 @@ try {
   assert.deepEqual(remaining.rows, [{ title: 'Thư thử 101' }]);
   assert.equal(await unlocked.run(), 1);
   assert.equal(await unlocked.run(), 0);
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message)
+    select id, 'INVOICE_ISSUED', 'Thư cần thử lại', 'Nội dung thử'
+      from public.users where username = 'tenantmail';
+  `);
+  const unavailable = new NotificationEmailService({
+    query: async () => { throw new Error('Lỗi CSDL mô phỏng'); },
+  }, { get: () => 'mock' });
+  assert.equal(await unavailable.run(), 0);
+  assert.equal(await mock.run(), 1);
+  assert.equal(await mock.run(), 0);
+
   const permissions = await db.query(`
     select has_table_privilege('anon', 'public.notification_email_captures', 'SELECT') as anon_read,
            has_table_privilege('authenticated', 'public.notification_email_captures', 'SELECT') as auth_read,
            (select relrowsecurity from pg_class where oid = 'public.notification_email_captures'::regclass) as rls
   `);
   assert.deepEqual(permissions.rows, [{ anon_read: false, auth_read: false, rls: true }]);
-  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô và quyền đọc.');
+  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô, thử lại sau lỗi và quyền đọc.');
 } finally {
   await db.close();
 }
