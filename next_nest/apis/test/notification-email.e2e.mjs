@@ -70,6 +70,22 @@ try {
   assert.deepEqual(eventCaptures.rows.map(({ type }) => type), [
     'INVOICE_DUE_SOON', 'INVOICE_ISSUED', 'INVOICE_OVERDUE', 'REQUEST_PROCESSED',
   ]);
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message, created_at)
+    select u.id, 'REQUEST_PROCESSED', 'Thư thử ' || i, 'Nội dung thử', now() + i * interval '1 second'
+      from public.users u
+      cross join generate_series(1, 101) i
+     where u.username = 'tenantmail';
+  `);
+  assert.equal(await unlocked.run(), 100);
+  const remaining = await db.query(`
+    select n.title from public.notifications n
+     where n.title like 'Thư thử %'
+       and not exists (select 1 from public.notification_email_captures c where c.notification_id = n.id)
+  `);
+  assert.deepEqual(remaining.rows, [{ title: 'Thư thử 101' }]);
+  assert.equal(await unlocked.run(), 1);
+  assert.equal(await unlocked.run(), 0);
   console.log('US-34 đạt: off, đúng người nhận, nội dung thư và chạy lại không trùng.');
 } finally {
   await db.close();
