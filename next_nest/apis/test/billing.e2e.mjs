@@ -366,6 +366,10 @@ async function main() {
   check('NTF-01 loại mục vừa đọc và giảm đúng một thông báo', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && !r.body.data.some((n) => n.id === notificationToRead), r.body);
   r = await tenant.get('/notifications?isRead=true');
   check('NTF-01 lọc đã đọc vẫn trả tổng số chưa đọc', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && r.body.data.some((n) => n.id === notificationToRead && n.isRead), r.body);
+  r = await tenant.post('/notifications/read-all');
+  check('NTF-03 đánh dấu tất cả thông báo đang có', r.status === 204, r.body);
+  r = await tenant.get('/notifications?isRead=false');
+  check('NTF-01 không còn mục chưa đọc sau khi đánh dấu tất cả', r.status === 200 && r.body.data.length === 0 && r.body.meta.unreadCount === 0, r.body);
   r = await manager.get('/requests?type=OCCUPANT_CHANGE');
   check('REQ-01 danh sách theo loại', r.status === 200 && r.body.data.length === 2, r.body);
 
