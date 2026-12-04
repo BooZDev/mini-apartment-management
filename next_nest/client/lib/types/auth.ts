@@ -52,6 +52,12 @@ export const isTenant = (roles?: Role[]) => hasAnyRole(roles, ["TENANT"])
 // USR-01..USR-05 (US-04)
 export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
 
+// PAY-02, PAY-03, INV-01, INV-02 (US-18)
+export const canViewPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT", "MANAGER", "OWNER"])
+
+// PAY-01 (US-18: chỉ Kế toán được ghi nhận thanh toán)
+export const canRecordPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT"])
+
 /** Vai trò hiển thị dưới tên người dùng; tài khoản nhiều vai trò lấy vai trò vận hành chính. */
 export function formatPrimaryRole(roles: Role[] | undefined): string {
   const priority: Role[] = ["MANAGER", "OWNER", "ACCOUNTANT", "SYSTEM_ADMIN", "TENANT"]
