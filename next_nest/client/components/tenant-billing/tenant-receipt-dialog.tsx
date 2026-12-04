@@ -9,8 +9,8 @@ import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useMyReceipt } from "@/hooks/use-tenant-billing"
-import { api, errorMessage, type ApiData } from "@/lib/api"
-import type { TenantReceipt } from "@/lib/types/tenant-billing"
+import { errorMessage } from "@/lib/api"
+import { getPaymentReceipt } from "@/lib/api/payments"
 import { formatVnDate, formatVnd } from "@/lib/format"
 import { formatPaymentMethod, PaymentStatusBadge } from "./tenant-billing-status-badge"
 
@@ -29,10 +29,7 @@ export function TenantReceiptDialog({
   const staffReceipt = useQuery({
     queryKey: ["payments", "receipt", paymentId],
     enabled: staff && open && Boolean(paymentId),
-    queryFn: async () => {
-      const result = await api.get<ApiData<TenantReceipt>>(`/payments/${paymentId}/receipt`)
-      return result.data.data
-    },
+    queryFn: () => getPaymentReceipt(paymentId!),
   })
   const { data: receipt, isPending, error } = staff ? staffReceipt : tenantReceipt
 

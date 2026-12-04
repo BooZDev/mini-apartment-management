@@ -1,4 +1,5 @@
 import { api, type ApiData, type Paginated } from "@/lib/api"
+import type { TenantReceipt } from "@/lib/types/tenant-billing"
 import type {
   CreatePaymentPayload,
   CreatePaymentResult,
@@ -55,5 +56,11 @@ export async function getPaymentInvoices(
 // INV-02: Chi tiết hóa đơn (lấy số phải trả, đã trả, còn nợ mới nhất gồm cả phiếu điều chỉnh đã duyệt)
 export async function getPaymentInvoice(invoiceId: string): Promise<PaymentInvoiceDetail> {
   const res = await api.get<ApiData<PaymentInvoiceDetail>>(`/invoices/${invoiceId}`)
+  return res.data.data
+}
+
+// PAY-04: biên lai dành cho Kế toán và Quản lý.
+export async function getPaymentReceipt(paymentId: string): Promise<TenantReceipt> {
+  const res = await api.get<ApiData<TenantReceipt>>(`/payments/${encodeURIComponent(paymentId)}/receipt`)
   return res.data.data
 }
