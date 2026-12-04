@@ -98,6 +98,15 @@ try {
   assert.equal(await mock.run(), 1);
   assert.equal(await mock.run(), 0);
 
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message)
+    select id, 'INVOICE_ISSUED', 'Thư chạy cùng lúc', 'Nội dung thử'
+      from public.users where username = 'tenantmail';
+  `);
+  const secondWorker = new NotificationEmailService(source, { get: () => 'mock' });
+  const capturesPerRun = await Promise.all([mock.run(), secondWorker.run()]);
+  assert.equal(capturesPerRun.reduce((sum, count) => sum + count, 0), 1);
+
   const permissions = await db.query(`
     select has_table_privilege('anon', 'public.notification_email_captures', 'SELECT') as anon_read,
            has_table_privilege('authenticated', 'public.notification_email_captures', 'SELECT') as auth_read,
