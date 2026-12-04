@@ -14,7 +14,7 @@ export class NotificationEmailService {
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
-  @Cron('*/1 * * * *', { name: 'notification-email-mock' })
+  @Cron('*/1 * * * *', { name: 'notification-email-mock', waitForCompletion: true })
   async run() {
     if (this.config.get('EMAIL_NOTIFICATIONS', { infer: true }) !== 'mock') return 0;
     try {
