@@ -29,7 +29,7 @@ export function PaymentDetailDialog({
   paymentId: string | null
   onOpenChange: (open: boolean) => void
 }) {
-  const [receiptPaymentId, setReceiptPaymentId] = useState<string | null>(null)
+  const [showReceipt, setShowReceipt] = useState(false)
   const { data: user } = useCurrentUser()
   const canSeeReceipt = user?.roles.some((role) => role === "ACCOUNTANT" || role === "MANAGER")
   const open = Boolean(paymentId)
@@ -49,6 +49,19 @@ export function PaymentDetailDialog({
     }
   }
 
+  if (showReceipt && paymentId && canSeeReceipt) {
+    return (
+      <TenantReceiptDialog
+        staff
+        paymentId={paymentId}
+        open
+        onOpenChange={(open) => {
+          if (!open) setShowReceipt(false)
+        }}
+      />
+    )
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -61,6 +74,7 @@ export function PaymentDetailDialog({
             Thông tin giao dịch và số biên lai đã ghi nhận trên hệ thống.
           </DialogDescription>
         </DialogHeader>
+
         {paymentQuery.isPending ? (
           <div className="space-y-3 py-2">
             <Skeleton className="h-20 w-full rounded-xl" />
@@ -105,6 +119,7 @@ export function PaymentDetailDialog({
                 </div>
                 <PaymentStatusBadge status={payment.status} />
               </div>
+
               <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t pt-3">
                 <div>
                   <p className="text-xs text-muted-foreground">Số tiền thanh toán</p>
@@ -113,6 +128,7 @@ export function PaymentDetailDialog({
                 <PaymentMethodBadge method={payment.method} />
               </div>
             </div>
+
             {/* Thông tin chi tiết (API Spec mục 4.2 Payment) */}
             <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div className="space-y-0.5">
@@ -136,12 +152,14 @@ export function PaymentDetailDialog({
                 <dt className="text-xs text-muted-foreground">Ngày nộp</dt>
                 <dd className="font-medium tabular-nums">{formatVnDate(payment.paidOn)}</dd>
               </div>
+
               {payment.referenceCode && (
                 <div className="space-y-0.5 sm:col-span-2">
                   <dt className="text-xs text-muted-foreground">Mã giao dịch chuyển khoản</dt>
                   <dd className="font-mono text-xs font-medium break-all">{payment.referenceCode}</dd>
                 </div>
               )}
+
               <div className="space-y-0.5">
                 <dt className="text-xs text-muted-foreground">Người ghi nhận</dt>
                 <dd className="font-medium">{payment.recordedBy?.fullName ?? EMPTY}</dd>
@@ -150,6 +168,7 @@ export function PaymentDetailDialog({
                 <dt className="text-xs text-muted-foreground">Thời điểm ghi nhận</dt>
                 <dd className="tabular-nums">{formatVnDateTime(payment.recordedAt)}</dd>
               </div>
+
               {payment.note && (
                 <div className="space-y-0.5 sm:col-span-2">
                   <dt className="text-xs text-muted-foreground">Ghi chú</dt>
@@ -157,6 +176,7 @@ export function PaymentDetailDialog({
                 </div>
               )}
             </dl>
+
             {/* Thông tin hủy nếu thanh toán đã hủy */}
             {payment.status === "CANCELLED" && (
               <>
@@ -176,9 +196,10 @@ export function PaymentDetailDialog({
             )}
           </div>
         )}
+
         <DialogFooter>
           {payment && canSeeReceipt && (
-            <Button type="button" variant="outline" onClick={() => setReceiptPaymentId(payment.id)}>
+            <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
               Xem biên lai
             </Button>
           )}

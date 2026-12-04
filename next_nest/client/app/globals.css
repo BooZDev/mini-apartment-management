@@ -154,8 +154,8 @@
   }
 }
 @media print {
-  body:has([data-receipt-print]) * {
-    visibility: hidden;
+  body:has([data-receipt-print]) > :not([data-receipt-dialog], :has([data-receipt-dialog])) {
+    display: none;
   }
 
   body:has([data-receipt-print]) [data-receipt-dialog] {
