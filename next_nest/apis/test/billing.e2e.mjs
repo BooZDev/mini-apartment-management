@@ -311,6 +311,12 @@ async function main() {
   check('TEN-04 lịch sử thanh toán', r.status === 200 && r.body.data.length === 2 && r.body.data.every((p) => !('recordedBy' in p)), r.body);
   r = await tenant.get(`/me/payments/${pay2.id}/receipt`);
   check('TEN-05 biên lai', r.status === 200 && r.body.data.receiptNumber === pay2.receiptNumber, r.body);
+  r = await tenant.get(`/me/payments/${pay1.id}/receipt`);
+  check('TEN-05 biên lai của lần thu đã hủy có trạng thái CANCELLED', r.status === 200 && r.body.data.status === 'CANCELLED', r.body);
+  r = await tenant.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 người thuê phải dùng API biên lai của mình', r.status === 403, r.body);
+  r = await owner.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 không cấp biên lai qua vai trò chỉ xem giao dịch', r.status === 403, r.body);
   r = await tenant.get(`/invoices/${inv1.id}`);
   check('Người thuê gọi INV-02: 403', r.status === 403, r.body);
   r = await tenant.get('/me/contract');
