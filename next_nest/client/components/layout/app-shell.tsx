@@ -12,6 +12,7 @@ import {
   UserCircle2,
   UserCog,
   Users,
+  Wallet,
   Zap,
   type LucideIcon,
 } from "lucide-react"
@@ -50,6 +51,7 @@ import { useLogout } from "@/hooks/use-auth"
 import {
   canManageUsers,
   canViewContracts,
+  canViewPayments,
   canViewRooms,
   formatPrimaryRole,
   hasAnyRole,
@@ -122,6 +124,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
+    ],
+  },
+  {
+    title: "Hóa đơn & Thu phí",
+    items: [
+      {
+        label: "Thanh toán",
+        href: "/payments",
+        icon: Wallet,
+        ready: true,
+        visible: (u) => canViewPayments(u.roles),
       },
     ],
   },
