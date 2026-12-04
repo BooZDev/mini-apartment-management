@@ -153,3 +153,33 @@
     @apply font-sans;
   }
 }
+@media print {
+  body:has([data-receipt-print]) * {
+    visibility: hidden;
+  }
+
+  body:has([data-receipt-print]) [data-receipt-dialog] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    display: block;
+    overflow: visible;
+    transform: none;
+    translate: none;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  [data-receipt-dialog] > :not([data-receipt-print]) {
+    display: none;
+  }
+
+  [data-receipt-print],
+  [data-receipt-print] * {
+    visibility: visible !important;
+    color: black !important;
+  }
+}

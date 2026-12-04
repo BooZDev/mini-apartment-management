@@ -38,7 +38,7 @@ export function TenantReceiptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent data-receipt-dialog className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Biên lai thanh toán</DialogTitle>
           <DialogDescription>
@@ -55,7 +55,7 @@ export function TenantReceiptDialog({
             <AlertDescription>{errorMessage(error, "Không tải được thông tin biên lai")}</AlertDescription>
           </Alert>
         ) : receipt ? (
-          <div className="space-y-4 text-sm">
+          <div data-receipt-print className="space-y-4 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border bg-muted/30 p-3">
               <div>
                 <p className="text-xs text-muted-foreground">{receipt.buildingName}</p>
