@@ -55,6 +55,12 @@ export function TenantReceiptDialog({
           </Alert>
         ) : receipt ? (
           <div data-receipt-print className="space-y-4 text-sm">
+            <p className="hidden text-center text-lg font-semibold print:block">Biên lai thanh toán</p>
+            {receipt.status === "CANCELLED" && (
+              <Alert variant="destructive">
+                <AlertDescription>Giao dịch đã hủy. Biên lai này chỉ dùng để đối chiếu.</AlertDescription>
+              </Alert>
+            )}
             <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border bg-muted/30 p-3">
               <div>
                 <p className="text-xs text-muted-foreground">{receipt.buildingName}</p>
