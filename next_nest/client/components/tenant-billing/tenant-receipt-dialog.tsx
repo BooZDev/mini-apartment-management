@@ -1,5 +1,6 @@
 "use client"
 
+import { useQuery } from "@tanstack/react-query"
 import { Printer } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -8,7 +9,8 @@ import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useMyReceipt } from "@/hooks/use-tenant-billing"
-import { errorMessage } from "@/lib/api"
+import { api, errorMessage, type ApiData } from "@/lib/api"
+import type { TenantReceipt } from "@/lib/types/tenant-billing"
 import { formatVnDate, formatVnd } from "@/lib/format"
 import { formatPaymentMethod, PaymentStatusBadge } from "./tenant-billing-status-badge"
 
@@ -16,12 +18,23 @@ export function TenantReceiptDialog({
   paymentId,
   open,
   onOpenChange,
+  staff = false,
 }: {
   paymentId: string | null
   open: boolean
+  staff?: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { data: receipt, isPending, error } = useMyReceipt(paymentId, open)
+  const tenantReceipt = useMyReceipt(paymentId, open && !staff)
+  const staffReceipt = useQuery({
+    queryKey: ["payments", "receipt", paymentId],
+    enabled: staff && open && Boolean(paymentId),
+    queryFn: async () => {
+      const result = await api.get<ApiData<TenantReceipt>>(`/payments/${paymentId}/receipt`)
+      return result.data.data
+    },
+  })
+  const { data: receipt, isPending, error } = staff ? staffReceipt : tenantReceipt
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -29,7 +42,7 @@ export function TenantReceiptDialog({
         <DialogHeader>
           <DialogTitle>Biên lai thanh toán</DialogTitle>
           <DialogDescription>
-            Thông tin biên lai ghi nhận thanh toán theo hóa đơn phòng của bạn.
+            Thông tin biên lai ghi nhận thanh toán theo hóa đơn.
           </DialogDescription>
         </DialogHeader>
 
