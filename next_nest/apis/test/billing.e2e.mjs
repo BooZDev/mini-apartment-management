@@ -352,6 +352,12 @@ async function main() {
   check('REQ-04 từ chối', r.status === 200 && r.body.data.status === 'REJECTED', r.body);
   r = await tenant.get('/notifications?isRead=false');
   check('Người gửi nhận thông báo REQUEST_PROCESSED', r.body.data.filter((n) => n.type === 'REQUEST_PROCESSED').length === 3, r.body);
+  const unreadBefore = r.body.meta.unreadCount;
+  const notificationToRead = r.body.data.find((n) => n.type === 'REQUEST_PROCESSED').id;
+  r = await manager.post(`/notifications/${notificationToRead}/read`);
+  check('NTF-02 không thể đánh dấu thông báo thật của người khác', r.status === 404, r.body);
+  r = await tenant.get('/notifications?isRead=false&pageSize=1');
+  check('NTF-01 phân trang giữ tổng số chưa đọc', r.status === 200 && r.body.data.length === 1 && r.body.meta.totalPages === unreadBefore && r.body.meta.unreadCount === unreadBefore, r.body);
   r = await manager.get('/requests?type=OCCUPANT_CHANGE');
   check('REQ-01 danh sách theo loại', r.status === 200 && r.body.data.length === 2, r.body);
 
