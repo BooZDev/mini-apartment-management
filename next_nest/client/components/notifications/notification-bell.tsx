@@ -23,12 +23,12 @@ export function NotificationBell({ user }: { user: User }) {
     queryFn: () => getNotifications(1),
     refetchInterval: 60_000,
   })
-  const laterPage = useQuery({
-    queryKey: [...queryKey, page],
+  const selectedPage = useQuery({
+    queryKey: [...queryKey, "list", page],
     queryFn: () => getNotifications(page),
     enabled: open && page > 1,
   })
-  const current = page === 1 ? firstPage : laterPage
+  const current = page === 1 ? firstPage : selectedPage
   const unread = firstPage.data?.meta.unreadCount ?? 0
   const markRead = useMutation({
     mutationFn: markNotificationsRead,
