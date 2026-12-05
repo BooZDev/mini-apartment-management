@@ -42,9 +42,15 @@ type PeriodRow = {
 
 const PERIOD_SELECT = `
   select bp.id, bp.period, bp.billing_date, bp.due_date, bp.created_by, u.full_name as created_by_name, bp.created_at,
-         (select count(distinct c.room_id) from public.contracts c
-           where c.ended_on is null
-             and c.start_date <= ((bp.period || '-01')::date + interval '1 month' - interval '1 day')::date
+         -- Như bản xem trước BIL-04: phòng còn cần lập hóa đơn, cộng phòng đã có hóa đơn trong kỳ
+         -- (hợp đồng đã thanh lý sau khi phát hành vẫn được tính)
+         (select count(*) from (
+            select c.room_id from public.contracts c
+             where c.ended_on is null
+               and c.start_date <= ((bp.period || '-01')::date + interval '1 month' - interval '1 day')::date
+            union
+            select i.room_id from public.invoices i where i.period_id = bp.id
+          ) rooms
          ) as eligible_room_count,
          (select count(*) from public.invoices i where i.period_id = bp.id) as issued_invoice_count
     from public.billing_periods bp

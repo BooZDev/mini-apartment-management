@@ -424,6 +424,16 @@ async function main() {
   check('CTR-04 hợp đồng đã kết thúc: 409 CONTRACT_ALREADY_ENDED', r.status === 409 && code(r) === 'CONTRACT_ALREADY_ENDED', r.body);
   r = await manager.get(`/rooms/${b101}`);
   check('Phòng B101 trở về VACANT', r.body.data.status === 'VACANT' && r.body.data.activeContract === null, r.body);
+  // Kỳ trước đã phát hành B101 rồi mới thanh lý: số phòng cần lập vẫn tính B101, bằng số phòng của bản xem trước
+  r = await accountant.get(`/billing-periods/${periodId}`);
+  const periodAfterEnd = r.body?.data;
+  r = await manager.get(`/billing-periods/${periodId}/preview`);
+  const previewRooms = r.body?.data?.rooms ?? [];
+  check(
+    'BIL-03 kỳ đã phát hành rồi thanh lý: số phòng cần lập gồm phòng đã có hóa đơn, khớp bản xem trước',
+    periodAfterEnd?.issuedInvoiceCount <= periodAfterEnd?.eligibleRoomCount && periodAfterEnd.eligibleRoomCount === previewRooms.length,
+    { eligibleRoomCount: periodAfterEnd?.eligibleRoomCount, issuedInvoiceCount: periodAfterEnd?.issuedInvoiceCount, rooms: previewRooms.map((x) => `${x.roomCode}:${x.status}`) },
+  );
   r = await accountant.get(`/payments?method=DEPOSIT`);
   const deposits = r.body.data;
   check('Thanh toán DEPOSIT: thanh lý trước rồi hóa đơn còn nợ khác', deposits.length >= 1 && deposits.reduce((s, p) => s + p.amount, 0) === applied, deposits);

@@ -545,7 +545,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `period` | period | Tháng thu, duy nhất |
 | `billingDate` | date | Ngày thu do Kế toán đặt |
 | `dueDate` | date | Hạn thanh toán do Kế toán đặt |
-| `eligibleRoomCount` | integer | Số phòng cần hóa đơn trong kỳ (BIL-04 bước 1) |
+| `eligibleRoomCount` | integer | Số phòng của bản xem trước BIL-04: phòng được lập hóa đơn ở bước 1, cộng phòng đã có hóa đơn trong kỳ (kể cả phòng có hợp đồng đã thanh lý sau khi phát hành). Không nhỏ hơn `issuedInvoiceCount` |
 | `issuedInvoiceCount` | integer | Số hóa đơn đã phát hành |
 | `createdBy` | đối tượng | `id`, `fullName` |
 | `createdAt` | datetime | |
