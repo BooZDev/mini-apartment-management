@@ -1,6 +1,5 @@
 "use client"
 
-import { useQueryClient } from "@tanstack/react-query"
 import { AlertCircle } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -17,8 +16,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { paymentKeys, useDecideCancellationRequest } from "@/hooks/use-payments"
-import { errorCode, errorMessage } from "@/lib/api"
+import { useDecideCancellationRequest } from "@/hooks/use-payments"
+import { errorMessage } from "@/lib/api"
 import { formatVnd } from "@/lib/format"
 import type { CancellationRequest } from "@/lib/types/payments"
 
@@ -29,15 +28,17 @@ const NOTE_MAX = 500
  * và PAY-08 từ chối hủy (bắt buộc lý do).
  */
 export function CancellationDecisionDialog({
+  open,
   request,
   decision,
   onOpenChange,
 }: {
+  open: boolean
+  /** Giữ yêu cầu cuối cùng cả khi đã đóng để nội dung không đổi trong lúc hộp chạy hiệu ứng đóng. */
   request: CancellationRequest | null
   decision: "approve" | "reject"
   onOpenChange: (open: boolean) => void
 }) {
-  const queryClient = useQueryClient()
   const mutation = useDecideCancellationRequest()
   const [note, setNote] = useState("")
   const [noteError, setNoteError] = useState<string | null>(null)
@@ -70,18 +71,12 @@ export function CancellationDecisionDialog({
           mutation.reset()
           onOpenChange(false)
         },
-        onError: (error) => {
-          // Người khác vừa xử lý yêu cầu này: tải lại danh sách để thấy trạng thái mới
-          if (errorCode(error) === "REQUEST_ALREADY_PROCESSED") {
-            void queryClient.invalidateQueries({ queryKey: paymentKeys.all })
-          }
-        },
       },
     )
   }
 
   return (
-    <AlertDialog open={Boolean(request)} onOpenChange={(open) => !open && close()}>
+    <AlertDialog open={open} onOpenChange={(next) => !next && close()}>
       <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -97,7 +92,7 @@ export function CancellationDecisionDialog({
         </AlertDialogHeader>
 
         {request && (
-          <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+          <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm whitespace-pre-wrap wrap-anywhere">
             <span className="text-muted-foreground">Lý do hủy: </span>
             {request.reason}
           </p>
