@@ -1,0 +1,213 @@
+"use client"
+
+import { AlertCircle, Check, Copy, ReceiptText } from "lucide-react"
+import { useState } from "react"
+import { toast } from "sonner"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
+import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
+import { useCurrentUser } from "@/hooks/use-auth"
+import { usePayment } from "@/hooks/use-payments"
+import { errorMessage } from "@/lib/api"
+import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
+import { PaymentMethodBadge, PaymentStatusBadge } from "./payment-badges"
+
+export function PaymentDetailDialog({
+  paymentId,
+  onOpenChange,
+}: {
+  paymentId: string | null
+  onOpenChange: (open: boolean) => void
+}) {
+  const [showReceipt, setShowReceipt] = useState(false)
+  const { data: user } = useCurrentUser()
+  const canSeeReceipt = user?.roles.some((role) => role === "ACCOUNTANT" || role === "MANAGER")
+  const open = Boolean(paymentId)
+  const paymentQuery = usePayment(paymentId, open)
+  const [copied, setCopied] = useState(false)
+
+  const payment = paymentQuery.data
+
+  const handleCopyReceipt = async (receiptNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(receiptNumber)
+      setCopied(true)
+      toast.success(`Đã sao chép số biên lai ${receiptNumber}`)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast.error("Không thể sao chép số biên lai")
+    }
+  }
+
+  if (showReceipt && paymentId && canSeeReceipt) {
+    return (
+      <TenantReceiptDialog
+        staff
+        paymentId={paymentId}
+        open
+        onOpenChange={(open) => {
+          if (!open) setShowReceipt(false)
+        }}
+      />
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ReceiptText className="size-5 text-primary" />
+            Chi tiết thanh toán
+          </DialogTitle>
+          <DialogDescription>
+            Thông tin giao dịch và số biên lai đã ghi nhận trên hệ thống.
+          </DialogDescription>
+        </DialogHeader>
+
+        {paymentQuery.isPending ? (
+          <div className="space-y-3 py-2">
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </div>
+        ) : paymentQuery.isError || !payment ? (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertDescription className="flex items-center justify-between gap-3">
+              <span>{errorMessage(paymentQuery.error, "Không tải được chi tiết thanh toán")}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => paymentQuery.refetch()}>
+                Thử lại
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <div className="space-y-4">
+            {/* Khối nổi bật số biên lai và số tiền */}
+            <div className="rounded-xl border bg-muted/40 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">Số biên lai</p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className="text-base font-bold tabular-nums">{payment.receiptNumber}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-6"
+                      onClick={() => handleCopyReceipt(payment.receiptNumber)}
+                      aria-label="Sao chép số biên lai"
+                      title="Sao chép số biên lai"
+                    >
+                      {copied ? <Check className="size-3.5 text-status-success" /> : <Copy className="size-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+                <PaymentStatusBadge status={payment.status} />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t pt-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Số tiền thanh toán</p>
+                  <p className="text-2xl font-bold text-primary tabular-nums">{formatVnd(payment.amount)}</p>
+                </div>
+                <PaymentMethodBadge method={payment.method} />
+              </div>
+            </div>
+
+            {/* Thông tin chi tiết (API Spec mục 4.2 Payment) */}
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Mã hóa đơn</dt>
+                <dd className="font-semibold tabular-nums">{payment.invoiceCode}</dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Phòng</dt>
+                <dd className="font-semibold">{payment.roomCode}</dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Người nộp</dt>
+                <dd className="font-medium">
+                  {payment.payer.name}
+                  {!payment.payer.occupantId && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">(Khác)</span>
+                  )}
+                </dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Ngày nộp</dt>
+                <dd className="font-medium tabular-nums">{formatVnDate(payment.paidOn)}</dd>
+              </div>
+
+              {payment.referenceCode && (
+                <div className="space-y-0.5 sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Mã giao dịch chuyển khoản</dt>
+                  <dd className="font-mono text-xs font-medium break-all">{payment.referenceCode}</dd>
+                </div>
+              )}
+
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Người ghi nhận</dt>
+                <dd className="font-medium">{payment.recordedBy?.fullName ?? EMPTY}</dd>
+              </div>
+              <div className="space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Thời điểm ghi nhận</dt>
+                <dd className="tabular-nums">{formatVnDateTime(payment.recordedAt)}</dd>
+              </div>
+
+              {payment.note && (
+                <div className="space-y-0.5 sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Ghi chú</dt>
+                  <dd className="rounded-lg bg-muted/40 p-2.5 text-sm whitespace-pre-wrap">{payment.note}</dd>
+                </div>
+              )}
+            </dl>
+
+            {/* Thông tin hủy nếu thanh toán đã hủy */}
+            {payment.status === "CANCELLED" && (
+              <>
+                <Separator />
+                <div className="rounded-xl border border-status-danger/30 bg-status-danger/10 p-3 text-sm">
+                  <p className="font-semibold text-status-danger">Giao dịch đã hủy</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Thời điểm hủy: <span className="tabular-nums">{formatVnDateTime(payment.cancelledAt)}</span>
+                  </p>
+                  {payment.cancelReason && (
+                    <p className="mt-1 text-xs">
+                      <span className="text-muted-foreground">Lý do:</span> {payment.cancelReason}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <DialogFooter>
+          {payment && canSeeReceipt && (
+            <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
+              Xem biên lai
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Đóng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

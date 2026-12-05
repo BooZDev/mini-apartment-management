@@ -61,6 +61,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsIn(['true', 'false'])
   SCHEDULER: 'true' | 'false' = 'true';
+
+  @IsOptional()
+  @IsIn(['off', 'mock'])
+  EMAIL_NOTIFICATIONS: 'off' | 'mock' = 'off';
 }
 
 export function validateEnv(raw: Record<string, unknown>) {

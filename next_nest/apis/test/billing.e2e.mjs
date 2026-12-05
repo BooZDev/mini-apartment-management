@@ -199,6 +199,8 @@ async function main() {
   check('PAY-01 hóa đơn đã trả đủ: 409 INVOICE_ALREADY_PAID', r.status === 409 && code(r) === 'INVOICE_ALREADY_PAID', r.body);
   r = await manager.get(`/payments/${pay2.id}/receipt`);
   check('PAY-04 biên lai: đã trả tính đến lần này, còn nợ sau', r.status === 200 && r.body.data.paidToDate === inv1.totalAmount && r.body.data.balanceAfter === 0 && r.body.data.buildingName === 'ASHES', r.body);
+  r = await accountant.get(`/payments/${pay1.id}/receipt`);
+  check('PAY-04 biên lai lần nộp đầu giữ số dư sau lần nộp đầu', r.status === 200 && r.body.data.receiptNumber === pay1.receiptNumber && r.body.data.amount === pay1.amount && r.body.data.paidToDate === pay1.amount && r.body.data.balanceAfter === inv1.totalAmount - pay1.amount, r.body);
   r = await owner.get(`/payments?invoiceId=${inv1.id}`);
   check('PAY-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
 
@@ -309,6 +311,12 @@ async function main() {
   check('TEN-04 lịch sử thanh toán', r.status === 200 && r.body.data.length === 2 && r.body.data.every((p) => !('recordedBy' in p)), r.body);
   r = await tenant.get(`/me/payments/${pay2.id}/receipt`);
   check('TEN-05 biên lai', r.status === 200 && r.body.data.receiptNumber === pay2.receiptNumber, r.body);
+  r = await tenant.get(`/me/payments/${pay1.id}/receipt`);
+  check('TEN-05 biên lai của lần thu đã hủy có trạng thái CANCELLED', r.status === 200 && r.body.data.status === 'CANCELLED', r.body);
+  r = await tenant.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 người thuê phải dùng API biên lai của mình', r.status === 403, r.body);
+  r = await owner.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 không cấp biên lai qua vai trò chỉ xem giao dịch', r.status === 403, r.body);
   r = await tenant.get(`/invoices/${inv1.id}`);
   check('Người thuê gọi INV-02: 403', r.status === 403, r.body);
   r = await tenant.get('/me/contract');
@@ -352,6 +360,24 @@ async function main() {
   check('REQ-04 từ chối', r.status === 200 && r.body.data.status === 'REJECTED', r.body);
   r = await tenant.get('/notifications?isRead=false');
   check('Người gửi nhận thông báo REQUEST_PROCESSED', r.body.data.filter((n) => n.type === 'REQUEST_PROCESSED').length === 3, r.body);
+  const unreadBefore = r.body.meta.unreadCount;
+  const notificationToRead = r.body.data.find((n) => n.type === 'REQUEST_PROCESSED').id;
+  r = await manager.post(`/notifications/${notificationToRead}/read`);
+  check('NTF-02 không thể đánh dấu thông báo thật của người khác', r.status === 404, r.body);
+  r = await tenant.get('/notifications?isRead=false&pageSize=1');
+  check('NTF-01 phân trang giữ tổng số chưa đọc', r.status === 200 && r.body.data.length === 1 && r.body.meta.totalPages === unreadBefore && r.body.meta.unreadCount === unreadBefore, r.body);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    r = await tenant.post(`/notifications/${notificationToRead}/read`);
+    check('NTF-02 đánh dấu một mục, gọi lại vẫn thành công', r.status === 204, r.body);
+  }
+  r = await tenant.get('/notifications?isRead=false');
+  check('NTF-01 loại mục vừa đọc và giảm đúng một thông báo', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && !r.body.data.some((n) => n.id === notificationToRead), r.body);
+  r = await tenant.get('/notifications?isRead=true');
+  check('NTF-01 lọc đã đọc vẫn trả tổng số chưa đọc', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && r.body.data.some((n) => n.id === notificationToRead && n.isRead), r.body);
+  r = await tenant.post('/notifications/read-all');
+  check('NTF-03 đánh dấu tất cả thông báo đang có', r.status === 204, r.body);
+  r = await tenant.get('/notifications?isRead=false');
+  check('NTF-01 không còn mục chưa đọc sau khi đánh dấu tất cả', r.status === 200 && r.body.data.length === 0 && r.body.meta.unreadCount === 0, r.body);
   r = await manager.get('/requests?type=OCCUPANT_CHANGE');
   check('REQ-01 danh sách theo loại', r.status === 200 && r.body.data.length === 2, r.body);
 
