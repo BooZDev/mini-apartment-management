@@ -171,6 +171,10 @@
     display: block;
     overflow: visible;
     transform: none;
+    /* Hộp thoại căn giữa bằng tiện ích translate của Tailwind; trình biên dịch CSS bỏ mất `translate: none`
+       nên đặt thẳng các biến dịch chuyển về 0 để bản in không bị lệch */
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
     translate: none;
     padding: 0;
     border: 0;

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { NotificationEmailService } from '../dist/notifications/notification-email.service.js';
+import { OccupantRetentionService } from '../dist/occupants/occupant-retention.service.js';
 
 const db = await PGlite.create({ extensions: { btree_gist } });
 try {
@@ -113,7 +114,46 @@ try {
            (select relrowsecurity from pg_class where oid = 'public.notification_email_captures'::regclass) as rls
   `);
   assert.deepEqual(permissions.rows, [{ anon_read: false, auth_read: false, rls: true }]);
-  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô, thử lại sau lỗi và quyền đọc.');
+
+  // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm thì hộp thư thử nghiệm không còn giữ email của họ
+  await db.exec(`
+    insert into public.rooms (id, code, floor, area_m2, listed_price, is_under_maintenance)
+    values ('00000000-0000-4000-8000-000000000101', 'P901', 9, 20, 2000000, false);
+    insert into public.occupants (id, full_name, date_of_birth, hometown, id_number, phone, email, user_id)
+    select '00000000-0000-4000-8000-000000000201', 'Người thuê có email', '1999-01-01', 'Hà Nội', '001099000901',
+           '0900000001', 'tenant@example.test', id
+      from public.users where username = 'tenantmail';
+    insert into public.contracts (
+      id, contract_number, room_id, primary_occupant_id, tenant_user_id, signed_on, start_date, end_date,
+      ended_on, monthly_rent, deposit, rent_cycle_months, created_by
+    )
+    select '00000000-0000-4000-8000-000000000301', 'HDG-P901-2024', '00000000-0000-4000-8000-000000000101',
+           '00000000-0000-4000-8000-000000000201', t.id, '2024-01-01', '2024-01-01', '2024-12-31',
+           '2024-12-31', 2000000, 2000000, 1, s.id
+      from public.users t, public.users s
+     where t.username = 'tenantmail' and s.username = 'staffmail';
+    insert into public.contract_occupants (contract_id, occupant_id, is_primary, move_in_date, move_out_date)
+    values ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000201', true,
+            '2024-01-01', '2024-12-31');
+  `);
+  const queryRows = async (runner, sql, params = []) => (await runner.query(sql, params)).rows;
+  const retention = new OccupantRetentionService(
+    {
+      manager: { query: (sql, params) => queryRows(db, sql, params) },
+      query: (sql, params) => queryRows(db, sql, params),
+      transaction: (work) => db.transaction((tx) => work({ query: (sql, params) => queryRows(tx, sql, params) })),
+    },
+    { logSystem: async () => {} },
+  );
+  assert.deepEqual(await retention.anonymizeDue('2026-12-05'), { anonymized: 1, postponed: 0 });
+  const leftovers = await db.query(`
+    select count(*)::int as count from public.notification_email_captures c
+      join public.notifications n on n.id = c.notification_id
+      join public.users u on u.id = n.user_id
+     where u.username like 'andanh.%' or c.recipient_email = 'tenant@example.test'
+  `);
+  assert.deepEqual(leftovers.rows, [{ count: 0 }]);
+  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô, thử lại sau lỗi, quyền đọc và xóa thư khi ẩn danh.');
 } finally {
   await db.close();
 }

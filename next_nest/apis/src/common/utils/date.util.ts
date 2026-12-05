@@ -78,3 +78,8 @@ export function vnStartOfDay(date: string): Date {
 export function compactDate(date: string): string {
   return date.replaceAll('-', '');
 }
+
+/** YYYY-MM-DD thành DD/MM/YYYY để ghi trong nội dung thông báo cho người đọc. */
+export function toVnDate(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
+}

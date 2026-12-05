@@ -9,7 +9,7 @@ import { lockRow, selectOne, selectRows } from 'src/common/database/query.util';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { addDays, daysInPeriod, toVnDateTime, vnToday } from 'src/common/utils/date.util';
+import { addDays, daysInPeriod, toVnDate, toVnDateTime, vnToday } from 'src/common/utils/date.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow, toInvoiceSummary } from 'src/invoices/invoice-view';
@@ -304,7 +304,7 @@ export class BillingPeriodsService {
           userId: contract.tenant_user_id,
           type: NotificationType.INVOICE_ISSUED,
           title: `Hóa đơn mới ${code}`,
-          message: `Hóa đơn kỳ ${period.period.slice(5)}/${period.period.slice(0, 4)} phòng ${contract.room_code}: ${formatMoney(totalAmount)}, hạn thanh toán ${period.dueDate}`,
+          message: `Hóa đơn kỳ ${period.period.slice(5)}/${period.period.slice(0, 4)} phòng ${contract.room_code}: ${formatMoney(totalAmount)}, hạn thanh toán ${toVnDate(period.dueDate)}`,
           relatedType: 'INVOICE',
           relatedId: id,
         });

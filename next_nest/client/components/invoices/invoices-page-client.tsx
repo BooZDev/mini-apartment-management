@@ -22,7 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useBillingPeriods } from "@/hooks/use-billing"
 import { useInvoices } from "@/hooks/use-invoices"
 import { errorMessage } from "@/lib/api"
-import { EMPTY, formatVnd, formatVnDate } from "@/lib/format"
+import { formatVnd, formatVnDate } from "@/lib/format"
 import { canViewBilling } from "@/lib/types/auth"
 import {
   formatBillingPeriod,
@@ -42,7 +42,7 @@ const SORT_OPTIONS = [
   { value: "billingDate", label: "Ngày thu cũ nhất" },
   { value: "dueDate", label: "Hạn thanh toán sớm nhất" },
   { value: "-dueDate", label: "Hạn thanh toán muộn nhất" },
-  { value: "roomCode", label: "Mã phòng (A → Z)" },
+  { value: "roomCode", label: "Mã phòng (A đến Z)" },
   { value: "-totalAmount", label: "Tổng tiền cao nhất" },
   { value: "-balance", label: "Còn nợ nhiều nhất" },
 ] as const
@@ -133,7 +133,7 @@ function InvoicesContent() {
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Mã hóa đơn, mã phòng..."
+            placeholder="Mã hóa đơn, mã phòng…"
             className="pl-8"
           />
         </div>
@@ -248,26 +248,33 @@ function InvoicesContent() {
             <TableRow className="bg-muted/40">
               <TableHead>Mã hóa đơn</TableHead>
               <TableHead>Phòng / Người đứng tên</TableHead>
-              <TableHead>Kỳ thu</TableHead>
               <TableHead>Ngày thu / Hạn TT</TableHead>
               <TableHead className="text-right">Phải trả</TableHead>
               <TableHead className="text-right">Còn nợ</TableHead>
               <TableHead>Trạng thái</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only 2xl:not-sr-only">Thao tác</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {invoicesQuery.isPending ? (
               Array.from({ length: 6 }).map((_, idx) => (
                 <TableRow key={idx}>
-                  <TableCell colSpan={8}>
+                  <TableCell colSpan={7}>
                     <Skeleton className="h-8 w-full" />
                   </TableCell>
                 </TableRow>
               ))
+            ) : invoicesQuery.isError ? (
+              <TableRow>
+                <TableCell colSpan={7} className="h-24 text-center text-sm text-muted-foreground">
+                  Chưa tải được danh sách hóa đơn. Bấm Thử lại ở thông báo phía trên.
+                </TableCell>
+              </TableRow>
             ) : invoices.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-36 text-center">
+                <TableCell colSpan={7} className="h-36 text-center">
                   <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-4">
                     <ReceiptText className="size-8 text-muted-foreground/60" />
                     <p className="text-sm font-medium">Không có hóa đơn nào</p>
@@ -294,16 +301,21 @@ function InvoicesContent() {
                     >
                       {invoice.code}
                     </Link>
-                    <div className="mt-1">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <InvoiceTypeBadge type={invoice.invoiceType} />
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {invoice.period
+                          ? `Kỳ ${formatBillingPeriod(invoice.period)}`
+                          : invoice.coverageFrom && invoice.coverageTo
+                            ? `${formatVnDate(invoice.coverageFrom)} đến ${formatVnDate(invoice.coverageTo)}`
+                            : null}
+                      </span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  {/* Tên dài được xuống dòng để bảng vừa khung, không che cột Thao tác */}
+                  <TableCell className="whitespace-normal">
                     <div className="font-medium">{invoice.roomCode}</div>
                     <div className="text-xs text-muted-foreground">{invoice.primaryTenantName}</div>
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {invoice.period ? formatBillingPeriod(invoice.period) : EMPTY}
                   </TableCell>
                   <TableCell className="text-xs tabular-nums">
                     <div>Thu: {formatVnDate(invoice.billingDate)}</div>
@@ -316,18 +328,24 @@ function InvoicesContent() {
                     )}
                   </TableCell>
                   <TableCell className="text-right font-semibold tabular-nums">
-                    <span className={invoice.balance > 0 ? "text-foreground" : "text-emerald-600 dark:text-emerald-300"}>
+                    <span className={invoice.balance > 0 ? "text-foreground" : "text-status-success"}>
                       {formatVnd(invoice.balance)}
                     </span>
+                    {invoice.refundDue > 0 && (
+                      <div className="text-xs font-normal text-status-info">
+                        Trả thừa {formatVnd(invoice.refundDue)}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     <InvoiceStatusBadge status={invoice.status} />
                   </TableCell>
                   <TableCell className="text-right">
+                    {/* Dưới 1536px chỉ hiện biểu tượng để bảng vừa khung; tên nút vẫn đọc được bằng trình đọc màn hình */}
                     <Button type="button" variant="outline" size="sm" asChild>
-                      <Link href={`/invoices/${invoice.id}`}>
-                        <Eye className="mr-1.5 size-3.5" />
-                        Chi tiết
+                      <Link href={`/invoices/${invoice.id}`} title="Chi tiết">
+                        <Eye className="size-3.5 2xl:mr-1.5" />
+                        <span className="sr-only 2xl:not-sr-only">Chi tiết</span>
                       </Link>
                     </Button>
                   </TableCell>

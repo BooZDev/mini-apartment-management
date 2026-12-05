@@ -31,7 +31,7 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDebtReport, useExportDebtReport } from "@/hooks/use-debt-report"
 import { errorMessage } from "@/lib/api"
-import { formatVnd, formatVnDate } from "@/lib/format"
+import { EMPTY, formatVnd, formatVnDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
 import type { DebtRow, DebtSortField } from "@/lib/types/debt-report"
 import { STATUS_TONE } from "@/lib/status-tone"
@@ -72,6 +72,8 @@ function DebtReportContent() {
   const query = { q: debouncedQuery || undefined, overdueOnly: overdueOnly || undefined, page, pageSize, sort }
 
   const { data, isPending, isFetching, error, refetch } = useDebtReport(query)
+  // Lỗi khi chưa có dữ liệu cũ: không hiện số 0 hay "Không có công nợ" như thể đã tải xong
+  const loadFailed = Boolean(error) && !data
   const exportMutation = useExportDebtReport()
 
   const rows = data?.data ?? []
@@ -154,7 +156,7 @@ function DebtReportContent() {
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={handleExport} disabled={exportMutation.isPending || totalItems === 0}>
             <Download className="mr-2 size-4" />
-            {exportMutation.isPending ? "Đang xuất..." : "Xuất Excel"}
+            {exportMutation.isPending ? "Đang xuất…" : "Xuất Excel"}
           </Button>
         </div>
       </div>
@@ -162,21 +164,21 @@ function DebtReportContent() {
       <div className="grid gap-4 sm:grid-cols-3">
         <SummaryCard
           title="Hợp đồng còn nợ"
-          value={String(totals?.rowCount ?? 0)}
+          value={loadFailed ? EMPTY : String(totals?.rowCount ?? 0)}
           description="Theo bộ lọc hiện tại"
           icon={<FileText className="size-4 text-muted-foreground" />}
           loading={isPending}
         />
         <SummaryCard
           title="Tổng còn nợ"
-          value={formatVnd(totals?.totalBalance ?? 0)}
+          value={loadFailed ? EMPTY : formatVnd(totals?.totalBalance ?? 0)}
           description="Tiền còn phải thu"
           icon={<HandCoins className="size-4 text-primary" />}
           loading={isPending}
         />
         <SummaryCard
           title="Nợ quá hạn"
-          value={formatVnd(totals?.overdueBalance ?? 0)}
+          value={loadFailed ? EMPTY : formatVnd(totals?.overdueBalance ?? 0)}
           description="Trong đó đã quá hạn thanh toán"
           icon={<AlertTriangle className="size-4 text-status-danger" />}
           loading={isPending}
@@ -200,7 +202,7 @@ function DebtReportContent() {
                   id="debt-search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Ví dụ: P105, Binh..."
+                  placeholder="Ví dụ: P105, Binh…"
                   className="h-10 pl-9"
                   maxLength={100}
                 />
@@ -228,7 +230,12 @@ function DebtReportContent() {
           </div>
           {error ? (
             <Alert variant="destructive" className="mt-4">
-              <AlertDescription>{errorMessage(error, "Không tải được công nợ")}</AlertDescription>
+              <AlertDescription className="flex items-center justify-between gap-4">
+                <span>{errorMessage(error, "Không tải được công nợ")}</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+                  Thử lại
+                </Button>
+              </AlertDescription>
             </Alert>
           ) : null}
         </CardContent>
@@ -258,6 +265,12 @@ function DebtReportContent() {
                       </TableCell>
                     </TableRow>
                   ))
+                ) : loadFailed ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-sm text-muted-foreground">
+                      Chưa tải được công nợ. Bấm Thử lại ở thông báo phía trên.
+                    </TableCell>
+                  </TableRow>
                 ) : rows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="h-40 text-center text-sm text-muted-foreground">

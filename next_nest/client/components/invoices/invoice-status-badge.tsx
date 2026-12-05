@@ -9,33 +9,31 @@ import {
   type InvoiceType,
   type PaymentStatus,
 } from "@/lib/types/billing"
+import { STATUS_TONE, type StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
-const INVOICE_STATUS_STYLES: Record<InvoiceStatus, string> = {
-  UNPAID:
-    "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
-  PARTIALLY_PAID:
-    "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-200",
-  PAID: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200",
-  OVERDUE:
-    "border-destructive/30 bg-destructive/10 text-destructive dark:border-destructive/40 dark:bg-destructive/20",
+const INVOICE_STATUS_TONES: Record<InvoiceStatus, StatusTone> = {
+  UNPAID: "neutral",
+  PARTIALLY_PAID: "warning",
+  PAID: "success",
+  OVERDUE: "danger",
+  OVERPAID: "info",
 }
 
-const APPROVAL_STATUS_STYLES: Record<ApprovalStatus, string> = {
-  PENDING:
-    "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
-  APPROVED:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200",
-  REJECTED: "border-border bg-muted/60 text-muted-foreground",
+const APPROVAL_STATUS_TONES: Record<ApprovalStatus, StatusTone> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "neutral",
 }
 
-const PAYMENT_STATUS_STYLES: Record<PaymentStatus, string> = {
-  VALID:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200",
-  PENDING_CANCELLATION:
-    "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
-  CANCELLED: "border-border bg-muted/60 text-muted-foreground line-through",
+const PAYMENT_STATUS_TONES: Record<PaymentStatus, StatusTone> = {
+  VALID: "success",
+  PENDING_CANCELLATION: "warning",
+  CANCELLED: "neutral",
 }
+
+// Giá trị máy chủ trả mà giao diện chưa biết: hiện đúng mã, màu trung tính, không để nhãn trống
+const toneOf = <T extends string>(tones: Record<T, StatusTone>, value: T) => STATUS_TONE[tones[value] ?? "neutral"]
 
 export function InvoiceStatusBadge({
   status,
@@ -47,9 +45,9 @@ export function InvoiceStatusBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("h-6 rounded-md px-2.5 text-xs font-medium", INVOICE_STATUS_STYLES[status], className)}
+      className={cn("h-6 rounded-md px-2.5 text-xs font-medium", toneOf(INVOICE_STATUS_TONES, status), className)}
     >
-      {INVOICE_STATUS_LABELS[status]}
+      {INVOICE_STATUS_LABELS[status] ?? status}
     </Badge>
   )
 }
@@ -64,14 +62,9 @@ export function InvoiceTypeBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn(
-        "h-5 rounded px-1.5 text-[11px] font-medium",
-        type === "SETTLEMENT" &&
-          "bg-violet-100 text-violet-900 dark:bg-violet-400/20 dark:text-violet-200",
-        className,
-      )}
+      className={cn("h-5 rounded px-1.5 text-[11px] font-medium", className)}
     >
-      {INVOICE_TYPE_LABELS[type]}
+      {INVOICE_TYPE_LABELS[type] ?? type}
     </Badge>
   )
 }
@@ -80,9 +73,9 @@ export function ApprovalStatusBadge({ status }: { status: ApprovalStatus }) {
   return (
     <Badge
       variant="outline"
-      className={cn("h-6 rounded-md px-2 text-xs font-medium", APPROVAL_STATUS_STYLES[status])}
+      className={cn("h-6 rounded-md px-2 text-xs font-medium", toneOf(APPROVAL_STATUS_TONES, status))}
     >
-      {APPROVAL_STATUS_LABELS[status]}
+      {APPROVAL_STATUS_LABELS[status] ?? status}
     </Badge>
   )
 }
@@ -91,9 +84,13 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   return (
     <Badge
       variant="outline"
-      className={cn("h-6 rounded-md px-2 text-xs font-medium", PAYMENT_STATUS_STYLES[status])}
+      className={cn(
+        "h-6 rounded-md px-2 text-xs font-medium",
+        toneOf(PAYMENT_STATUS_TONES, status),
+        status === "CANCELLED" && "line-through",
+      )}
     >
-      {PAYMENT_STATUS_LABELS[status]}
+      {PAYMENT_STATUS_LABELS[status] ?? status}
     </Badge>
   )
 }

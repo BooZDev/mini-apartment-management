@@ -117,7 +117,7 @@ function BillingSettingsContent({
 
         <div className="space-y-1.5">
           <Label htmlFor="default-billing-day">
-            Ngày thu gợi ý trong tháng (1 – 31) <span className="text-destructive">*</span>
+            Ngày thu gợi ý trong tháng (1-31) <span className="text-destructive">*</span>
           </Label>
           <Input
             id="default-billing-day"
@@ -137,7 +137,7 @@ function BillingSettingsContent({
 
         <div className="space-y-1.5">
           <Label htmlFor="default-payment-term-days">
-            Số ngày đến hạn thanh toán (0 – 60 ngày) <span className="text-destructive">*</span>
+            Số ngày đến hạn thanh toán (0-60 ngày) <span className="text-destructive">*</span>
           </Label>
           <Input
             id="default-payment-term-days"
@@ -167,7 +167,7 @@ function BillingSettingsContent({
             Hủy
           </Button>
           <Button type="submit" disabled={updateMutation.isPending}>
-            {updateMutation.isPending ? "Đang lưu..." : "Lưu thiết lập"}
+            {updateMutation.isPending ? "Đang lưu…" : "Lưu thiết lập"}
           </Button>
         </DialogFooter>
       </form>

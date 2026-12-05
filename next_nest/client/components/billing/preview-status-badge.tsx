@@ -1,14 +1,13 @@
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { STATUS_TONE } from "@/lib/status-tone"
 import { PREVIEW_ROOM_STATUS_LABELS, type PreviewRoomStatus } from "@/lib/types/billing"
 import { cn } from "@/lib/utils"
 
 const PREVIEW_STATUS_STYLES: Record<PreviewRoomStatus, string> = {
   READY: "border-primary/25 bg-primary/10 text-primary",
-  SKIPPED:
-    "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
-  ALREADY_ISSUED:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200",
+  SKIPPED: STATUS_TONE.warning,
+  ALREADY_ISSUED: STATUS_TONE.success,
 }
 
 const PREVIEW_STATUS_ICONS: Record<PreviewRoomStatus, typeof CheckCircle2> = {

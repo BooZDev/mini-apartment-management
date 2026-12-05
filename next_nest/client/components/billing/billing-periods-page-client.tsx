@@ -24,9 +24,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useBillingPeriods, useBillingSettings } from "@/hooks/use-billing"
 import { errorMessage } from "@/lib/api"
+import { STATUS_TONE } from "@/lib/status-tone"
 import { formatVnDate, formatVnDateTime } from "@/lib/format"
 import { canIssueInvoices, canScheduleBilling, canViewBilling, type User } from "@/lib/types/auth"
 import { formatBillingPeriod, type BillingPeriod } from "@/lib/types/billing"
+import { cn } from "@/lib/utils"
 import { BillingPeriodDialog } from "./billing-period-dialog"
 import { BillingSettingsDialog } from "./billing-settings-dialog"
 
@@ -45,7 +47,7 @@ function PeriodProgressBadge({ period }: { period: BillingPeriod }) {
   const { eligibleRoomCount, issuedInvoiceCount } = period
   if (eligibleRoomCount === 0 && issuedInvoiceCount === 0) {
     return (
-      <Badge variant="outline" className="h-6 rounded-md border-border bg-muted/50 px-2 text-xs text-muted-foreground">
+      <Badge variant="outline" className={cn("h-6 rounded-md px-2 text-xs", STATUS_TONE.neutral)}>
         Chưa có phòng thuê
       </Badge>
     )
@@ -54,7 +56,7 @@ function PeriodProgressBadge({ period }: { period: BillingPeriod }) {
     return (
       <Badge
         variant="outline"
-        className="h-6 rounded-md border-amber-200 bg-amber-50 px-2 text-xs font-medium text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200"
+        className={cn("h-6 rounded-md px-2 text-xs font-medium", STATUS_TONE.warning)}
       >
         Chưa phát hành (0/{eligibleRoomCount})
       </Badge>
@@ -64,7 +66,7 @@ function PeriodProgressBadge({ period }: { period: BillingPeriod }) {
     return (
       <Badge
         variant="outline"
-        className="h-6 rounded-md border-emerald-200 bg-emerald-50 px-2 text-xs font-medium text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200"
+        className={cn("h-6 rounded-md px-2 text-xs font-medium", STATUS_TONE.success)}
       >
         Đã phát hành đủ ({issuedInvoiceCount}/{eligibleRoomCount})
       </Badge>
@@ -73,7 +75,7 @@ function PeriodProgressBadge({ period }: { period: BillingPeriod }) {
   return (
     <Badge
       variant="outline"
-      className="h-6 rounded-md border-sky-200 bg-sky-50 px-2 text-xs font-medium text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-200"
+      className={cn("h-6 rounded-md px-2 text-xs font-medium", STATUS_TONE.info)}
     >
       Đang phát hành ({issuedInvoiceCount}/{eligibleRoomCount})
     </Badge>
@@ -207,6 +209,12 @@ function BillingPeriodsContent({ user }: { user: User }) {
                   </TableCell>
                 </TableRow>
               ))
+            ) : periodsQuery.isError ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
+                  Chưa tải được danh sách kỳ hóa đơn. Bấm Thử lại ở thông báo phía trên.
+                </TableCell>
+              </TableRow>
             ) : periods.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-36 text-center">

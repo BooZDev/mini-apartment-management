@@ -141,7 +141,7 @@ function PaymentsContent({ user }: { user: User }) {
 
       {/* Bộ lọc theo PAY-02 */}
       <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           <div className="space-y-1">
             <Label htmlFor="filter-room" className="text-xs text-muted-foreground">
               Phòng
@@ -334,27 +334,34 @@ function PaymentsContent({ user }: { user: User }) {
               <TableRow className="bg-muted/40">
                 <TableHead>Số biên lai</TableHead>
                 <TableHead>Hóa đơn / Phòng</TableHead>
-                <TableHead>Ngày nộp</TableHead>
                 <TableHead>Hình thức</TableHead>
                 <TableHead>Người nộp</TableHead>
                 <TableHead className="text-right">Số tiền</TableHead>
                 <TableHead>Trạng thái</TableHead>
                 <TableHead>Người ghi nhận</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only 2xl:not-sr-only">Thao tác</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {paymentsQuery.isPending && !invalidDateRange ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell colSpan={9}>
+                    <TableCell colSpan={8}>
                       <Skeleton className="h-8 w-full" />
                     </TableCell>
                   </TableRow>
                 ))
+              ) : paymentsQuery.isError && !invalidDateRange ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-24 text-center text-sm text-muted-foreground">
+                    Chưa tải được danh sách thanh toán. Bấm Thử lại ở thông báo phía trên.
+                  </TableCell>
+                </TableRow>
               ) : payments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-40 text-center">
+                  <TableCell colSpan={8} className="h-40 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-4">
                       <Wallet className="size-8 text-muted-foreground/60" />
                       <p className="text-sm font-medium">Chưa có giao dịch thanh toán nào</p>
@@ -391,12 +398,14 @@ function PaymentsContent({ user }: { user: User }) {
                       >
                         {payment.receiptNumber}
                       </button>
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        Nộp ngày {formatVnDate(payment.paidOn)}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="font-medium tabular-nums">{payment.invoiceCode}</div>
                       <div className="text-xs text-muted-foreground">Phòng {payment.roomCode}</div>
                     </TableCell>
-                    <TableCell className="tabular-nums">{formatVnDate(payment.paidOn)}</TableCell>
                     <TableCell>
                       <PaymentMethodBadge method={payment.method} />
                       {payment.referenceCode && (
@@ -405,7 +414,8 @@ function PaymentsContent({ user }: { user: User }) {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>
+                    {/* Tên dài được xuống dòng để bảng vừa khung, không che cột Thao tác */}
+                    <TableCell className="whitespace-normal">
                       <div className="font-medium">{payment.payer.name}</div>
                       {!payment.payer.occupantId && (
                         <div className="text-[11px] text-muted-foreground">Người nộp khác</div>
@@ -422,11 +432,11 @@ function PaymentsContent({ user }: { user: User }) {
                     <TableCell>
                       <PaymentStatusBadge status={payment.status} />
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="whitespace-normal text-xs">
                       <div className="font-medium text-foreground">
                         {payment.recordedBy?.fullName ?? EMPTY}
                       </div>
-                      <div className="text-muted-foreground tabular-nums">
+                      <div className="whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatVnDateTime(payment.recordedAt)}
                       </div>
                     </TableCell>
@@ -436,9 +446,11 @@ function PaymentsContent({ user }: { user: User }) {
                         variant="outline"
                         size="sm"
                         onClick={() => setDetailPaymentId(payment.id)}
+                        title="Chi tiết"
                       >
-                        <Eye className="mr-1.5 size-3.5" />
-                        Chi tiết
+                        {/* Dưới 1536px chỉ hiện biểu tượng để bảng vừa khung; tên nút vẫn đọc được bằng trình đọc màn hình */}
+                        <Eye className="size-3.5 2xl:mr-1.5" />
+                        <span className="sr-only 2xl:not-sr-only">Chi tiết</span>
                       </Button>
                     </TableCell>
                   </TableRow>

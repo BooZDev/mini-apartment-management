@@ -168,8 +168,8 @@ function IssueConfirmDialogContent({
         )}
 
         {skippedCount > 0 && (
-          <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
-            <AlertTriangle className="size-4" />
+          <Alert className="border-status-warning/30 bg-status-warning/10">
+            <AlertTriangle className="size-4 text-status-warning" />
             <AlertDescription>
               Có <strong>{skippedCount} phòng thiếu dữ liệu</strong> sẽ bị bỏ qua và không phát hành hóa đơn trong đợt
               này. Bạn có thể bổ sung chỉ số/đơn giá rồi phát hành bổ sung sau.
@@ -194,7 +194,7 @@ function IssueConfirmDialogContent({
           disabled={issueMutation.isPending || selectedRooms.length === 0}
         >
           <Send className="mr-1.5 size-4" />
-          {issueMutation.isPending ? "Đang phát hành..." : `Phát hành (${selectedRooms.length} phòng)`}
+          {issueMutation.isPending ? "Đang phát hành…" : `Phát hành (${selectedRooms.length} phòng)`}
         </Button>
       </DialogFooter>
     </DialogContent>

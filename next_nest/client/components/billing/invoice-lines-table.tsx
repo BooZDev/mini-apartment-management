@@ -1,7 +1,9 @@
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatVnd } from "@/lib/format"
+import { STATUS_TONE } from "@/lib/status-tone"
 import { CALCULATION_METHOD_LABELS, type InvoiceLine } from "@/lib/types/billing"
+import { cn } from "@/lib/utils"
 
 function formatSignedVnd(amount: number): string {
   if (amount > 0) return `+${formatVnd(amount)}`
@@ -59,14 +61,14 @@ export function InvoiceLinesTable({
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {hasMeter && (
                       <Badge variant="secondary" className="font-normal tabular-nums">
-                        Chỉ số: {line.previousReading!.toLocaleString("vi-VN")} →{" "}
+                        Chỉ số: {line.previousReading!.toLocaleString("vi-VN")} đến{" "}
                         {line.currentReading!.toLocaleString("vi-VN")}
                       </Badge>
                     )}
                     {hasProration && (
                       <Badge
                         variant="outline"
-                        className="border-sky-200 bg-sky-50 font-normal text-sky-800 tabular-nums dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-200"
+                        className={cn("font-normal tabular-nums", STATUS_TONE.info)}
                       >
                         Lẻ tháng: {line.daysCharged}/{line.daysInPeriod} ngày
                       </Badge>

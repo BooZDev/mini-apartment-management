@@ -12,6 +12,7 @@ const dim = (start) => Number(lastDay(start).slice(8));
 const prorate = (q, price, dc, days) => Math.floor((2 * q * price * dc + days) / (2 * days));
 const roundTotal = (s) => Math.floor((s + 500) / 1000) * 1000;
 const key = () => crypto.randomUUID();
+const vnDueDate = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 const person = (fullName, idNumber, extra = {}) => ({
   fullName,
@@ -323,6 +324,8 @@ async function main() {
   check('TEN-06 hợp đồng, người ở chỉ họ tên', r.status === 200 && r.body.data.id === k1.id && r.body.data.occupants.every((o) => !('phone' in o)), r.body);
   r = await tenant.get('/notifications');
   check('NTF-01 có thông báo hóa đơn mới', r.body.data.some((n) => n.type === 'INVOICE_ISSUED' && n.relatedId === inv1.id) && r.body.meta.unreadCount >= 1, r.body);
+  const issuedNote = r.body.data.find((n) => n.type === 'INVOICE_ISSUED' && n.relatedId === inv1.id);
+  check('NTF-01 hạn thanh toán ghi theo ngày Việt Nam', issuedNote?.message.endsWith(`hạn thanh toán ${vnDueDate(inv1.dueDate)}`), issuedNote);
 
   r = await tenant.post('/me/requests', { type: 'MAINTENANCE', title: 'Bóng đèn hỏng', description: 'Phòng tắm' });
   check('TEN-07 yêu cầu sửa chữa: NEW', r.status === 201 && r.body.data.status === 'NEW' && r.body.data.roomCode === 'B101', r.body);
@@ -412,6 +415,9 @@ async function main() {
   check('CTR-04 tiền cọc: cấn trừ, trả lại', ended?.deposit.applied === applied && ended.deposit.refund === 3000000 - applied && ended.contract.depositApplied === applied && ended.contract.depositRefundAmount === 3000000 - applied, ended?.deposit);
   check('CTR-04 chỉ số trả phòng lưu trên hợp đồng', ended?.contract.finalReadings.length === 2 && ended.contract.settlementInvoiceId === ended.settlementInvoice.id, ended?.contract);
   check('Người ở rời đi cùng ngày kết thúc', ended?.contract.occupants.every((o) => o.moveOutDate !== null), ended?.contract.occupants);
+  r = await tenant.get('/notifications');
+  const settlementNote = r.body?.data?.find((n) => n.relatedId === ended?.settlementInvoice.id);
+  check('CTR-04 thông báo hóa đơn thanh lý ghi hạn theo ngày Việt Nam', settlementNote?.message.endsWith(`hạn thanh toán ${vnDueDate(ended.settlementInvoice.dueDate)}`), settlementNote ?? r.body);
   r = await manager.post(`/contracts/${k1.id}/end`, { ...end, endNote: 'Trả phòng đúng hạn' }, { 'Idempotency-Key': endKey });
   check('CTR-04 gửi lặp cùng khóa: trả lại kết quả cũ', r.status === 200 && r.body.data.settlementInvoice.id === ended.settlementInvoice.id, r.body);
   r = await manager.post(`/contracts/${k1.id}/end`, end);

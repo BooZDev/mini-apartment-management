@@ -510,7 +510,7 @@ function RecordPaymentDialogBody({
             <Input
               value={invoiceSearch}
               onChange={(e) => setInvoiceSearch(e.target.value)}
-              placeholder="Tìm theo mã hóa đơn (HD-...) hoặc mã phòng (P101)..."
+              placeholder="Tìm theo mã hóa đơn (HD-202612-P101) hoặc mã phòng (P101)…"
               className="pl-8"
               aria-label="Tìm hóa đơn theo mã hóa đơn hoặc mã phòng"
             />
@@ -658,7 +658,7 @@ function RecordPaymentDialogBody({
               <Alert className="border-status-info/30 bg-status-info/10 py-2 text-status-info">
                 <Info className="size-4" />
                 <AlertDescription className="text-xs text-status-info">
-                  Hóa đơn đã quá hạn thanh toán — hệ thống vẫn ghi nhận thanh toán bình thường và không tính phí phạt.
+                  Hóa đơn đã quá hạn thanh toán. Hệ thống vẫn ghi nhận thanh toán bình thường và không tính phí phạt.
                 </AlertDescription>
               </Alert>
             )}
@@ -717,8 +717,8 @@ function RecordPaymentDialogBody({
               ) : projectedBalance !== null ? (
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {projectedBalance === 0
-                    ? "Trả đủ — hóa đơn sẽ chuyển sang Đã thanh toán."
-                    : `Thanh toán một phần — còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
+                    ? "Trả đủ: hóa đơn sẽ chuyển sang Đã thanh toán."
+                    : `Thanh toán một phần, còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
                 </p>
               ) : hasValidAmount ? (
                 <p className="text-xs text-muted-foreground tabular-nums">{formatVnd(parsedAmount)}</p>
@@ -823,7 +823,7 @@ function RecordPaymentDialogBody({
                       !activeInvoice
                         ? "Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác"
                         : payersQuery.isPending
-                          ? "Đang tải danh sách người ở..."
+                          ? "Đang tải danh sách người ở…"
                           : "Chọn người nộp tiền"
                     }
                   />
@@ -858,7 +858,7 @@ function RecordPaymentDialogBody({
                 </Label>
                 <Input
                   id="payment-payer-name"
-                  placeholder="Nhập họ tên người nộp..."
+                  placeholder="Nhập họ tên người nộp…"
                   maxLength={100}
                   {...form.register("payerName", {
                     onChange: () => {
@@ -883,7 +883,7 @@ function RecordPaymentDialogBody({
               id="payment-note"
               rows={2}
               maxLength={500}
-              placeholder="Ghi chú thêm về lần thanh toán (không bắt buộc)..."
+              placeholder="Ghi chú thêm về lần thanh toán (không bắt buộc)…"
               {...form.register("note")}
               aria-invalid={Boolean(form.formState.errors.note)}
             />
@@ -899,7 +899,7 @@ function RecordPaymentDialogBody({
           </Button>
           <Button type="submit" disabled={createMutation.isPending}>
             <Wallet className="mr-1.5 size-4" />
-            {createMutation.isPending ? "Đang lưu..." : "Lưu thanh toán"}
+            {createMutation.isPending ? "Đang lưu…" : "Lưu thanh toán"}
           </Button>
         </DialogFooter>
       </form>

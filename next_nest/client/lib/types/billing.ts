@@ -8,13 +8,18 @@ export type CalculationMethod =
 
 export type PreviewRoomStatus = "READY" | "SKIPPED" | "ALREADY_ISSUED"
 
-export type SkipReason = "MISSING_METER_READING" | "MISSING_PRICE"
+export type SkipReason = "METER_REPLACEMENT_PENDING" | "MISSING_METER_READING" | "MISSING_PRICE"
 
-export type InvoiceType = "MONTHLY" | "SETTLEMENT"
+export type InvoiceType = "MONTHLY" | "SETTLEMENT" | "RENT_CYCLE"
 
-export type InvoiceStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE"
+/** OVERPAID: trả thừa, chờ hoàn tiền (BR-39). */
+export type InvoiceStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "OVERPAID"
 
-export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT"
+/** DEPOSIT: cấn trừ tiền cọc khi thanh lý; CREDIT: cấn trừ tiền trả thừa của hóa đơn khác (REF-01). */
+export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT" | "CREDIT"
+
+/** OFFSET: cấn trừ tiền trả thừa sang hóa đơn còn nợ khác của cùng hợp đồng. */
+export type RefundMethod = "CASH" | "BANK_TRANSFER" | "OFFSET"
 
 export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
 
@@ -146,8 +151,15 @@ export type InvoiceSummary = {
   adjustmentTotal: number
   amountDue: number
   paidAmount: number
+  /** Tiền trả thừa đã hoàn hoặc đã cấn trừ (REF-01). */
+  refundedAmount: number
   balance: number
+  /** Tiền trả thừa còn chờ hoàn. */
+  refundDue: number
   status: InvoiceStatus
+  /** Khoảng ngày của hóa đơn tiền phòng theo chu kỳ (RENT_CYCLE), các loại khác là null. */
+  coverageFrom: string | null
+  coverageTo: string | null
 }
 
 export type InvoiceAdjustment = {
@@ -187,12 +199,31 @@ export type InvoicePayment = {
 }
 
 /** Chi tiết hóa đơn (INV-02). */
+export type InvoiceRefund = {
+  id: string
+  refundNumber: string
+  invoiceId: string
+  invoiceCode: string
+  roomCode: string
+  amount: number
+  method: RefundMethod
+  targetInvoice: { id: string; code: string | null } | null
+  creditPaymentId: string | null
+  recipientName: string | null
+  referenceCode: string | null
+  refundedOn: string
+  note: string | null
+  recordedBy?: UserRef
+  recordedAt: string | null
+}
+
 export type Invoice = InvoiceSummary & {
   lines: InvoiceLine[]
   subtotal: number
   roundingAmount: number
   adjustments: InvoiceAdjustment[]
   payments: InvoicePayment[]
+  refunds: InvoiceRefund[]
 }
 
 export type InvoiceSortField = "billingDate" | "dueDate" | "roomCode" | "balance" | "totalAmount" | "issuedAt"
@@ -226,6 +257,7 @@ export const PREVIEW_ROOM_STATUS_LABELS: Record<PreviewRoomStatus, string> = {
 }
 
 export const SKIP_REASON_LABELS: Record<string, string> = {
+  METER_REPLACEMENT_PENDING: "Phiếu thay công tơ chờ duyệt",
   MISSING_METER_READING: "Thiếu chỉ số điện/nước",
   MISSING_PRICE: "Thiếu đơn giá hiệu lực",
   ALREADY_ISSUED: "Đã phát hành trước đó",
@@ -236,6 +268,7 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   PARTIALLY_PAID: "Thanh toán một phần",
   PAID: "Đã thanh toán",
   OVERDUE: "Quá hạn",
+  OVERPAID: "Trả thừa",
 }
 
 export const INVOICE_STATUS_OPTIONS: { value: InvoiceStatus; label: string }[] = [
@@ -243,17 +276,26 @@ export const INVOICE_STATUS_OPTIONS: { value: InvoiceStatus; label: string }[] =
   { value: "PARTIALLY_PAID", label: INVOICE_STATUS_LABELS.PARTIALLY_PAID },
   { value: "OVERDUE", label: INVOICE_STATUS_LABELS.OVERDUE },
   { value: "PAID", label: INVOICE_STATUS_LABELS.PAID },
+  { value: "OVERPAID", label: INVOICE_STATUS_LABELS.OVERPAID },
 ]
 
 export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
   MONTHLY: "Hóa đơn tháng",
   SETTLEMENT: "Hóa đơn thanh lý",
+  RENT_CYCLE: "Hóa đơn kỳ thuê",
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CASH: "Tiền mặt",
   BANK_TRANSFER: "Chuyển khoản",
   DEPOSIT: "Cấn trừ tiền cọc",
+  CREDIT: "Cấn trừ tiền trả thừa",
+}
+
+export const REFUND_METHOD_LABELS: Record<RefundMethod, string> = {
+  CASH: "Trả lại bằng tiền mặt",
+  BANK_TRANSFER: "Trả lại qua chuyển khoản",
+  OFFSET: "Cấn trừ sang hóa đơn khác",
 }
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

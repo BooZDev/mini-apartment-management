@@ -7,6 +7,7 @@ import {
   FileDiff,
   FileText,
   ReceiptText,
+  Undo2,
   Wallet,
 } from "lucide-react"
 import Link from "next/link"
@@ -21,7 +22,7 @@ import { useInvoice } from "@/hooks/use-invoices"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
 import { canViewBilling } from "@/lib/types/auth"
-import { formatBillingPeriod, PAYMENT_METHOD_LABELS } from "@/lib/types/billing"
+import { formatBillingPeriod, PAYMENT_METHOD_LABELS, REFUND_METHOD_LABELS } from "@/lib/types/billing"
 import {
   ApprovalStatusBadge,
   InvoiceStatusBadge,
@@ -151,7 +152,10 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
           <CardContent className="py-4">
             <p className="text-xs font-medium text-muted-foreground">Số phải trả</p>
             <p className="mt-1 text-2xl font-bold text-primary tabular-nums">{formatVnd(invoice.amountDue)}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Đã trả: {formatVnd(invoice.paidAmount)}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Đã trả: {formatVnd(invoice.paidAmount)}
+              {invoice.refundedAmount > 0 && `, đã hoàn lại ${formatVnd(invoice.refundedAmount)}`}
+            </p>
           </CardContent>
         </Card>
 
@@ -160,12 +164,16 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
             <p className="text-xs font-medium text-muted-foreground">Còn nợ</p>
             <p
               className={`mt-1 text-2xl font-bold tabular-nums ${
-                invoice.balance > 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-300"
+                invoice.balance > 0 ? "text-status-danger" : "text-status-success"
               }`}
             >
               {formatVnd(invoice.balance)}
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Hạn: {formatVnDate(invoice.dueDate)}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {invoice.refundDue > 0
+                ? `Trả thừa ${formatVnd(invoice.refundDue)}, đang chờ hoàn lại`
+                : `Hạn: ${formatVnDate(invoice.dueDate)}`}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -191,7 +199,11 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
             <div className="space-y-1">
               <dt className="text-xs font-medium text-muted-foreground">Kỳ hóa đơn</dt>
               <dd className="text-sm font-semibold tabular-nums">
-                {invoice.period ? formatBillingPeriod(invoice.period) : EMPTY}
+                {invoice.period
+                  ? formatBillingPeriod(invoice.period)
+                  : invoice.coverageFrom && invoice.coverageTo
+                    ? `${formatVnDate(invoice.coverageFrom)} đến ${formatVnDate(invoice.coverageTo)}`
+                    : EMPTY}
               </dd>
             </div>
             <div className="space-y-1">
@@ -341,6 +353,78 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Phiếu hoàn tiền trả thừa (REF-01, chỉ xem theo dữ liệu INV-02) */}
+      {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
+        <Card className="gap-4 rounded-2xl shadow-xs">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Undo2 className="size-4 text-primary" />
+              Hoàn tiền trả thừa ({invoice.refunds.length})
+            </CardTitle>
+            <CardDescription>
+              {invoice.refundDue > 0
+                ? `Còn ${formatVnd(invoice.refundDue)} trả thừa chưa hoàn: trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng.`
+                : "Phần trả thừa của hóa đơn này đã được xử lý xong."}
+            </CardDescription>
+          </CardHeader>
+          {invoice.refunds.length > 0 && (
+            <CardContent>
+              <div className="overflow-hidden rounded-xl border">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/40">
+                      <TableHead>Số phiếu</TableHead>
+                      <TableHead>Ngày</TableHead>
+                      <TableHead>Cách hoàn</TableHead>
+                      <TableHead>Người lập</TableHead>
+                      <TableHead className="text-right">Số tiền</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoice.refunds.map((refund) => (
+                      <TableRow key={refund.id}>
+                        <TableCell className="font-medium tabular-nums">{refund.refundNumber}</TableCell>
+                        <TableCell className="tabular-nums">{formatVnDate(refund.refundedOn)}</TableCell>
+                        <TableCell>
+                          <div>{REFUND_METHOD_LABELS[refund.method] ?? refund.method}</div>
+                          {refund.targetInvoice && (
+                            <div className="text-xs text-muted-foreground">
+                              Trừ vào hóa đơn{" "}
+                              <Link
+                                href={`/invoices/${refund.targetInvoice.id}`}
+                                className="font-medium text-foreground underline underline-offset-4"
+                              >
+                                {refund.targetInvoice.code ?? "còn nợ khác"}
+                              </Link>
+                            </div>
+                          )}
+                          {refund.recipientName && (
+                            <div className="text-xs text-muted-foreground">Người nhận: {refund.recipientName}</div>
+                          )}
+                          {refund.referenceCode && (
+                            <div className="text-xs text-muted-foreground">Mã GD: {refund.referenceCode}</div>
+                          )}
+                          {refund.note && (
+                            <div className="text-xs break-words text-muted-foreground">Ghi chú: {refund.note}</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div>{refund.recordedBy?.fullName ?? EMPTY}</div>
+                          <div className="text-muted-foreground">{formatVnDateTime(refund.recordedAt)}</div>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {formatSignedVnd(-refund.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      )}
     </div>
   )
 }

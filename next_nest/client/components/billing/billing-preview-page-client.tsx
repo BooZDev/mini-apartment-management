@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useBillingPeriod, useBillingPreview } from "@/hooks/use-billing"
 import { errorMessage } from "@/lib/api"
+import { STATUS_TONE } from "@/lib/status-tone"
 import { formatVnd, formatVnDate } from "@/lib/format"
 import { canIssueInvoices } from "@/lib/types/auth"
 import {
@@ -230,8 +231,8 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
 
       {/* Kết quả sau khi vừa phát hành (BIL-05) */}
       {lastIssueResult && (
-        <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-100">
-          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-300" />
+        <Alert className="border-status-success/30 bg-status-success/10">
+          <CheckCircle2 className="size-4 text-status-success" />
           <AlertTitle>Kết quả phát hành đợt vừa rồi</AlertTitle>
           <AlertDescription className="space-y-2">
             <p>
@@ -278,7 +279,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
         <Card className="rounded-2xl shadow-xs">
           <CardContent className="py-4">
             <p className="text-xs font-medium text-muted-foreground">Thiếu dữ liệu (bỏ qua)</p>
-            <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-300">
+            <p className="mt-1 text-2xl font-bold text-status-warning tabular-nums">
               {preview.summary.skippedCount}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">Cần bổ sung chỉ số hoặc đơn giá</p>
@@ -288,7 +289,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
         <Card className="rounded-2xl shadow-xs">
           <CardContent className="py-4">
             <p className="text-xs font-medium text-muted-foreground">Đã phát hành</p>
-            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-300">
+            <p className="mt-1 text-2xl font-bold text-status-success tabular-nums">
               {preview.summary.alreadyIssuedCount}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">Không tạo hóa đơn trùng kỳ</p>
@@ -310,8 +311,8 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
 
       {/* Cảnh báo chi tiết các phòng thiếu dữ liệu (AC-15-04) */}
       {skippedRooms.length > 0 && (
-        <Alert className="border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
-          <AlertTriangle className="size-4 text-amber-600 dark:text-amber-300" />
+        <Alert className="border-status-warning/30 bg-status-warning/10">
+          <AlertTriangle className="size-4 text-status-warning" />
           <AlertTitle>Có {skippedRooms.length} phòng chưa đủ dữ liệu để phát hành</AlertTitle>
           <AlertDescription className="space-y-1.5">
             <p>Các phòng dưới đây sẽ không được phát hành hóa đơn; các phòng đủ dữ liệu vẫn phát hành bình thường:</p>
@@ -366,7 +367,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Lọc mã phòng, người thuê..."
+            placeholder="Lọc mã phòng, người thuê…"
             className="pl-8"
           />
         </div>
@@ -492,7 +493,7 @@ function PreviewRoomRow({
             {hasProration && (
               <Badge
                 variant="outline"
-                className="h-6 rounded-md border-sky-200 bg-sky-50 px-2 text-[11px] font-normal text-sky-800 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-200"
+                className={cn("h-6 rounded-md px-2 text-[11px] font-normal", STATUS_TONE.info)}
               >
                 Tính theo ngày
               </Badge>
@@ -501,7 +502,7 @@ function PreviewRoomRow({
         </TableCell>
         <TableCell className="max-w-xs text-xs">
           {isSkipped ? (
-            <span className="font-medium text-amber-800 dark:text-amber-300">
+            <span className="font-medium text-status-warning">
               {room.missingItems.length > 0
                 ? `Thiếu: ${room.missingItems.join(", ")}`
                 : room.skipReasons.map((r) => SKIP_REASON_LABELS[r] ?? r).join(", ")}
@@ -541,8 +542,8 @@ function PreviewRoomRow({
           <TableCell colSpan={8} className="p-4">
             <div className="space-y-3">
               {isSkipped && room.missingItems.length > 0 && (
-                <Alert className="border-amber-200 bg-amber-50 py-2.5 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
-                  <AlertTriangle className="size-4" />
+                <Alert className="border-status-warning/30 bg-status-warning/10 py-2.5">
+                  <AlertTriangle className="size-4 text-status-warning" />
                   <AlertDescription className="text-xs">
                     Phòng <strong>{room.roomCode}</strong> chưa phát hành được do thiếu:{" "}
                     <strong>{room.missingItems.join(", ")}</strong>. Tổng tiền bên dưới chỉ là phần tạm tính từ các

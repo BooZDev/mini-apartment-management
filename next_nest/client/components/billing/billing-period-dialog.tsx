@@ -231,7 +231,7 @@ function CreateBillingPeriodContent({
             Hủy
           </Button>
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Đang lưu..." : "Lên lịch kỳ thu"}
+            {createMutation.isPending ? "Đang lưu…" : "Lên lịch kỳ thu"}
           </Button>
         </DialogFooter>
       </form>
@@ -336,7 +336,7 @@ function EditBillingPeriodContent({ period, onClose }: { period: BillingPeriod; 
             Hủy
           </Button>
           <Button type="submit" disabled={updateMutation.isPending}>
-            {updateMutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
+            {updateMutation.isPending ? "Đang lưu…" : "Lưu thay đổi"}
           </Button>
         </DialogFooter>
       </form>

@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  Banknote,
   BarChart3,
   Building2,
   CalendarClock,
@@ -128,6 +129,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: CircleDollarSign,
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
+      },
+      {
+        label: "Khoản chi",
+        href: "/expenses",
+        icon: Banknote,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER", "ACCOUNTANT"]),
       },
     ],
   },
