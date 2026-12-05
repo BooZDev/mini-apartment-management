@@ -21,6 +21,8 @@ import { useCurrentUser } from "@/hooks/use-auth"
 import { usePayment } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
+import { canRecordPayments } from "@/lib/types/auth"
+import { RequestCancellationDialog } from "./request-cancellation-dialog"
 
 export function PaymentDetailDialog({
   paymentId,
@@ -37,6 +39,12 @@ export function PaymentDetailDialog({
   const [copied, setCopied] = useState(false)
 
   const payment = paymentQuery.data
+  const [showCancelRequest, setShowCancelRequest] = useState(false)
+  // PAY-05: chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
+  const canRequestCancel =
+    canRecordPayments(user?.roles) &&
+    payment?.status === "VALID" &&
+    (payment.method === "CASH" || payment.method === "BANK_TRANSFER")
 
   const handleCopyReceipt = async (receiptNumber: string) => {
     try {
@@ -198,6 +206,11 @@ export function PaymentDetailDialog({
         )}
 
         <DialogFooter>
+          {payment && canRequestCancel && (
+            <Button type="button" variant="outline" onClick={() => setShowCancelRequest(true)}>
+              Gửi yêu cầu hủy
+            </Button>
+          )}
           {payment && canSeeReceipt && (
             <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
               Xem biên lai
@@ -208,6 +221,15 @@ export function PaymentDetailDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Giữ hộp gửi khi đang mở: gửi xong phiếu thành "Chờ duyệt hủy" nhưng hộp phải tự đóng và báo kết quả */}
+      {payment && (canRequestCancel || showCancelRequest) && (
+        <RequestCancellationDialog
+          payment={payment}
+          open={showCancelRequest}
+          onOpenChange={setShowCancelRequest}
+        />
+      )}
     </Dialog>
   )
 }
