@@ -122,7 +122,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => canViewContracts(u.roles) || isTenant(u.roles),
       },
-      { label: "Dịch vụ & Điện nước", href: "/utilities", icon: Zap },
+      {
+        label: "Dịch vụ & Điện nước",
+        href: "/utilities",
+        icon: Zap,
+        ready: true,
+        visible: (u) => u.roles.includes("MANAGER"),
+      },
       {
         label: "Bảng giá khoản thu",
         href: "/charge-types",
