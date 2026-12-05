@@ -5,6 +5,7 @@ import {
   Building2,
   CircleDollarSign,
   FileText,
+  HandCoins,
   KeyRound,
   LogOut,
   ReceiptText,
@@ -128,6 +129,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Báo cáo & Thống kê",
     items: [
+      {
+        label: "Công nợ theo phòng",
+        href: "/reports/debts",
+        icon: HandCoins,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
+      },
       {
         label: "Doanh thu theo tháng",
         href: "/reports/revenue",
