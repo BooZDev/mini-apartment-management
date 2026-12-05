@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
+import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,7 +57,6 @@ import {
   parseMoneyInput,
   type CreatePaymentFormValues,
 } from "@/lib/validations/payment.schema"
-import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "./payment-badges"
 
 const UNPAID_STATUSES: InvoiceStatus[] = ["UNPAID", "PARTIALLY_PAID", "OVERDUE"]
 

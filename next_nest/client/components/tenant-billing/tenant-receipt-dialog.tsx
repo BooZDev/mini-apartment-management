@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { Printer } from "lucide-react"
+import { PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -12,8 +13,7 @@ import { useMyReceipt } from "@/hooks/use-tenant-billing"
 import { errorMessage } from "@/lib/api"
 import { getPaymentReceipt } from "@/lib/api/payments"
 import { formatVnDate, formatVnd } from "@/lib/format"
-import { formatBillingPeriod } from "@/lib/types/billing"
-import { formatPaymentMethod, PaymentStatusBadge } from "./tenant-billing-status-badge"
+import { formatBillingPeriod, PAYMENT_METHOD_LABELS } from "@/lib/types/billing"
 
 export function TenantReceiptDialog({
   paymentId,
@@ -81,7 +81,7 @@ export function TenantReceiptDialog({
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Hình thức</p>
-                <p className="font-medium">{formatPaymentMethod(receipt.method)}</p>
+                <p className="font-medium">{PAYMENT_METHOD_LABELS[receipt.method] ?? receipt.method}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Người nộp</p>

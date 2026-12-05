@@ -3,6 +3,7 @@
 import { AlertCircle, Check, Copy, ReceiptText } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { PaymentMethodBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,7 +21,6 @@ import { useCurrentUser } from "@/hooks/use-auth"
 import { usePayment } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
-import { PaymentMethodBadge, PaymentStatusBadge } from "./payment-badges"
 
 export function PaymentDetailDialog({
   paymentId,

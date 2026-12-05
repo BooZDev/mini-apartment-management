@@ -1,12 +1,15 @@
+import { ArrowLeftRight, Banknote, Landmark, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import {
   APPROVAL_STATUS_LABELS,
   INVOICE_STATUS_LABELS,
   INVOICE_TYPE_LABELS,
+  PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
   type ApprovalStatus,
   type InvoiceStatus,
   type InvoiceType,
+  type PaymentMethod,
   type PaymentStatus,
 } from "@/lib/types/billing"
 import { STATUS_TONE, type StatusTone } from "@/lib/status-tone"
@@ -91,6 +94,23 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
       )}
     >
       {PAYMENT_STATUS_LABELS[status] ?? status}
+    </Badge>
+  )
+}
+
+const PAYMENT_METHOD_ICONS: Record<PaymentMethod, typeof Banknote> = {
+  CASH: Banknote,
+  BANK_TRANSFER: Landmark,
+  DEPOSIT: ShieldCheck,
+  CREDIT: ArrowLeftRight,
+}
+
+export function PaymentMethodBadge({ method }: { method: PaymentMethod }) {
+  const Icon = PAYMENT_METHOD_ICONS[method] ?? ArrowLeftRight
+  return (
+    <Badge variant="secondary" className="h-6 gap-1 rounded-md px-2 text-xs font-medium">
+      <Icon className="size-3.5 shrink-0" />
+      <span>{PAYMENT_METHOD_LABELS[method] ?? method}</span>
     </Badge>
   )
 }

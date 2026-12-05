@@ -1,6 +1,6 @@
-import type { StatusTone } from "@/lib/status-tone"
 import {
   PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
   type InvoiceStatus,
   type InvoiceType,
   type PaymentMethod,
@@ -127,25 +127,11 @@ export const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] =
   { value: "CREDIT", label: PAYMENT_METHOD_LABELS.CREDIT },
 ]
 
-export const PAYMENT_STATUS_META: Record<PaymentStatus, { label: string; tone: StatusTone }> = {
-  VALID: { label: "Hợp lệ", tone: "success" },
-  PENDING_CANCELLATION: { label: "Chờ duyệt hủy", tone: "warning" },
-  CANCELLED: { label: "Đã hủy", tone: "danger" },
-}
-
 export const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string }[] = [
-  { value: "VALID", label: PAYMENT_STATUS_META.VALID.label },
-  { value: "PENDING_CANCELLATION", label: PAYMENT_STATUS_META.PENDING_CANCELLATION.label },
-  { value: "CANCELLED", label: PAYMENT_STATUS_META.CANCELLED.label },
+  { value: "VALID", label: PAYMENT_STATUS_LABELS.VALID },
+  { value: "PENDING_CANCELLATION", label: PAYMENT_STATUS_LABELS.PENDING_CANCELLATION },
+  { value: "CANCELLED", label: PAYMENT_STATUS_LABELS.CANCELLED },
 ]
-
-export const INVOICE_STATUS_META: Record<InvoiceStatus, { label: string; tone: StatusTone }> = {
-  UNPAID: { label: "Chưa thanh toán", tone: "neutral" },
-  PARTIALLY_PAID: { label: "Thanh toán một phần", tone: "warning" },
-  PAID: { label: "Đã thanh toán", tone: "success" },
-  OVERDUE: { label: "Quá hạn", tone: "danger" },
-  OVERPAID: { label: "Trả thừa", tone: "info" },
-}
 
 /** Trả về chuỗi UUID v4 hợp lệ để gửi header `Idempotency-Key` (API Spec mục 2.7). */
 export function createIdempotencyKey(): string {

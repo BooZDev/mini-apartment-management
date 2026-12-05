@@ -4,6 +4,7 @@ import { CalendarClock, Eye, FileText, History, Receipt, Wallet } from "lucide-r
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
+import { InvoiceStatusBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,22 +18,18 @@ import { errorMessage } from "@/lib/api"
 import { EMPTY, formatDateRange, formatVnDate, formatVnd } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
-import { formatBillingPeriod, type InvoiceStatus } from "@/lib/types/billing"
 import {
-  formatInvoiceType,
-  formatPaymentMethod,
-  InvoiceStatusBadge,
-  PaymentStatusBadge,
-} from "./tenant-billing-status-badge"
+  formatBillingPeriod,
+  INVOICE_STATUS_OPTIONS,
+  INVOICE_TYPE_LABELS,
+  PAYMENT_METHOD_LABELS,
+  type InvoiceStatus,
+} from "@/lib/types/billing"
 import { TenantReceiptDialog } from "./tenant-receipt-dialog"
 
 const STATUS_FILTER_OPTIONS: { value: "ALL" | InvoiceStatus; label: string }[] = [
   { value: "ALL", label: "Tất cả trạng thái" },
-  { value: "UNPAID", label: "Chờ thanh toán" },
-  { value: "PARTIALLY_PAID", label: "Thanh toán một phần" },
-  { value: "OVERDUE", label: "Quá hạn" },
-  { value: "PAID", label: "Đã thanh toán đủ" },
-  { value: "OVERPAID", label: "Nộp dư" },
+  ...INVOICE_STATUS_OPTIONS,
 ]
 
 function TenantInvoicesWorkspace({ user }: { user: User }) {
@@ -224,7 +221,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                         <TableRow key={inv.id}>
                           <TableCell>
                             <div className="font-medium">
-                              {inv.period ? `Kỳ ${formatBillingPeriod(inv.period)}` : formatInvoiceType(inv.invoiceType)}
+                              {inv.period ? `Kỳ ${formatBillingPeriod(inv.period)}` : INVOICE_TYPE_LABELS[inv.invoiceType] ?? inv.invoiceType}
                             </div>
                             {inv.coverageFrom && inv.coverageTo && (
                               <div className="text-xs text-muted-foreground">
@@ -353,7 +350,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                       {payments.map((payment) => {
                         const isCancelled = payment.status === "CANCELLED"
                         return (
-                          <TableRow key={payment.id} className={isCancelled ? "opacity-70" : ""}>
+                          <TableRow key={payment.id}>
                             <TableCell className={isCancelled ? "line-through" : "font-medium"}>
                               {payment.receiptNumber}
                             </TableCell>
@@ -365,7 +362,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                             >
                               {formatVnd(payment.amount)}
                             </TableCell>
-                            <TableCell>{formatPaymentMethod(payment.method)}</TableCell>
+                            <TableCell>{PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}</TableCell>
                             <TableCell>
                               <Link
                                 href={`/me/invoices/${payment.invoiceId}`}
