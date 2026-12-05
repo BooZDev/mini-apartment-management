@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Building2,
+  CalendarClock,
   CircleDollarSign,
   FileText,
   HandCoins,
@@ -52,6 +53,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
 import {
   canManageUsers,
+  canViewBilling,
   canViewContracts,
   canViewPayments,
   canViewRooms,
@@ -132,6 +134,20 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Hóa đơn & Thu phí",
     items: [
+      {
+        label: "Kỳ thu & Lập hóa đơn",
+        href: "/billing-periods",
+        icon: CalendarClock,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
+      {
+        label: "Hóa đơn",
+        href: "/invoices",
+        icon: ReceiptText,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
       {
         label: "Thanh toán",
         href: "/payments",
