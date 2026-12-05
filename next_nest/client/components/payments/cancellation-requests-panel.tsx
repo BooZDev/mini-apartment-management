@@ -38,7 +38,13 @@ export function CancellationRequestsPanel({
   const [status, setStatus] = useState<string>("PENDING")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
+  // Giữ yêu cầu vừa chọn sau khi đóng hộp, chỉ tắt cờ mở, để hộp không đổi nội dung trong lúc chạy hiệu ứng đóng
   const [target, setTarget] = useState<{ request: CancellationRequest; decision: "approve" | "reject" } | null>(null)
+  const [decisionOpen, setDecisionOpen] = useState(false)
+  const openDecision = (request: CancellationRequest, decision: "approve" | "reject") => {
+    setTarget({ request, decision })
+    setDecisionOpen(true)
+  }
 
   const query = useCancellationRequests({
     status: status === ALL_VALUE ? undefined : (status as ApprovalStatus),
@@ -125,7 +131,9 @@ export function CancellationRequestsPanel({
                   <TableCell colSpan={COLUMN_COUNT} className="h-40 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-4">
                       <FileX2 className="size-8 text-muted-foreground/60" />
-                      <p className="text-sm font-medium">Không có yêu cầu hủy nào ở trạng thái này</p>
+                      <p className="text-sm font-medium">
+                        {status === ALL_VALUE ? "Chưa có yêu cầu hủy nào" : "Không có yêu cầu hủy nào ở trạng thái này"}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         Kế toán gửi yêu cầu hủy từ hộp Chi tiết thanh toán của phiếu thu ghi sai.
                       </p>
@@ -149,7 +157,7 @@ export function CancellationRequestsPanel({
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">{formatVnd(request.amount)}</TableCell>
                       <TableCell className="min-w-56 whitespace-normal">
-                        <p className="text-sm">{request.reason}</p>
+                        <p className="text-sm whitespace-pre-wrap wrap-anywhere">{request.reason}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {request.requestedBy.fullName}, {formatVnDateTime(request.requestedAt)}
                         </p>
@@ -162,7 +170,9 @@ export function CancellationRequestsPanel({
                           <>
                             <div className="font-medium text-foreground">{request.decidedBy.fullName}</div>
                             <div className="text-muted-foreground tabular-nums">{formatVnDateTime(request.decidedAt)}</div>
-                            {request.decisionNote && <p className="mt-0.5 text-foreground">{request.decisionNote}</p>}
+                            {request.decisionNote && (
+                              <p className="mt-0.5 text-foreground whitespace-pre-wrap wrap-anywhere">{request.decisionNote}</p>
+                            )}
                           </>
                         ) : (
                           <span className="text-muted-foreground">{EMPTY}</span>
@@ -176,12 +186,12 @@ export function CancellationRequestsPanel({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setTarget({ request, decision: "reject" })}
+                                onClick={() => openDecision(request, "reject")}
                               >
                                 Từ chối
                               </Button>
                               {!isOwnRequest && (
-                                <Button type="button" size="sm" onClick={() => setTarget({ request, decision: "approve" })}>
+                                <Button type="button" size="sm" onClick={() => openDecision(request, "approve")}>
                                   Duyệt
                                 </Button>
                               )}
@@ -253,11 +263,10 @@ export function CancellationRequestsPanel({
       </div>
 
       <CancellationDecisionDialog
+        open={decisionOpen}
         request={target?.request ?? null}
         decision={target?.decision ?? "approve"}
-        onOpenChange={(open) => {
-          if (!open) setTarget(null)
-        }}
+        onOpenChange={setDecisionOpen}
       />
     </div>
   )

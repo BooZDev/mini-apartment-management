@@ -63,9 +63,15 @@ function PaymentsContent({ user }: { user: User }) {
   const searchParams = useSearchParams()
   const initialInvoiceId = searchParams.get("invoiceId")?.trim() ?? ""
   const initialOpenRecord = canRecord && searchParams.get("record") === "1"
-  const [activeTab, setActiveTab] = useState<PaymentsTab>(
-    searchParams.get("tab") === "cancellations" ? "cancellations" : "payments",
-  )
+  // Tab nằm trên URL (?tab=cancellations) để tải lại trang hoặc gửi đường dẫn vẫn mở đúng tab
+  const activeTab: PaymentsTab = searchParams.get("tab") === "cancellations" ? "cancellations" : "payments"
+  const changeTab = (tab: PaymentsTab) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (tab === "cancellations") params.set("tab", tab)
+    else params.delete("tab")
+    const query = params.toString()
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname)
+  }
   // Số yêu cầu hủy đang chờ duyệt, hiện trên tab
   const pendingCount = useCancellationRequests({ status: "PENDING", page: 1, pageSize: 1 }).data?.meta.totalItems ?? 0
 
@@ -145,7 +151,7 @@ function PaymentsContent({ user }: { user: User }) {
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PaymentsTab)} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={(value) => changeTab(value as PaymentsTab)} className="space-y-4">
         <TabsList>
           <TabsTrigger value="payments" className="gap-1.5">
             <Wallet className="size-4" />
@@ -539,8 +545,8 @@ function PaymentsContent({ user }: { user: User }) {
           </div>
         </TabsContent>
 
-        {/* US-20: yêu cầu hủy phiếu thu (PAY-06 đến PAY-08) */}
-        <TabsContent value="cancellations">
+        {/* US-20 yêu cầu hủy phiếu thu (PAY-06 đến PAY-08): luôn gắn, chỉ ẩn khi không chọn, để giữ bộ lọc và số trang khi đổi tab */}
+        <TabsContent value="cancellations" forceMount className="data-[state=inactive]:hidden">
           <CancellationRequestsPanel user={user} onOpenPayment={setDetailPaymentId} />
         </TabsContent>
       </Tabs>

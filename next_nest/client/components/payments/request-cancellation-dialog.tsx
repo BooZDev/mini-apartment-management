@@ -89,7 +89,7 @@ export function RequestCancellationDialog({
             <div className="flex items-baseline justify-between gap-2">
               <Label htmlFor="cancel-reason">Lý do hủy</Label>
               <span className="text-xs text-muted-foreground tabular-nums">
-                {reason.length}/{REASON_MAX}
+                {reason.trim().length}/{REASON_MAX}
               </span>
             </div>
             <Textarea

@@ -1,6 +1,7 @@
 "use client"
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { errorStatus } from "@/lib/api"
 import { getRoomOccupants } from "@/lib/api/occupants"
 import {
   createPayment,
@@ -147,19 +148,30 @@ function useInvalidateAfterCancellation() {
     ])
 }
 
+/** 409: người khác vừa đổi phiếu hoặc yêu cầu này, tải lại để thấy trạng thái mới. */
+function useRefreshOnConflict() {
+  const queryClient = useQueryClient()
+  return (error: unknown) => {
+    if (errorStatus(error) === 409) void queryClient.invalidateQueries({ queryKey: paymentKeys.all })
+  }
+}
+
 /** Kế toán gửi yêu cầu hủy thanh toán (PAY-05). */
 export function useRequestPaymentCancellation() {
   const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
       requestPaymentCancellation(paymentId, reason),
     onSuccess: invalidate,
+    onError: refreshOnConflict,
   })
 }
 
 /** Quản lý hoặc Chủ nhà duyệt (PAY-07) hoặc từ chối (PAY-08) yêu cầu hủy. */
 export function useDecideCancellationRequest() {
   const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
   return useMutation({
     mutationFn: ({
       requestId,
@@ -171,5 +183,6 @@ export function useDecideCancellationRequest() {
       note?: string
     }) => decideCancellationRequest(requestId, decision, note),
     onSuccess: invalidate,
+    onError: refreshOnConflict,
   })
 }
