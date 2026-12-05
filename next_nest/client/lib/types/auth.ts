@@ -58,6 +58,9 @@ export const canViewPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTAN
 // PAY-01 (US-18: chỉ Kế toán được ghi nhận thanh toán)
 export const canRecordPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT"])
 
+// PAY-07, PAY-08 (US-20: Quản lý hoặc Chủ nhà duyệt, từ chối yêu cầu hủy thanh toán)
+export const canDecidePaymentCancellations = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER"])
+
 // BIL-01, BIL-03, SET-01, INV-01, INV-02 (US-15)
 export const canViewBilling = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
 

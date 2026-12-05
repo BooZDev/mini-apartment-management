@@ -1,6 +1,7 @@
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
+  type ApprovalStatus,
   type InvoiceStatus,
   type InvoiceType,
   type PaymentMethod,
@@ -103,6 +104,28 @@ export type PaymentsQueryParams = {
   page?: number
   pageSize?: number
   sort?: string
+}
+
+/** Yêu cầu hủy thanh toán (PAY-05 đến PAY-08). */
+export type CancellationRequest = {
+  id: string
+  paymentId: string
+  receiptNumber: string
+  invoiceCode: string
+  amount: number
+  reason: string
+  status: ApprovalStatus
+  requestedBy: UserRef
+  requestedAt: string
+  decidedBy: UserRef | null
+  decidedAt: string | null
+  decisionNote: string | null
+}
+
+export type CancellationRequestsQueryParams = {
+  status?: ApprovalStatus
+  page?: number
+  pageSize?: number
 }
 
 /** Tham số truy vấn hóa đơn khi chọn hóa đơn để ghi nhận thanh toán (INV-01). */

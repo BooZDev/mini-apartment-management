@@ -1,6 +1,8 @@
 import { api, type ApiData, type Paginated } from "@/lib/api"
 import type { TenantReceipt } from "@/lib/types/tenant-billing"
 import type {
+  CancellationRequest,
+  CancellationRequestsQueryParams,
   CreatePaymentPayload,
   CreatePaymentResult,
   Payment,
@@ -36,6 +38,36 @@ export async function createPayment(
   const res = await api.post<ApiData<CreatePaymentResult>>("/payments", payload, {
     headers: { "Idempotency-Key": idempotencyKey },
   })
+  return res.data.data
+}
+
+// PAY-05: Kế toán gửi yêu cầu hủy thanh toán (lý do 5 đến 500 ký tự)
+export async function requestPaymentCancellation(paymentId: string, reason: string): Promise<CancellationRequest> {
+  const res = await api.post<ApiData<CancellationRequest>>(
+    `/payments/${encodeURIComponent(paymentId)}/cancellation-requests`,
+    { reason },
+  )
+  return res.data.data
+}
+
+// PAY-06: Danh sách yêu cầu hủy (ACCOUNTANT, MANAGER, OWNER)
+export async function getCancellationRequests(
+  params: CancellationRequestsQueryParams = {},
+): Promise<Paginated<CancellationRequest>> {
+  const res = await api.get<Paginated<CancellationRequest>>("/cancellation-requests", { params })
+  return res.data
+}
+
+// PAY-07 Duyệt hủy, PAY-08 Từ chối hủy (MANAGER, OWNER); từ chối bắt buộc ghi chú
+export async function decideCancellationRequest(
+  requestId: string,
+  decision: "approve" | "reject",
+  note?: string,
+): Promise<CancellationRequest> {
+  const res = await api.post<ApiData<CancellationRequest>>(
+    `/cancellation-requests/${encodeURIComponent(requestId)}/${decision}`,
+    { note: note || undefined },
+  )
   return res.data.data
 }
 
