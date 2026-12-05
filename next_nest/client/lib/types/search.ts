@@ -1,3 +1,5 @@
+import type { InvoiceStatus } from "@/lib/types/billing"
+
 export type SearchType = "rooms" | "occupants" | "invoices"
 
 export type SearchRoomItem = {
@@ -18,7 +20,7 @@ export type SearchInvoiceItem = {
   id: string
   code: string
   roomCode: string
-  status: string
+  status: InvoiceStatus
 }
 
 export type GlobalSearchResult = {

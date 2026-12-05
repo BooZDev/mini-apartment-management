@@ -12,6 +12,7 @@ const dim = (start) => Number(lastDay(start).slice(8));
 const prorate = (q, price, dc, days) => Math.floor((2 * q * price * dc + days) / (2 * days));
 const roundTotal = (s) => Math.floor((s + 500) / 1000) * 1000;
 const key = () => crypto.randomUUID();
+const vnDueDate = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 const person = (fullName, idNumber, extra = {}) => ({
   fullName,
@@ -199,6 +200,8 @@ async function main() {
   check('PAY-01 hóa đơn đã trả đủ: 409 INVOICE_ALREADY_PAID', r.status === 409 && code(r) === 'INVOICE_ALREADY_PAID', r.body);
   r = await manager.get(`/payments/${pay2.id}/receipt`);
   check('PAY-04 biên lai: đã trả tính đến lần này, còn nợ sau', r.status === 200 && r.body.data.paidToDate === inv1.totalAmount && r.body.data.balanceAfter === 0 && r.body.data.buildingName === 'ASHES', r.body);
+  r = await accountant.get(`/payments/${pay1.id}/receipt`);
+  check('PAY-04 biên lai lần nộp đầu giữ số dư sau lần nộp đầu', r.status === 200 && r.body.data.receiptNumber === pay1.receiptNumber && r.body.data.amount === pay1.amount && r.body.data.paidToDate === pay1.amount && r.body.data.balanceAfter === inv1.totalAmount - pay1.amount, r.body);
   r = await owner.get(`/payments?invoiceId=${inv1.id}`);
   check('PAY-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
 
@@ -309,12 +312,20 @@ async function main() {
   check('TEN-04 lịch sử thanh toán', r.status === 200 && r.body.data.length === 2 && r.body.data.every((p) => !('recordedBy' in p)), r.body);
   r = await tenant.get(`/me/payments/${pay2.id}/receipt`);
   check('TEN-05 biên lai', r.status === 200 && r.body.data.receiptNumber === pay2.receiptNumber, r.body);
+  r = await tenant.get(`/me/payments/${pay1.id}/receipt`);
+  check('TEN-05 biên lai của lần thu đã hủy có trạng thái CANCELLED', r.status === 200 && r.body.data.status === 'CANCELLED', r.body);
+  r = await tenant.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 người thuê phải dùng API biên lai của mình', r.status === 403, r.body);
+  r = await owner.get(`/payments/${pay2.id}/receipt`);
+  check('PAY-04 không cấp biên lai qua vai trò chỉ xem giao dịch', r.status === 403, r.body);
   r = await tenant.get(`/invoices/${inv1.id}`);
   check('Người thuê gọi INV-02: 403', r.status === 403, r.body);
   r = await tenant.get('/me/contract');
   check('TEN-06 hợp đồng, người ở chỉ họ tên', r.status === 200 && r.body.data.id === k1.id && r.body.data.occupants.every((o) => !('phone' in o)), r.body);
   r = await tenant.get('/notifications');
   check('NTF-01 có thông báo hóa đơn mới', r.body.data.some((n) => n.type === 'INVOICE_ISSUED' && n.relatedId === inv1.id) && r.body.meta.unreadCount >= 1, r.body);
+  const issuedNote = r.body.data.find((n) => n.type === 'INVOICE_ISSUED' && n.relatedId === inv1.id);
+  check('NTF-01 hạn thanh toán ghi theo ngày Việt Nam', issuedNote?.message.endsWith(`hạn thanh toán ${vnDueDate(inv1.dueDate)}`), issuedNote);
 
   r = await tenant.post('/me/requests', { type: 'MAINTENANCE', title: 'Bóng đèn hỏng', description: 'Phòng tắm' });
   check('TEN-07 yêu cầu sửa chữa: NEW', r.status === 201 && r.body.data.status === 'NEW' && r.body.data.roomCode === 'B101', r.body);
@@ -352,6 +363,24 @@ async function main() {
   check('REQ-04 từ chối', r.status === 200 && r.body.data.status === 'REJECTED', r.body);
   r = await tenant.get('/notifications?isRead=false');
   check('Người gửi nhận thông báo REQUEST_PROCESSED', r.body.data.filter((n) => n.type === 'REQUEST_PROCESSED').length === 3, r.body);
+  const unreadBefore = r.body.meta.unreadCount;
+  const notificationToRead = r.body.data.find((n) => n.type === 'REQUEST_PROCESSED').id;
+  r = await manager.post(`/notifications/${notificationToRead}/read`);
+  check('NTF-02 không thể đánh dấu thông báo thật của người khác', r.status === 404, r.body);
+  r = await tenant.get('/notifications?isRead=false&pageSize=1');
+  check('NTF-01 phân trang giữ tổng số chưa đọc', r.status === 200 && r.body.data.length === 1 && r.body.meta.totalPages === unreadBefore && r.body.meta.unreadCount === unreadBefore, r.body);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    r = await tenant.post(`/notifications/${notificationToRead}/read`);
+    check('NTF-02 đánh dấu một mục, gọi lại vẫn thành công', r.status === 204, r.body);
+  }
+  r = await tenant.get('/notifications?isRead=false');
+  check('NTF-01 loại mục vừa đọc và giảm đúng một thông báo', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && !r.body.data.some((n) => n.id === notificationToRead), r.body);
+  r = await tenant.get('/notifications?isRead=true');
+  check('NTF-01 lọc đã đọc vẫn trả tổng số chưa đọc', r.status === 200 && r.body.meta.unreadCount === unreadBefore - 1 && r.body.data.some((n) => n.id === notificationToRead && n.isRead), r.body);
+  r = await tenant.post('/notifications/read-all');
+  check('NTF-03 đánh dấu tất cả thông báo đang có', r.status === 204, r.body);
+  r = await tenant.get('/notifications?isRead=false');
+  check('NTF-01 không còn mục chưa đọc sau khi đánh dấu tất cả', r.status === 200 && r.body.data.length === 0 && r.body.meta.unreadCount === 0, r.body);
   r = await manager.get('/requests?type=OCCUPANT_CHANGE');
   check('REQ-01 danh sách theo loại', r.status === 200 && r.body.data.length === 2, r.body);
 
@@ -386,12 +415,25 @@ async function main() {
   check('CTR-04 tiền cọc: cấn trừ, trả lại', ended?.deposit.applied === applied && ended.deposit.refund === 3000000 - applied && ended.contract.depositApplied === applied && ended.contract.depositRefundAmount === 3000000 - applied, ended?.deposit);
   check('CTR-04 chỉ số trả phòng lưu trên hợp đồng', ended?.contract.finalReadings.length === 2 && ended.contract.settlementInvoiceId === ended.settlementInvoice.id, ended?.contract);
   check('Người ở rời đi cùng ngày kết thúc', ended?.contract.occupants.every((o) => o.moveOutDate !== null), ended?.contract.occupants);
+  r = await tenant.get('/notifications');
+  const settlementNote = r.body?.data?.find((n) => n.relatedId === ended?.settlementInvoice.id);
+  check('CTR-04 thông báo hóa đơn thanh lý ghi hạn theo ngày Việt Nam', settlementNote?.message.endsWith(`hạn thanh toán ${vnDueDate(ended.settlementInvoice.dueDate)}`), settlementNote ?? r.body);
   r = await manager.post(`/contracts/${k1.id}/end`, { ...end, endNote: 'Trả phòng đúng hạn' }, { 'Idempotency-Key': endKey });
   check('CTR-04 gửi lặp cùng khóa: trả lại kết quả cũ', r.status === 200 && r.body.data.settlementInvoice.id === ended.settlementInvoice.id, r.body);
   r = await manager.post(`/contracts/${k1.id}/end`, end);
   check('CTR-04 hợp đồng đã kết thúc: 409 CONTRACT_ALREADY_ENDED', r.status === 409 && code(r) === 'CONTRACT_ALREADY_ENDED', r.body);
   r = await manager.get(`/rooms/${b101}`);
   check('Phòng B101 trở về VACANT', r.body.data.status === 'VACANT' && r.body.data.activeContract === null, r.body);
+  // Kỳ trước đã phát hành B101 rồi mới thanh lý: số phòng cần lập vẫn tính B101, bằng số phòng của bản xem trước
+  r = await accountant.get(`/billing-periods/${periodId}`);
+  const periodAfterEnd = r.body?.data;
+  r = await manager.get(`/billing-periods/${periodId}/preview`);
+  const previewRooms = r.body?.data?.rooms ?? [];
+  check(
+    'BIL-03 kỳ đã phát hành rồi thanh lý: số phòng cần lập gồm phòng đã có hóa đơn, khớp bản xem trước',
+    periodAfterEnd?.issuedInvoiceCount <= periodAfterEnd?.eligibleRoomCount && periodAfterEnd.eligibleRoomCount === previewRooms.length,
+    { eligibleRoomCount: periodAfterEnd?.eligibleRoomCount, issuedInvoiceCount: periodAfterEnd?.issuedInvoiceCount, rooms: previewRooms.map((x) => `${x.roomCode}:${x.status}`) },
+  );
   r = await accountant.get(`/payments?method=DEPOSIT`);
   const deposits = r.body.data;
   check('Thanh toán DEPOSIT: thanh lý trước rồi hóa đơn còn nợ khác', deposits.length >= 1 && deposits.reduce((s, p) => s + p.amount, 0) === applied, deposits);
@@ -536,6 +578,8 @@ async function main() {
   check('INV-01 lọc RENT_CYCLE', r.status === 200 && r.body.data.some((i) => i.id === tp?.id), r.body);
   r = await owner.get('/audit-logs?action=RENT_CYCLE_INVOICE_ISSUED');
   check('Nhật ký RENT_CYCLE_INVOICE_ISSUED', r.status === 200 && r.body.data.some((a) => a.entityId === tp?.id), r.body);
+  const cycleLog = r.body?.data?.find((a) => a.entityId === tp?.id);
+  check('Nhật ký hóa đơn chu kỳ ghi khoảng ngày theo dạng Việt Nam', cycleLog?.summary.includes(`${vnDueDate(cycleStart)} đến ${vnDueDate(cycleEnd)}`), cycleLog);
 
   r = await manager.patch(`/contracts/${k4?.id}`, { rentCycleMonths: 1 });
   check('CTR-06 đổi chu kỳ khi đã có hóa đơn: 409 CONTRACT_HAS_INVOICE', r.status === 409 && code(r) === 'CONTRACT_HAS_INVOICE', r.body);

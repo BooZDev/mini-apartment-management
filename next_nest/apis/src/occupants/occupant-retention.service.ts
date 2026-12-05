@@ -120,6 +120,13 @@ export class OccupantRetentionService {
           where id = $1`,
         [row.user_id],
       );
+      // US-34: hộp thư thử nghiệm chép email người nhận của từng thông báo, xóa cùng tài khoản
+      await manager.query(
+        `delete from public.notification_email_captures c
+          using public.notifications n
+          where n.id = c.notification_id and n.user_id = $1`,
+        [row.user_id],
+      );
     }
 
     await this.auditLogsService.logSystem(manager, {

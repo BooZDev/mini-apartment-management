@@ -17,8 +17,10 @@ const walk = (dir) => {
 walk('src');
 walk('test');
 
-const result = spawnSync('npx', ['oxlint', '--type-aware', ...process.argv.slice(2), ...files], {
+// Gọi thẳng tệp chạy của oxlint bằng node, không qua shell: danh sách file dài vượt giới hạn
+// độ dài dòng lệnh của cmd.exe trên Windows
+const oxlint = path.join('node_modules', 'oxlint', 'bin', 'oxlint');
+const result = spawnSync(process.execPath, [oxlint, '--type-aware', ...process.argv.slice(2), ...files], {
   stdio: 'inherit',
-  shell: process.platform === 'win32',
 });
 process.exit(result.status ?? 1);

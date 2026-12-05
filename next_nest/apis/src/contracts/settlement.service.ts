@@ -10,7 +10,7 @@ import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows } from 'src/common/database/query.util';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { compactDate, periodOf, vnToday } from 'src/common/utils/date.util';
+import { compactDate, periodOf, toVnDate, vnToday } from 'src/common/utils/date.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { Contract } from 'src/entities/contract.entity';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
@@ -106,7 +106,7 @@ export class SettlementService {
             userId: contract.tenantUserId,
             type: NotificationType.INVOICE_ISSUED,
             title: `Hóa đơn thanh lý ${code}`,
-            message: `Hóa đơn thanh lý phòng ${result.roomCode}: ${formatMoney(invoice.totalAmount)}, hạn thanh toán ${result.dueDate}`,
+            message: `Hóa đơn thanh lý phòng ${result.roomCode}: ${formatMoney(invoice.totalAmount)}, hạn thanh toán ${toVnDate(result.dueDate)}`,
             relatedType: 'INVOICE',
             relatedId: invoice.id,
           });

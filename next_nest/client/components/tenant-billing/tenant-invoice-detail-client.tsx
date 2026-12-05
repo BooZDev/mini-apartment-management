@@ -4,6 +4,7 @@ import { ArrowLeft, Printer, Receipt } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
+import { InvoiceStatusBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,14 +15,13 @@ import { useMyInvoiceDetail } from "@/hooks/use-tenant-billing"
 import { errorMessage, errorStatus } from "@/lib/api"
 import { EMPTY, formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
 import { isTenant } from "@/lib/types/auth"
-import type { TenantInvoiceLine } from "@/lib/types/tenant-billing"
 import {
-  formatInvoiceType,
-  formatPaymentMethod,
-  formatRefundMethod,
-  InvoiceStatusBadge,
-  PaymentStatusBadge,
-} from "./tenant-billing-status-badge"
+  formatBillingPeriod,
+  INVOICE_TYPE_LABELS,
+  PAYMENT_METHOD_LABELS,
+  REFUND_METHOD_LABELS,
+} from "@/lib/types/billing"
+import type { TenantInvoiceLine } from "@/lib/types/tenant-billing"
 import { TenantReceiptDialog } from "./tenant-receipt-dialog"
 
 function renderLineBasis(line: TenantInvoiceLine): string {
@@ -95,7 +95,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
           <p className="text-sm text-muted-foreground">
             Căn hộ {invoice.roomCode}
             {" · "}
-            {invoice.period ? `Kỳ: ${invoice.period}` : formatInvoiceType(invoice.invoiceType)}
+            {invoice.period ? `Kỳ: ${formatBillingPeriod(invoice.period)}` : INVOICE_TYPE_LABELS[invoice.invoiceType] ?? invoice.invoiceType}
             {" · "}Ban hành: {formatVnDate(invoice.billingDate)}
           </p>
         </div>
@@ -164,7 +164,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
-            Bảng kê chi tiết các khoản thu {invoice.period ? `kỳ ${invoice.period}` : ""}
+            Bảng kê chi tiết các khoản thu {invoice.period ? `kỳ ${formatBillingPeriod(invoice.period)}` : ""}
           </CardTitle>
           <CardDescription>
             Đơn giá và chỉ số đã được chốt tại thời điểm phát hành hóa đơn.
@@ -254,7 +254,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                   <div
                     key={payment.id}
                     className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
-                      isCancelled ? "bg-muted/30 opacity-75" : ""
+                      isCancelled ? "bg-muted/30" : ""
                     }`}
                   >
                     <div className="space-y-1">
@@ -264,7 +264,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         </span>
                         <PaymentStatusBadge status={payment.status} />
                         <span className="text-xs text-muted-foreground">
-                          · {formatPaymentMethod(payment.method)}
+                          · {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -332,7 +332,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">Số phiếu: {refund.refundNumber}</span>
                           <span className="text-xs text-muted-foreground">
-                            · {formatRefundMethod(refund.method)}
+                            · {REFUND_METHOD_LABELS[refund.method] ?? refund.method}
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground">

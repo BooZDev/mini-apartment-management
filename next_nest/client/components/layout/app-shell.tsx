@@ -1,10 +1,13 @@
 "use client"
 
 import {
+  Banknote,
   BarChart3,
   Building2,
+  CalendarClock,
   CircleDollarSign,
   FileText,
+  HandCoins,
   KeyRound,
   LogOut,
   ReceiptText,
@@ -12,6 +15,7 @@ import {
   UserCircle2,
   UserCog,
   Users,
+  Wallet,
   Zap,
   type LucideIcon,
 } from "lucide-react"
@@ -45,11 +49,14 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { AshesMark } from "@/components/brand/ashes-mark"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
 import {
   canManageUsers,
+  canViewBilling,
   canViewContracts,
+  canViewPayments,
   canViewRooms,
   formatPrimaryRole,
   hasAnyRole,
@@ -123,11 +130,51 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
       },
+      {
+        label: "Khoản chi",
+        href: "/expenses",
+        icon: Banknote,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER", "ACCOUNTANT"]),
+      },
+    ],
+  },
+  {
+    title: "Hóa đơn & Thu phí",
+    items: [
+      {
+        label: "Kỳ thu & Lập hóa đơn",
+        href: "/billing-periods",
+        icon: CalendarClock,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
+      {
+        label: "Hóa đơn",
+        href: "/invoices",
+        icon: ReceiptText,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
+      {
+        label: "Thanh toán",
+        href: "/payments",
+        icon: Wallet,
+        ready: true,
+        visible: (u) => canViewPayments(u.roles),
+      },
     ],
   },
   {
     title: "Báo cáo & Thống kê",
     items: [
+      {
+        label: "Công nợ theo phòng",
+        href: "/reports/debts",
+        icon: HandCoins,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
+      },
       {
         label: "Doanh thu theo tháng",
         href: "/reports/revenue",
@@ -275,6 +322,7 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
+            {!user.mustChangePassword && <NotificationBell key={user.id} user={user} />}
             <ThemeToggle />
             <div className="flex items-center gap-2.5" title={`${user.fullName} (${roleLabel})`}>
               <div className="hidden text-right sm:block">
