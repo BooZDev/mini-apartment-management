@@ -14,6 +14,7 @@ import { useMyInvoiceDetail } from "@/hooks/use-tenant-billing"
 import { errorMessage, errorStatus } from "@/lib/api"
 import { EMPTY, formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
 import { isTenant } from "@/lib/types/auth"
+import { formatBillingPeriod } from "@/lib/types/billing"
 import type { TenantInvoiceLine } from "@/lib/types/tenant-billing"
 import {
   formatInvoiceType,
@@ -95,7 +96,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
           <p className="text-sm text-muted-foreground">
             Căn hộ {invoice.roomCode}
             {" · "}
-            {invoice.period ? `Kỳ: ${invoice.period}` : formatInvoiceType(invoice.invoiceType)}
+            {invoice.period ? `Kỳ: ${formatBillingPeriod(invoice.period)}` : formatInvoiceType(invoice.invoiceType)}
             {" · "}Ban hành: {formatVnDate(invoice.billingDate)}
           </p>
         </div>
@@ -164,7 +165,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
-            Bảng kê chi tiết các khoản thu {invoice.period ? `kỳ ${invoice.period}` : ""}
+            Bảng kê chi tiết các khoản thu {invoice.period ? `kỳ ${formatBillingPeriod(invoice.period)}` : ""}
           </CardTitle>
           <CardDescription>
             Đơn giá và chỉ số đã được chốt tại thời điểm phát hành hóa đơn.

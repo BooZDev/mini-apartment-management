@@ -17,13 +17,7 @@ import { useIssueInvoices } from "@/hooks/use-billing"
 import { errorMessage } from "@/lib/api"
 import { formatVnd, formatVnDate } from "@/lib/format"
 import { formatBillingPeriod, type IssueInvoicesResult, type PreviewRoom } from "@/lib/types/billing"
-
-function createIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID()
-  }
-  return `issue-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
+import { createIdempotencyKey } from "@/lib/types/payments"
 
 export function IssueConfirmDialog({
   open,

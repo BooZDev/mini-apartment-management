@@ -5,7 +5,7 @@ import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { CalculationMethod } from 'src/charge-types/enums/calculation-method.enum';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows } from 'src/common/database/query.util';
-import { addDays, compactDate, vnToday } from 'src/common/utils/date.util';
+import { addDays, compactDate, toVnDate, vnToday } from 'src/common/utils/date.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { NotificationType } from 'src/notifications/enums/notification-type.enum';
 import { NotificationsService } from 'src/notifications/notifications.service';
@@ -28,8 +28,6 @@ type SegmentSource = {
   monthly_rent: number;
   rent_cycle_months: number;
 };
-
-const toVnDate = (date: string) => `${date.slice(8)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
 /** Hóa đơn tiền phòng thu trước theo chu kỳ (BR-26, đặc tả mục 5.8). */
 @Injectable()

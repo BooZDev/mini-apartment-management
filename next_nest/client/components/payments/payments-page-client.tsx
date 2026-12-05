@@ -25,12 +25,8 @@ import { useRooms } from "@/hooks/use-rooms"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
 import { canRecordPayments, canViewPayments, type User } from "@/lib/types/auth"
-import {
-  PAYMENT_METHOD_OPTIONS,
-  PAYMENT_STATUS_OPTIONS,
-  type PaymentMethod,
-  type PaymentStatus,
-} from "@/lib/types/payments"
+import type { PaymentMethod, PaymentStatus } from "@/lib/types/billing"
+import { PAYMENT_METHOD_OPTIONS, PAYMENT_STATUS_OPTIONS } from "@/lib/types/payments"
 import { cn } from "@/lib/utils"
 import { PaymentMethodBadge, PaymentStatusBadge } from "./payment-badges"
 import { PaymentDetailDialog } from "./payment-detail-dialog"

@@ -4,15 +4,14 @@ import { ArrowLeftRight, Banknote, Landmark, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { STATUS_TONE } from "@/lib/status-tone"
 import {
-  INVOICE_STATUS_META,
   INVOICE_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
-  PAYMENT_STATUS_META,
   type InvoiceStatus,
   type InvoiceType,
   type PaymentMethod,
   type PaymentStatus,
-} from "@/lib/types/payments"
+} from "@/lib/types/billing"
+import { INVOICE_STATUS_META, PAYMENT_STATUS_META } from "@/lib/types/payments"
 import { cn } from "@/lib/utils"
 
 export function PaymentStatusBadge({

@@ -41,13 +41,11 @@ import {
 } from "@/hooks/use-payments"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { formatDateRange, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
+import { formatBillingPeriod, PAYMENT_METHOD_LABELS, type InvoiceStatus } from "@/lib/types/billing"
 import {
   createIdempotencyKey,
-  formatBillingPeriod,
-  PAYMENT_METHOD_LABELS,
   type CreatePaymentPayload,
   type CreatePaymentResult,
-  type InvoiceStatus,
   type PaymentInvoiceSummary,
 } from "@/lib/types/payments"
 import { cn } from "@/lib/utils"

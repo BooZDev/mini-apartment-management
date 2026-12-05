@@ -578,6 +578,8 @@ async function main() {
   check('INV-01 lọc RENT_CYCLE', r.status === 200 && r.body.data.some((i) => i.id === tp?.id), r.body);
   r = await owner.get('/audit-logs?action=RENT_CYCLE_INVOICE_ISSUED');
   check('Nhật ký RENT_CYCLE_INVOICE_ISSUED', r.status === 200 && r.body.data.some((a) => a.entityId === tp?.id), r.body);
+  const cycleLog = r.body?.data?.find((a) => a.entityId === tp?.id);
+  check('Nhật ký hóa đơn chu kỳ ghi khoảng ngày theo dạng Việt Nam', cycleLog?.summary.includes(`${vnDueDate(cycleStart)} đến ${vnDueDate(cycleEnd)}`), cycleLog);
 
   r = await manager.patch(`/contracts/${k4?.id}`, { rentCycleMonths: 1 });
   check('CTR-06 đổi chu kỳ khi đã có hóa đơn: 409 CONTRACT_HAS_INVOICE', r.status === 409 && code(r) === 'CONTRACT_HAS_INVOICE', r.body);

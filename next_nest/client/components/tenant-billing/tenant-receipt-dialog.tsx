@@ -12,6 +12,7 @@ import { useMyReceipt } from "@/hooks/use-tenant-billing"
 import { errorMessage } from "@/lib/api"
 import { getPaymentReceipt } from "@/lib/api/payments"
 import { formatVnDate, formatVnd } from "@/lib/format"
+import { formatBillingPeriod } from "@/lib/types/billing"
 import { formatPaymentMethod, PaymentStatusBadge } from "./tenant-billing-status-badge"
 
 export function TenantReceiptDialog({
@@ -67,7 +68,7 @@ export function TenantReceiptDialog({
                 <p className="text-base font-semibold">Số biên lai: {receipt.receiptNumber}</p>
                 <p className="text-xs text-muted-foreground">
                   Phòng {receipt.roomCode} · Hóa đơn {receipt.invoiceCode}
-                  {receipt.period ? ` · Kỳ ${receipt.period}` : ""}
+                  {receipt.period ? ` · Kỳ ${formatBillingPeriod(receipt.period)}` : ""}
                 </p>
               </div>
               <PaymentStatusBadge status={receipt.status} />

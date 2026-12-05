@@ -17,7 +17,7 @@ import { errorMessage } from "@/lib/api"
 import { EMPTY, formatDateRange, formatVnDate, formatVnd } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
-import type { InvoiceStatus } from "@/lib/types/tenant-billing"
+import { formatBillingPeriod, type InvoiceStatus } from "@/lib/types/billing"
 import {
   formatInvoiceType,
   formatPaymentMethod,
@@ -224,7 +224,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
                         <TableRow key={inv.id}>
                           <TableCell>
                             <div className="font-medium">
-                              {inv.period ? `Kỳ ${inv.period}` : formatInvoiceType(inv.invoiceType)}
+                              {inv.period ? `Kỳ ${formatBillingPeriod(inv.period)}` : formatInvoiceType(inv.invoiceType)}
                             </div>
                             {inv.coverageFrom && inv.coverageTo && (
                               <div className="text-xs text-muted-foreground">
