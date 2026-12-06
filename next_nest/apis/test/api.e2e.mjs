@@ -2,6 +2,8 @@
 // API chạy với COOKIE_SECURE=false, TRUST_PROXY=1, DATABASE_POOL_MAX=1. Chạy: pnpm test:e2e [địa chỉ API]
 import { addDays, addMonths, check, Client, code, details, finish, hasDetail, TODAY, BASE, ORIGIN } from './e2e-client.mjs';
 
+const vnDate = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
 const MONTH_START = `${TODAY.slice(0, 7)}-01`;
 const NEXT_MONTH = addMonths(MONTH_START, 1);
 const PREV_MONTH = addMonths(MONTH_START, -1);
@@ -71,6 +73,8 @@ async function main() {
   check('USR-02 tạo tài khoản: 201, có mật khẩu tạm, mustChangePassword', r.status === 201 && r.body.data.temporaryPassword?.length === 12 && r.body.data.user.mustChangePassword === true && r.body.data.user.fullName === 'Lê Thị Thu', r.body);
   const kt2Id = r.body?.data?.user?.id;
   const kt2Temp = r.body?.data?.temporaryPassword;
+  r = await owner.get(`/audit-logs?action=USER_CREATED&entityId=${kt2Id}`);
+  check('Nhật ký tạo tài khoản ghi vai trò bằng tiếng Việt', r.body.data?.[0]?.summary === 'Tạo tài khoản ketoan02 (Kế toán)', r.body.data?.[0]);
   r = await admin.post('/users', { username: 'KETOAN02', fullName: 'Trùng', roles: ['ACCOUNTANT'] });
   check('USR-02 trùng tên (khác hoa thường): 409 USERNAME_TAKEN', r.status === 409 && code(r) === 'USERNAME_TAKEN', r.body);
   r = await admin.post('/users', { username: 'nt01', fullName: 'X', roles: ['TENANT'] });
@@ -106,6 +110,8 @@ async function main() {
   check('USR-05 gỡ quản trị cuối cùng: 409 LAST_SYSTEM_ADMIN', r.status === 409 && code(r) === 'LAST_SYSTEM_ADMIN', r.body);
   r = await admin.put(`/users/${kt2Id}/roles`, { roles: ['ACCOUNTANT', 'MANAGER'] });
   check('USR-05 gán MANAGER + ACCOUNTANT', r.status === 200 && r.body.data.roles.join() === 'ACCOUNTANT,MANAGER', r.body);
+  r = await owner.get(`/audit-logs?action=USER_ROLES_CHANGED&entityId=${kt2Id}`);
+  check('Nhật ký đổi vai trò ghi vai trò bằng tiếng Việt', r.body.data?.[0]?.summary === 'Đổi vai trò của ketoan02: Kế toán, Quản lý', r.body.data?.[0]);
   r = await kt2.get('/contracts');
   check('Vai trò mới có hiệu lực ngay ở yêu cầu kế tiếp', r.status === 200, r.body);
   r = await admin.post('/users/00000000-0000-4000-8000-000000000001/lock', {});
@@ -238,6 +244,8 @@ async function main() {
   check('CTR-02 nhập hợp đồng: 201, ACTIVE, có tài khoản người thuê', r.status === 201 && r.body.data.contract.status === 'ACTIVE' && r.body.data.tenantAccount.temporaryPassword?.length === 12, r.body);
   const c1 = r.body?.data?.contract;
   const tenantTemp = r.body?.data?.tenantAccount?.temporaryPassword;
+  r = await owner.get(`/audit-logs?action=CONTRACT_CREATED&entityId=${c1?.id}`);
+  check('Nhật ký nhập hợp đồng ghi thời hạn theo dạng Việt Nam', r.body.data?.[0]?.summary.endsWith(`${vnDate(c1.startDate)} đến ${vnDate(c1.endDate)}`), r.body.data?.[0]);
   check('CTR-02 người ở đủ 2, dịch vụ 2 từ kỳ hiện tại, chỉ số bàn giao', c1?.occupants?.length === 2 && c1?.services?.length === 2 && c1.services[0].fromPeriod === PERIOD && c1.initialReadings.length === 2 && c1.note === 'Nhập từ hợp đồng giấy', c1);
   r = await manager.post('/contracts', { ...base, initialReadings: readings }, { 'Idempotency-Key': key });
   check('CTR-02 gửi lặp cùng khóa: trả lại kết quả cũ, không kèm mật khẩu tạm', r.status === 201 && r.body.data.contract.id === c1?.id && r.body.data.tenantAccount.temporaryPassword === null, r.body);
@@ -299,6 +307,8 @@ async function main() {
   check('CTR-07 ngày kết thúc mới không sau ngày cũ: 400 OUT_OF_RANGE', r.status === 400 && hasDetail(r, 'newEndDate', 'OUT_OF_RANGE'), r.body);
   r = await manager.post(`/contracts/${c1?.id}/renew`, { newEndDate: addMonths(C1_END, 12), signedOn: TODAY, newMonthlyRent: 3200000, addendumNumber: 'PL-01' });
   check('CTR-07 gia hạn: renewals 1, giá hiện hành chưa đổi', r.status === 200 && r.body.data.renewals.length === 1 && r.body.data.renewals[0].effectiveFrom === addDays(C1_END, 1) && r.body.data.currentMonthlyRent === 3000000, r.body);
+  r = await owner.get(`/audit-logs?action=CONTRACT_RENEWED&entityId=${c1?.id}`);
+  check('Nhật ký gia hạn ghi ngày kết thúc mới theo dạng Việt Nam', r.body.data?.[0]?.summary === `Gia hạn hợp đồng đến ${vnDate(addMonths(C1_END, 12))}`, r.body.data?.[0]);
   r = await manager.patch(`/contracts/${c1?.id}`, { endDate: addMonths(C1_END, 14) });
   check('CTR-06 sửa ngày kết thúc khi đã gia hạn: 400', r.status === 400 && hasDetail(r, 'endDate'), r.body);
   r = await manager.put(`/contracts/${c1?.id}/services`, { services: [{ chargeTypeId: bike, quantity: 2 }], fromPeriod: NEXT_PERIOD });
@@ -318,6 +328,8 @@ async function main() {
   r = await manager.post(`/rooms/${p101}/occupants`, { fullName: 'Phạm D', dateOfBirth: '2000-02-02', hometown: 'Huế', idNumber: '044200000004', relationshipToPrimary: 'Em' });
   check('OCC-02 thêm người ở: 201, moveInDate hôm nay', r.status === 201 && r.body.data.moveInDate === TODAY && r.body.data.idNumber === '044200000004', r.body);
   const occD = r.body?.data?.id;
+  r = await owner.get(`/audit-logs?action=OCCUPANT_CREATED&entityId=${occD}`);
+  check('Nhật ký thêm người ở ghi ngày vào ở theo dạng Việt Nam', r.body.data?.[0]?.summary.endsWith(`vào ở ${vnDate(TODAY)}`), r.body.data?.[0]);
   r = await accountant.get(`/rooms/${p101}/occupants`);
   check('OCC-01 ACCOUNTANT: không có CCCD, SĐT', r.status === 200 && r.body.data.length === 3 && r.body.data.every((o) => !('idNumber' in o) && !('phone' in o)), r.body);
   r = await accountant.get(`/occupants/${occD}`);
@@ -331,6 +343,8 @@ async function main() {
   check('OCC-05 ngày rời đi sau hôm nay: 400 DATE_IN_FUTURE', r.status === 400 && hasDetail(r, 'moveOutDate', 'DATE_IN_FUTURE'), r.body);
   r = await manager.post(`/occupants/${occD}/move-out`, { moveOutDate: TODAY });
   check('OCC-05 ghi nhận rời đi: 200', r.status === 200 && r.body.data.moveOutDate === TODAY, r.body);
+  r = await owner.get(`/audit-logs?action=OCCUPANT_MOVED_OUT&entityId=${occD}`);
+  check('Nhật ký rời phòng ghi ngày rời đi theo dạng Việt Nam', r.body.data?.[0]?.summary.endsWith(`ngày ${vnDate(TODAY)}`), r.body.data?.[0]);
   r = await manager.post(`/occupants/${occD}/move-out`, { moveOutDate: TODAY });
   check('OCC-05 rời đi lần hai: 409 OCCUPANT_ALREADY_MOVED_OUT', r.status === 409 && code(r) === 'OCCUPANT_ALREADY_MOVED_OUT', r.body);
   r = await manager.post(`/rooms/${p102}/occupants`, { fullName: 'Phạm D', dateOfBirth: '2000-02-02', hometown: 'Huế', idNumber: '044200000004', relationshipToPrimary: 'Bạn' });

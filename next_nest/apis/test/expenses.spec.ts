@@ -223,7 +223,7 @@ describe('US-24: Khoản chi và loại chi (PGlite integration)', () => {
       action: 'EXPENSE_CREATED',
       entity_type: 'EXPENSE',
       entity_id: id,
-      summary: expect.stringMatching(/^Ghi khoản chi Sửa chữa .* ngày 2026-11-15$/),
+      summary: expect.stringMatching(/^Ghi khoản chi Sửa chữa .* ngày 15\/11\/2026$/),
       before_data: null,
       after_data: { category: 'Sửa chữa', amount: 500_000, spentOn: VALID_EXPENSE.spentOn },
       request_id: REQUEST_ID,

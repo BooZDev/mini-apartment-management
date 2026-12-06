@@ -10,7 +10,7 @@ import { lockRow, selectOne, selectRows, updateReturning, WhereBuilder } from 's
 import { ApproveDto, RejectDto } from 'src/common/dto/decision.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { periodOf, previousPeriod } from 'src/common/utils/date.util';
+import { periodOf, previousPeriod, toVnDate } from 'src/common/utils/date.util';
 import { MeterType } from 'src/contracts/enums/contract.enum';
 import { CreateMeterReplacementDto, FindMeterReplacementsDto } from './dto/meter-replacement.dto';
 import { METER_REPLACEMENT_SELECT, MeterReplacementRow, toMeterReplacement } from './meter-replacement-view';
@@ -62,7 +62,7 @@ export class MeterReplacementsService {
         action: 'METER_REPLACEMENT_CREATED',
         entityType: 'METER_REPLACEMENT',
         entityId: created.id,
-        summary: `Lập phiếu thay công tơ ${METER_LABELS[dto.meterType]} phòng ${created.roomCode} ngày ${dto.replacedOn}`,
+        summary: `Lập phiếu thay công tơ ${METER_LABELS[dto.meterType]} phòng ${created.roomCode} ngày ${toVnDate(dto.replacedOn)}`,
         after: {
           roomCode: created.roomCode,
           meterType: dto.meterType,
@@ -140,7 +140,7 @@ export class MeterReplacementsService {
         action: status === 'APPROVED' ? 'METER_REPLACEMENT_APPROVED' : 'METER_REPLACEMENT_REJECTED',
         entityType: 'METER_REPLACEMENT',
         entityId: id,
-        summary: `${status === 'APPROVED' ? 'Duyệt' : 'Từ chối'} phiếu thay công tơ ${METER_LABELS[replacement.meterType]} phòng ${replacement.roomCode} ngày ${replacement.replacedOn}`,
+        summary: `${status === 'APPROVED' ? 'Duyệt' : 'Từ chối'} phiếu thay công tơ ${METER_LABELS[replacement.meterType]} phòng ${replacement.roomCode} ngày ${toVnDate(replacement.replacedOn)}`,
         before: { status: 'PENDING' },
         after: { status, note, ...(status === 'APPROVED' && { readingCleared }) },
       });

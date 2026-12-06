@@ -263,6 +263,9 @@ async function main() {
   check('EXP-02 trùng tên loại chi: 409 CATEGORY_NAME_TAKEN', r.status === 409 && code(r) === 'CATEGORY_NAME_TAKEN', r.body);
   r = await accountant.post('/expenses', { spentOn: TODAY, categoryId: cat.id, amount: 500000, description: 'Thay bóng đèn' });
   check('EXP-04 ghi khoản chi', r.status === 201 && r.body.data.categoryName === 'Sửa chữa', r.body);
+  r = await owner.get('/audit-logs?action=EXPENSE_CREATED');
+  const expenseLog = r.body.data?.[0];
+  check('Nhật ký khoản chi ghi ngày chi theo dạng Việt Nam', expenseLog?.summary.endsWith(`ngày ${vnDueDate(TODAY)}`), expenseLog);
   r = await accountant.get(`/expenses?fromDate=${CUR_START}`);
   check('EXP-03 danh sách khoản chi', r.status === 200 && r.body.data.length === 1, r.body);
   r = await accountant.get('/reports/debts');
@@ -636,6 +639,8 @@ async function main() {
   r = await ownerManager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 2 }));
   const selfRepl = r.body?.data;
   check('MTR-03 lập phiếu: 201 PENDING, kỳ theo ngày thay', r.status === 201 && selfRepl.status === 'PENDING' && selfRepl.period === CUR && selfRepl.roomCode === 'B102' && selfRepl.requestedBy?.fullName === 'Chủ nhà kiêm quản lý', r.body);
+  r = await owner.get(`/audit-logs?action=METER_REPLACEMENT_CREATED&entityId=${selfRepl?.id}`);
+  check('Nhật ký thay công tơ ghi ngày thay theo dạng Việt Nam', r.body.data?.[0]?.summary.endsWith(`ngày ${vnDueDate(TODAY)}`), r.body.data?.[0]);
   r = await manager.post('/meter-replacements', repl('WATER', { oldFinalReading: prevW + 3 }));
   check('MTR-03 đã có phiếu chờ duyệt cùng phòng, công tơ, kỳ: 409 METER_REPLACEMENT_EXISTS', r.status === 409 && code(r) === 'METER_REPLACEMENT_EXISTS', r.body);
   r = await ownerManager.post(`/meter-replacements/${selfRepl?.id}/approve`, {});
@@ -677,6 +682,8 @@ async function main() {
   check('MTR-05 duyệt phiếu điện: chưa có chỉ số kỳ này nên không xóa gì', r.status === 200 && r.body.data.readingCleared === false, r.body);
   r = await owner.get('/audit-logs?action=METER_REPLACEMENT_APPROVED');
   check('Nhật ký METER_REPLACEMENT_APPROVED', r.status === 200 && r.body.data.some((a) => a.entityId === elecRepl?.id), r.body);
+  const approvedLog = r.body.data?.find((a) => a.entityId === elecRepl?.id);
+  check('Nhật ký duyệt thay công tơ ghi ngày thay theo dạng Việt Nam', approvedLog?.summary.endsWith(`ngày ${vnDueDate(elecRepl?.replacedOn ?? TODAY)}`), approvedLog);
 
   r = await manager.put('/meter-readings', { period: CUR, items: [{ roomId: b102, meterType: 'ELECTRICITY', currentReading: 3 }] });
   check('MTR-02 chỉ số mới nhỏ hơn chỉ số đầu công tơ mới: 400 READING_DECREASED', r.status === 400 && hasDetail(r, 'items[0].currentReading', 'READING_DECREASED'), r.body);

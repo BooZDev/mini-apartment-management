@@ -7,7 +7,7 @@ import { RequestContext } from 'src/common/decorators/request-context.decorator'
 import { selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { toVnDateTime } from 'src/common/utils/date.util';
+import { toVnDate, toVnDateTime } from 'src/common/utils/date.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { CreateExpenseCategoryDto, CreateExpenseDto, FindExpensesDto } from './dto/expense.dto';
 
@@ -93,7 +93,7 @@ export class ExpensesService {
         action: 'EXPENSE_CREATED',
         entityType: 'EXPENSE',
         entityId: row!.id,
-        summary: `Ghi khoản chi ${category.name} ${formatMoney(dto.amount)} ngày ${dto.spentOn}`,
+        summary: `Ghi khoản chi ${category.name} ${formatMoney(dto.amount)} ngày ${toVnDate(dto.spentOn)}`,
         after: { category: category.name, amount: dto.amount, spentOn: dto.spentOn },
       });
       return this.findOne(manager, row!.id);

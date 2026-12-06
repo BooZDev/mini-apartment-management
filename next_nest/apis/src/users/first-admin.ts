@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import { Role, ROLE_LABELS } from 'src/auth/enums/role.enum';
 import { selectOne, selectRows } from 'src/common/database/query.util';
 import { generateTemporaryPassword, hashPassword } from 'src/common/utils/password.util';
 import { USERNAME_PATTERN } from './dto/create-user.dto';
@@ -83,7 +84,7 @@ export async function createFirstAdmin(manager: EntityManager, auditLogs: AuditL
     action: 'USER_CREATED',
     entityType: 'USER',
     entityId: userId,
-    summary: `Tạo tài khoản quản trị đầu tiên ${input.username} (SYSTEM_ADMIN)`,
+    summary: `Tạo tài khoản quản trị đầu tiên ${input.username} (${ROLE_LABELS[Role.SYSTEM_ADMIN]})`,
     after: { username: input.username, fullName: input.fullName, roles: ['SYSTEM_ADMIN'] },
   });
   return { userId, username: input.username, temporaryPassword };
