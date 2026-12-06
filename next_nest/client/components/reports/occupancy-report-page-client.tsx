@@ -1,0 +1,77 @@
+"use client"
+
+import { AuthGate } from "@/components/auth/auth-gate"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
+import { useOccupancyReport } from "@/hooks/use-occupancy-report"
+import { errorMessage } from "@/lib/api"
+import type { OccupancyReport } from "@/lib/api/occupancy-report"
+import { hasAnyRole } from "@/lib/types/auth"
+
+const breadcrumbs = [{ label: "Báo cáo & Thống kê" }, { label: "Báo cáo lấp đầy" }]
+const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 })
+const count = new Intl.NumberFormat("vi-VN")
+
+export function OccupancyReportPageClient() {
+  return (
+    <AuthGate breadcrumbs={breadcrumbs} allow={(user) => hasAnyRole(user.roles, ["OWNER", "MANAGER"])}>
+      {(user) => <OccupancyReportContent userId={user.id} />}
+    </AuthGate>
+  )
+}
+
+function OccupancyReportContent({ userId }: { userId: string }) {
+  const report = useOccupancyReport(30, userId)
+  return (
+    <main className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold">Báo cáo lấp đầy</h1>
+        <p className="text-sm text-muted-foreground">Theo dõi tình trạng phòng và những hợp đồng sắp hết hạn.</p>
+      </header>
+      {report.isPending ? (
+        <div className="flex justify-center p-8"><Spinner aria-label="Đang tải báo cáo" /></div>
+      ) : report.isError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage(report.error, "Không tải được báo cáo lấp đầy")}</AlertDescription>
+          <Button type="button" variant="outline" size="sm" onClick={() => void report.refetch()}>Thử lại</Button>
+        </Alert>
+      ) : <OccupancySummary report={report.data} />}
+    </main>
+  )
+}
+
+function OccupancySummary({ report }: { report: OccupancyReport }) {
+  const usable = report.totalRooms - report.maintenanceRooms
+  const stats = [
+    { label: "Tổng số phòng", value: count.format(report.totalRooms) },
+    { label: "Đang thuê", value: count.format(report.occupiedRooms) },
+    { label: "Phòng trống", value: count.format(report.vacantRooms) },
+    { label: "Đang bảo trì", value: count.format(report.maintenanceRooms) },
+    { label: "Tổng số người ở", value: count.format(report.occupantCount) },
+  ]
+
+  return (
+    <section className="space-y-3" aria-label="Tổng quan lấp đầy">
+      <Card>
+        <CardHeader><CardTitle>Tỷ lệ lấp đầy</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-3xl font-semibold tabular-nums">{percent.format(report.occupancyRate)}</p>
+          <progress className="h-2 w-full accent-primary" max={1} value={report.occupancyRate} aria-label="Tỷ lệ lấp đầy" />
+          <p className="text-sm text-muted-foreground">
+            {usable ? `${count.format(report.occupiedRooms)} / ${count.format(usable)} phòng ngoài diện bảo trì đang được thuê.` : "Chưa có phòng ngoài diện bảo trì."}
+          </p>
+        </CardContent>
+      </Card>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {stats.map(({ label, value }) => (
+          <div className="space-y-1 rounded-xl border bg-card p-4" key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
