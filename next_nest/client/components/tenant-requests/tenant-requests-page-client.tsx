@@ -21,6 +21,7 @@ import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { EMPTY, formatVnDateTime, todayIsoDate } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
+import { GENDER_LABELS, type Gender } from "@/lib/types/occupants"
 import { OCCUPANT_CHANGE_ACTION_LABELS, type OccupantChangeAction, type TenantRequestStatus } from "@/lib/types/tenant-requests"
 import { cn } from "@/lib/utils"
 
@@ -42,6 +43,9 @@ export function TenantRequestsPageClient() {
   )
 }
 
+// Giới tính không bắt buộc (DTO người ở của API cho phép bỏ trống)
+const NO_GENDER = "UNSPECIFIED"
+
 function fieldError(errors: { field: string; message: string }[], field: string) {
   return errors.find((item) => item.field === field)?.message
 }
@@ -57,6 +61,7 @@ function TenantRequestsContent({ user }: { user: User }) {
   const [hometown, setHometown] = useState("")
   const [idNumber, setIdNumber] = useState("")
   const [relationship, setRelationship] = useState("")
+  const [gender, setGender] = useState<Gender | typeof NO_GENDER>(NO_GENDER)
   const [occupantId, setOccupantId] = useState("")
   const [moveOutDate, setMoveOutDate] = useState("")
   const [updateFullName, setUpdateFullName] = useState("")
@@ -109,6 +114,7 @@ function TenantRequestsContent({ user }: { user: User }) {
                 hometown: hometown.trim(),
                 idNumber: idNumber.trim(),
                 ...(relationship.trim() ? { relationshipToPrimary: relationship.trim() } : {}),
+                ...(gender !== NO_GENDER ? { gender } : {}),
               },
             },
           }
@@ -139,6 +145,7 @@ function TenantRequestsContent({ user }: { user: User }) {
         setHometown("")
         setIdNumber("")
         setRelationship("")
+        setGender(NO_GENDER)
         setUpdateFullName("")
         setOccupantId("")
         setMoveOutDate("")
@@ -260,6 +267,16 @@ function TenantRequestsContent({ user }: { user: User }) {
                         </div>
                       )
                     })}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="request-gender">Giới tính</Label>
+                      <Select value={gender} onValueChange={(value) => setGender(value as Gender | typeof NO_GENDER)}>
+                        <SelectTrigger id="request-gender" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NO_GENDER}>Không chọn</SelectItem>
+                          {(Object.keys(GENDER_LABELS) as Gender[]).map((value) => <SelectItem key={value} value={value}>{GENDER_LABELS[value]}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 )}
 
@@ -268,7 +285,7 @@ function TenantRequestsContent({ user }: { user: User }) {
                     <div className="space-y-1.5">
                       <Label>Người ở</Label>
                       {occupants.length === 0 ? (
-                        <Alert><AlertDescription>Không có dữ liệu UUID của người ở trong hợp đồng hiện tại, vì vậy không thể chọn người rời hoặc cập nhật.</AlertDescription></Alert>
+                        <Alert><AlertDescription>Chưa lấy được danh sách người ở của phòng nên chưa chọn được người cần rời đi hoặc cập nhật. Vui lòng tải lại trang, nếu vẫn lỗi thì liên hệ Quản lý.</AlertDescription></Alert>
                       ) : (
                         <Select value={occupantId} onValueChange={setOccupantId}>
                           <SelectTrigger><SelectValue placeholder="Chọn người ở..." /></SelectTrigger>

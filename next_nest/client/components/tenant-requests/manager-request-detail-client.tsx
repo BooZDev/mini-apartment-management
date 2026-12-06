@@ -208,7 +208,7 @@ function ManagerRequestDetailContent({ requestId }: { requestId: string }) {
                     <p className="font-medium">{target.fullName}</p>
                     <p className="text-xs text-muted-foreground">{target.isPrimary ? "Người đứng tên" : "Người ở cùng"} · {targetMovedOut ? "Đã rời đi" : "Đang ở"}</p>
                   </div>
-                ) : <Alert><AlertDescription>Không tìm thấy UUID người ở trong danh sách hiện tại. Có thể người đó đã rời đi hoặc dữ liệu không khả dụng.</AlertDescription></Alert>
+                ) : <Alert><AlertDescription>Không tìm thấy người ở này trong danh sách hiện tại của phòng. Có thể người đó đã rời đi.</AlertDescription></Alert>
               ) : (
                 <p className="text-sm text-muted-foreground">
                   {request.status === "APPROVED"
@@ -244,7 +244,7 @@ function ManagerRequestDetailContent({ requestId }: { requestId: string }) {
         <AlertDialogContent className="max-h-[90vh] sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>{decision === "approve" ? "Duyệt yêu cầu thay đổi người ở?" : "Từ chối yêu cầu?"}</AlertDialogTitle>
-            <AlertDialogDescription>{decision === "approve" ? "Hệ thống tự áp dụng đề xuất đã lưu trong cùng giao dịch." : "Nhập lý do để người thuê biết cần gửi lại đề xuất."}</AlertDialogDescription>
+            <AlertDialogDescription>{decision === "approve" ? "Sau khi duyệt, thay đổi được áp dụng ngay vào danh sách người ở của phòng." : "Nhập lý do để người thuê biết cần gửi lại đề xuất."}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="request-decision-note">{decision === "approve" ? "Phản hồi (không bắt buộc)" : "Lý do từ chối *"}</Label>
