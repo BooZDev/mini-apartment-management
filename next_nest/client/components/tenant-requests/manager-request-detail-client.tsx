@@ -27,10 +27,40 @@ import { errorCode, errorMessage, errorStatus } from "@/lib/api"
 import { EMPTY, formatVnDate, formatVnDateTime } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { hasAnyRole } from "@/lib/types/auth"
-import type { OccupantFullSummary } from "@/lib/types/occupants"
+import {
+  GENDER_LABELS,
+  RESIDENCE_STATUS_LABELS,
+  type Gender,
+  type OccupantFullSummary,
+  type ResidenceRegistrationStatus,
+} from "@/lib/types/occupants"
+import { OCCUPANT_CHANGE_ACTION_LABELS } from "@/lib/types/tenant-requests"
 import { cn } from "@/lib/utils"
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Yêu cầu cần xử lý", href: "/requests" }, { label: "Chi tiết yêu cầu" }]
+
+// Tên trường người ở trong đề xuất (theo DTO người ở của API)
+const PROPOSED_FIELD_LABELS: Record<string, string> = {
+  fullName: "Họ và tên",
+  dateOfBirth: "Ngày sinh",
+  gender: "Giới tính",
+  hometown: "Quê quán",
+  idNumber: "Số CCCD",
+  relationshipToPrimary: "Quan hệ",
+  phone: "Điện thoại",
+  email: "Email",
+  moveInDate: "Ngày chuyển đến",
+  residenceRegistrationStatus: "Tạm trú",
+  note: "Ghi chú",
+}
+
+function formatProposedValue(key: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return EMPTY
+  if (key === "dateOfBirth" || key === "moveInDate") return formatVnDate(String(value))
+  if (key === "gender") return GENDER_LABELS[value as Gender] ?? String(value)
+  if (key === "residenceRegistrationStatus") return RESIDENCE_STATUS_LABELS[value as ResidenceRegistrationStatus] ?? String(value)
+  return String(value)
+}
 
 export function ManagerRequestDetailClient({ requestId }: { requestId: string }) {
   return (
@@ -137,30 +167,28 @@ function ManagerRequestDetailContent({ requestId }: { requestId: string }) {
 
             {change?.action === "ADD" && (
               <div className="space-y-2">
-                <Badge variant="secondary">Thêm người ở</Badge>
+                <Badge variant="secondary">{OCCUPANT_CHANGE_ACTION_LABELS.ADD}</Badge>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {Object.entries(change.proposedData ?? {}).map(([key, value]) => (
                     <div key={key} className="rounded-lg border p-3">
-                      <p className="text-xs text-muted-foreground">
-                        {{ fullName: "Họ và tên", dateOfBirth: "Ngày sinh", hometown: "Quê quán", idNumber: "Số CCCD", relationshipToPrimary: "Quan hệ", phone: "Điện thoại", email: "Email" }[key] ?? key}
-                      </p>
-                      <p className="mt-1 font-medium">{key === "dateOfBirth" ? formatVnDate(String(value)) : String(value ?? EMPTY)}</p>
+                      <p className="text-xs text-muted-foreground">{PROPOSED_FIELD_LABELS[key] ?? key}</p>
+                      <p className="mt-1 font-medium">{formatProposedValue(key, value)}</p>
                     </div>
                   ))}
                 </div>
               </div>
             )}
             {change?.action === "MOVE_OUT" && (
-              <div className="space-y-2"><Badge variant="secondary">Người rời đi</Badge><div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-2"><Badge variant="secondary">{OCCUPANT_CHANGE_ACTION_LABELS.MOVE_OUT}</Badge><div className="grid gap-2 sm:grid-cols-2">
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Người ở</p><p className="mt-1 font-medium">{target?.fullName ?? change.occupantId}</p></div>
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Ngày rời đi</p><p className="mt-1 font-medium">{formatVnDate(change.moveOutDate)}</p></div>
               </div></div>
             )}
             {change?.action === "UPDATE" && (
-              <div className="space-y-2"><Badge variant="secondary">Cập nhật người ở</Badge><div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-2"><Badge variant="secondary">{OCCUPANT_CHANGE_ACTION_LABELS.UPDATE}</Badge><div className="grid gap-2 sm:grid-cols-2">
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Người ở</p><p className="mt-1 font-medium">{target?.fullName ?? change.occupantId}</p></div>
                 {Object.entries(change.proposedData ?? {}).map(([key, value]) => (
-                  <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{key}</p><p className="mt-1 font-medium">{String(value)}</p></div>
+                  <div key={key} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{PROPOSED_FIELD_LABELS[key] ?? key}</p><p className="mt-1 font-medium">{formatProposedValue(key, value)}</p></div>
                 ))}
               </div></div>
             )}
@@ -182,7 +210,13 @@ function ManagerRequestDetailContent({ requestId }: { requestId: string }) {
                   </div>
                 ) : <Alert><AlertDescription>Không tìm thấy UUID người ở trong danh sách hiện tại. Có thể người đó đã rời đi hoặc dữ liệu không khả dụng.</AlertDescription></Alert>
               ) : (
-                <p className="text-sm text-muted-foreground">Đề xuất thêm người ở mới; danh sách hiện tại chưa thay đổi.</p>
+                <p className="text-sm text-muted-foreground">
+                  {request.status === "APPROVED"
+                    ? "Đã thêm người ở mới vào danh sách của phòng."
+                    : request.status === "REJECTED"
+                      ? "Đề xuất đã bị từ chối, danh sách người ở không thay đổi."
+                      : "Đề xuất thêm người ở mới; danh sách hiện tại chưa thay đổi."}
+                </p>
               )}
             </CardContent>
           </Card>

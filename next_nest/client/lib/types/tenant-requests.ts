@@ -4,6 +4,13 @@ export type TenantRequestType = "OCCUPANT_CHANGE" | "MAINTENANCE"
 export type TenantRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "NEW" | "IN_PROGRESS" | "DONE"
 export type OccupantChangeAction = "ADD" | "MOVE_OUT" | "UPDATE"
 
+/** Nhãn loại thay đổi người ở, dùng ở danh sách, lịch sử và chi tiết yêu cầu. */
+export const OCCUPANT_CHANGE_ACTION_LABELS: Record<OccupantChangeAction, string> = {
+  ADD: "Thêm người ở",
+  MOVE_OUT: "Người rời đi",
+  UPDATE: "Cập nhật người ở",
+}
+
 export type RequestPerson = { id: string; fullName: string }
 
 export type OccupantChangeProposal = {

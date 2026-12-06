@@ -135,7 +135,7 @@ export function ContractDetailView({
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <SectionCard icon={FileText} title="Điều khoản thuê">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">

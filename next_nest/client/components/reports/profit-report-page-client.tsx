@@ -251,15 +251,15 @@ function ProfitReportContent({ userId }: { userId: string }) {
                     <Tooltip
                       formatter={(value) => formatVnd(Number(value ?? 0))}
                       labelFormatter={(label) => `Tháng ${String(label)}`}
+                      // Màu lấy từ token giao diện để đúng cả chế độ sáng và tối
                       contentStyle={{
-                        backgroundColor: "#fff",
-                        border: "1px solid #d1d5db",
+                        backgroundColor: "var(--popover)",
+                        border: "1px solid var(--border)",
                         borderRadius: "0.5rem",
-                        color: "#111827",
-                        boxShadow: "0 4px 12px rgb(0 0 0 / 12%)",
+                        color: "var(--popover-foreground)",
                       }}
-                      labelStyle={{ color: "#111827", fontWeight: 600 }}
-                      itemStyle={{ color: "#1f2937" }}
+                      labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600 }}
+                      itemStyle={{ color: "var(--popover-foreground)" }}
                     />
                     {SERIES.map((series) => (
                       <Bar key={series.key} dataKey={series.key} name={series.name} fill={series.fill} radius={[4, 4, 0, 0]} />

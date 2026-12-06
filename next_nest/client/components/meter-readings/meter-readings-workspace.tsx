@@ -25,7 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useChargeTypes } from "@/hooks/use-charge-types"
 import { useBillingPeriods, useMeterReadings, useSaveMeterReadings } from "@/hooks/use-meter-readings"
 import { errorCode, errorMessage, errorStatus, fieldErrors } from "@/lib/api"
-import { formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
+import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
 import type { MeterReadingRow, MeterType } from "@/lib/types/meter-reading"
 
 const BREADCRUMBS = [
@@ -417,7 +417,7 @@ function MeterReadingsContent() {
                             <div className="text-xs text-muted-foreground">{meterUnit(row.meterType)}</div>
                           </TableCell>
                           <TableCell className="tabular-nums">
-                            {row.previousReading === null ? "—" : row.previousReading}
+                            {row.previousReading === null ? EMPTY : row.previousReading}
                           </TableCell>
                           <TableCell className="min-w-36">
                             <Input
@@ -432,7 +432,7 @@ function MeterReadingsContent() {
                               }}
                             />
                             {(rowErrors[key] || blockedReason) && (
-                              <p className="mt-1 text-xs text-destructive">{rowErrors[key] || blockedReason}</p>
+                              <p className="mt-1 text-xs whitespace-normal text-destructive">{rowErrors[key] || blockedReason}</p>
                             )}
                             {row.replacement?.status === "APPROVED" && (
                               <p className="mt-1 text-xs text-muted-foreground">
@@ -441,10 +441,10 @@ function MeterReadingsContent() {
                             )}
                           </TableCell>
                           <TableCell className="min-w-24 whitespace-nowrap tabular-nums">
-                            {preview === null ? "—" : `${preview} ${meterUnit(row.meterType)}`}
+                            {preview === null ? EMPTY : `${preview} ${meterUnit(row.meterType)}`}
                           </TableCell>
                           <TableCell className="min-w-28 whitespace-nowrap">
-                            {price ? `${formatVnd(price.unitPrice)} / ${price.unit}` : "—"}
+                            {price ? `${formatVnd(price.unitPrice)} / ${price.unit}` : EMPTY}
                           </TableCell>
                         </TableRow>
                       )
@@ -486,11 +486,11 @@ function MeterReadingsContent() {
             <CardContent className="space-y-4 text-sm">
               <div className="grid grid-cols-[90px_1fr] gap-2">
                 <span className="text-muted-foreground">Phòng</span>
-                <span className="font-medium">{selectedRoomCode ?? "—"}</span>
+                <span className="font-medium">{selectedRoomCode ?? EMPTY}</span>
                 <span className="text-muted-foreground">Kỳ</span>
-                <span className="font-medium">{selectedPeriod ? periodLabel(selectedPeriod) : "—"}</span>
+                <span className="font-medium">{selectedPeriod ? periodLabel(selectedPeriod) : EMPTY}</span>
                 <span className="text-muted-foreground">Ngày thu</span>
-                <span>{selectedPeriodInfo ? formatVnDate(selectedPeriodInfo.billingDate) : "—"}</span>
+                <span>{selectedPeriodInfo ? formatVnDate(selectedPeriodInfo.billingDate) : EMPTY}</span>
               </div>
             </CardContent>
           </Card>

@@ -21,7 +21,7 @@ import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { EMPTY, formatVnDateTime, todayIsoDate } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
-import type { OccupantChangeAction, TenantRequestStatus } from "@/lib/types/tenant-requests"
+import { OCCUPANT_CHANGE_ACTION_LABELS, type OccupantChangeAction, type TenantRequestStatus } from "@/lib/types/tenant-requests"
 import { cn } from "@/lib/utils"
 
 const BREADCRUMBS = [{ label: "Người thuê" }, { label: "Yêu cầu của tôi" }]
@@ -132,6 +132,8 @@ function TenantRequestsContent({ user }: { user: User }) {
         setSubmitError(null)
         setPage(1)
         historyQuery.refetch()
+        setTitle("")
+        setDescription("")
         setFullName("")
         setDateOfBirth("")
         setHometown("")
@@ -175,7 +177,7 @@ function TenantRequestsContent({ user }: { user: User }) {
         <Alert variant="destructive"><AlertDescription>{submitError}</AlertDescription></Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="h-fit">
           <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4" />Thông tin phòng</CardTitle></CardHeader>
           <CardContent className="space-y-3">
@@ -313,7 +315,7 @@ function TenantRequestsContent({ user }: { user: User }) {
                           history.map((request) => (
                             <TableRow key={request.id}>
                               <TableCell className="font-mono text-xs">{request.id.slice(0, 8)}</TableCell>
-                              <TableCell><p className="font-medium">{request.title}</p><p className="text-xs text-muted-foreground">{request.occupantChange?.action}</p></TableCell>
+                              <TableCell><p className="font-medium">{request.title}</p><p className="text-xs text-muted-foreground">{request.occupantChange ? OCCUPANT_CHANGE_ACTION_LABELS[request.occupantChange.action] : EMPTY}</p></TableCell>
                               <TableCell>{formatVnDateTime(request.submittedAt)}</TableCell>
                               <TableCell><Badge variant="outline" className={cn("rounded-md", request.status === "PENDING" ? STATUS_TONE.warning : request.status === "APPROVED" ? STATUS_TONE.success : STATUS_TONE.neutral)}>{STATUS_LABELS[request.status] ?? request.status}</Badge></TableCell>
                             </TableRow>

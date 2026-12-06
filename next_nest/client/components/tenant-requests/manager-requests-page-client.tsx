@@ -11,12 +11,13 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useRooms } from "@/hooks/use-rooms"
 import { useTenantRequests } from "@/hooks/use-tenant-requests"
 import { errorMessage } from "@/lib/api"
-import { formatVnDateTime } from "@/lib/format"
+import { EMPTY, formatVnDateTime } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { hasAnyRole } from "@/lib/types/auth"
-import type { TenantRequestStatus } from "@/lib/types/tenant-requests"
+import { OCCUPANT_CHANGE_ACTION_LABELS, type TenantRequestStatus } from "@/lib/types/tenant-requests"
 import { cn } from "@/lib/utils"
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Yêu cầu cần xử lý" }]
@@ -46,14 +47,15 @@ export function ManagerRequestsPageClient() {
 
 function ManagerRequestsContent() {
   const [status, setStatus] = useState<string>("PENDING")
-  const [roomId, setRoomId] = useState("")
+  const [roomId, setRoomId] = useState(ALL)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
+  const roomsQuery = useRooms({ page: 1, pageSize: 100, sort: "code" })
   const query = useTenantRequests({
     type: "OCCUPANT_CHANGE",
     status: status === ALL ? undefined : (status as TenantRequestStatus),
-    roomId: roomId.trim() || undefined,
+    roomId: roomId === ALL ? undefined : roomId,
     page,
     pageSize,
   })
@@ -70,7 +72,7 @@ function ManagerRequestsContent() {
       </div>
 
       <div className="rounded-2xl border bg-card p-4 shadow-xs">
-        <div className="grid gap-3 sm:grid-cols-[220px_220px_auto] sm:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[220px_220px_auto]">
           <div className="space-y-1.5">
             <Label htmlFor="request-status">Trạng thái</Label>
             <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1) }}>
@@ -79,16 +81,16 @@ function ManagerRequestsContent() {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="request-room">Lọc theo UUID phòng</Label>
-            <input
-              id="request-room"
-              className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none"
-              value={roomId}
-              onChange={(event) => { setRoomId(event.target.value); setPage(1) }}
-              placeholder="Tùy chọn"
-            />
+            <Label htmlFor="request-room">Phòng</Label>
+            <Select value={roomId} onValueChange={(value) => { setRoomId(value); setPage(1) }}>
+              <SelectTrigger id="request-room"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Tất cả phòng</SelectItem>
+                {(roomsQuery.data?.data ?? []).map((room) => <SelectItem key={room.id} value={room.id}>{room.code}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
-          <Button type="button" variant="outline" className="gap-2" onClick={() => { setStatus("PENDING"); setRoomId(""); setPage(1) }}>
+          <Button type="button" variant="outline" className="gap-2" onClick={() => { setStatus("PENDING"); setRoomId(ALL); setPage(1) }}>
             <RotateCcw className="size-4" />Đặt lại
           </Button>
         </div>
@@ -117,7 +119,7 @@ function ManagerRequestsContent() {
                       <TableRow key={request.id}>
                         <TableCell className="font-mono text-xs" title={request.id}>{request.id.slice(0, 8)}</TableCell>
                         <TableCell className="font-medium">{request.roomCode}</TableCell>
-                        <TableCell className="min-w-48"><p className="font-medium">{request.title}</p><p className="text-xs text-muted-foreground">{request.occupantChange?.action}</p></TableCell>
+                        <TableCell className="min-w-48"><p className="font-medium">{request.title}</p><p className="text-xs text-muted-foreground">{request.occupantChange ? OCCUPANT_CHANGE_ACTION_LABELS[request.occupantChange.action] : EMPTY}</p></TableCell>
                         <TableCell>{request.submittedBy.fullName}</TableCell>
                         <TableCell className="tabular-nums">{formatVnDateTime(request.submittedAt)}</TableCell>
                         <TableCell>
