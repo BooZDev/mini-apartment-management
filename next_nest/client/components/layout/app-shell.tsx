@@ -182,6 +182,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
       },
+      {
+        label: "Thu, chi và lợi nhuận",
+        href: "/reports/profit",
+        icon: CircleDollarSign,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+      },
     ],
   },
 ]
