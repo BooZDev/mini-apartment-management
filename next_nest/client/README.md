@@ -45,3 +45,14 @@ Dùng dữ liệu thử và đăng nhập bằng vai trò Quản lý. Vào **H�
 - Với hợp đồng đã kết thúc hoặc khi đăng nhập bằng vai trò Kế toán hay Chủ nhà, kiểm tra các thao tác gia hạn và thanh lý được ẩn.
 
 Luồng dùng các API hiện có CTR-07, CTR-08 và CTR-04. Bộ kiểm thử API được mô tả tại [README của API](../apis/README.md).
+
+## Kiểm tra thu tiền phòng theo chu kỳ (US-21)
+
+Dùng dữ liệu thử với phòng còn trống và các tài khoản Quản lý, Kế toán, người thuê.
+
+1. Quản lý lập hợp đồng với chu kỳ **1 tháng**. Tiền phòng vẫn được tính trong hóa đơn tháng. Lập hợp đồng khác với chu kỳ **3 tháng** và kiểm tra đường dẫn đến hóa đơn kỳ thuê trên hộp thoại cấp tài khoản. Chi tiết hóa đơn ghi rõ khoảng ngày được thu.
+2. Mở chi tiết hợp đồng 3 tháng, chọn **Gia hạn** và nhập chu kỳ mới **6 tháng**. Phụ lục hiện ngày áp dụng là ngày sau khi kết thúc thời hạn cũ. Chu kỳ hiện tại vẫn là 3 tháng trước ngày đó.
+3. Kế toán lọc **Hóa đơn kỳ thuê** ở danh sách hóa đơn, sau đó dùng **Ghi nhận thanh toán** ở màn hình thanh toán để chọn hóa đơn cùng mã và thu một phần hoặc toàn bộ. Đối chiếu số tiền còn phải trả ở chi tiết hóa đơn.
+4. Người thuê mở chi tiết hóa đơn kỳ thuê để xem khoảng ngày đã tính tiền phòng. Hóa đơn tháng trong khoảng đã được lập hóa đơn tiền phòng theo chu kỳ vẫn thu điện, nước và dịch vụ theo kỳ tháng.
+
+Luồng dùng CTR-02, CTR-06, CTR-07, INV-01 và PAY-01 hiện có. Hóa đơn các chu kỳ sau do tác vụ định kỳ lập theo BR-26.
