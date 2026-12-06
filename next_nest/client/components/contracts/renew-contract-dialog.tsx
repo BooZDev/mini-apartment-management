@@ -29,6 +29,7 @@ export function RenewContractDialog({ contract, onClose }: { contract: Contract;
       return
     }
     const rent = String(form.get("newMonthlyRent"))
+    const cycle = String(form.get("newRentCycleMonths"))
     setSaving(true)
     setErrors([])
     try {
@@ -37,6 +38,7 @@ export function RenewContractDialog({ contract, onClose }: { contract: Contract;
         signedOn: String(form.get("signedOn")),
         addendumNumber: String(form.get("addendumNumber")).trim() || undefined,
         newMonthlyRent: rent ? Number(rent) : undefined,
+        newRentCycleMonths: cycle ? Number(cycle) : undefined,
         note: String(form.get("note")).trim() || undefined,
       })
       queryClient.setQueryData(contractKeys.detail(contract.id), renewed)
@@ -79,6 +81,11 @@ export function RenewContractDialog({ contract, onClose }: { contract: Contract;
             <p className="text-sm text-muted-foreground sm:col-span-2">
               Giá mới áp dụng từ ngày sau ngày kết thúc hiện tại. Để trống để giữ giá cũ.
             </p>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="newRentCycleMonths">Chu kỳ thu tiền phòng mới (tháng)</Label>
+              <Input id="newRentCycleMonths" name="newRentCycleMonths" type="number" min={1} max={12} step={1} />
+              <p className="text-sm text-muted-foreground">Áp dụng từ ngày sau ngày kết thúc cũ. Để trống để giữ chu kỳ đã thỏa thuận.</p>
+            </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="renewNote">Ghi chú</Label>
               <Textarea id="renewNote" name="note" maxLength={500} />

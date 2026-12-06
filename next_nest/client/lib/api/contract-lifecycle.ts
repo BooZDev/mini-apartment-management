@@ -7,6 +7,7 @@ export type RenewContractInput = {
   signedOn: string
   addendumNumber?: string
   newMonthlyRent?: number
+  newRentCycleMonths?: number
   note?: string
 }
 
