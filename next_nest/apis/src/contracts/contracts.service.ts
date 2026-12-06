@@ -11,7 +11,7 @@ import { RequestContext } from 'src/common/decorators/request-context.decorator'
 import { lockRow, selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException, ErrorDetail } from 'src/common/exceptions/app.exception';
-import { addDays, periodOf, previousPeriod, toVnDateTime, vnToday } from 'src/common/utils/date.util';
+import { addDays, periodOf, previousPeriod, toVnDate, toVnDateTime, vnToday } from 'src/common/utils/date.util';
 import { generateTemporaryPassword, hashPassword } from 'src/common/utils/password.util';
 import { buildOrderBy } from 'src/common/utils/sort.util';
 import { likeContains, sqlUnaccent } from 'src/common/utils/text.util';
@@ -317,7 +317,7 @@ export class ContractsService {
           action: 'CONTRACT_CREATED',
           entityType: 'CONTRACT',
           entityId: contractId,
-          summary: `Nhập hợp đồng phòng ${room?.code}: ${dto.startDate} đến ${dto.endDate}`,
+          summary: `Nhập hợp đồng phòng ${room?.code}: ${toVnDate(dto.startDate)} đến ${toVnDate(dto.endDate)}`,
           after: {
             roomCode: room?.code,
             contractNumber: dto.contractNumber ?? null,
@@ -527,7 +527,7 @@ export class ContractsService {
         action: 'CONTRACT_RENEWED',
         entityType: 'CONTRACT',
         entityId: id,
-        summary: `Gia hạn hợp đồng đến ${dto.newEndDate}`,
+        summary: `Gia hạn hợp đồng đến ${toVnDate(dto.newEndDate)}`,
         before: { endDate: contract.endDate },
         after: {
           endDate: dto.newEndDate,

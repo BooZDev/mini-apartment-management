@@ -7,7 +7,7 @@ import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { definedOnly, lockRow, selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { compactDate, vnToday } from 'src/common/utils/date.util';
+import { compactDate, toVnDate, vnToday } from 'src/common/utils/date.util';
 import { buildWorkbook } from 'src/common/utils/excel.util';
 import { ContractOccupant } from 'src/entities/contract-occupant.entity';
 import { Occupant } from 'src/entities/occupant.entity';
@@ -105,7 +105,7 @@ export class OccupantsService {
       action: 'OCCUPANT_CREATED',
       entityType: 'OCCUPANT',
       entityId: occupantId,
-      summary: `Thêm người ở ${dto.fullName}, vào ở ${moveInDate}`,
+      summary: `Thêm người ở ${dto.fullName}, vào ở ${toVnDate(moveInDate)}`,
       after: { contractId: contract.id, fullName: dto.fullName, moveInDate },
     });
     return toOccupantDetail(await this.findRow(manager, occupantId));
@@ -201,7 +201,7 @@ export class OccupantsService {
       action: 'OCCUPANT_MOVED_OUT',
       entityType: 'OCCUPANT',
       entityId: id,
-      summary: `${row.full_name} rời phòng ${row.room_code} ngày ${dto.moveOutDate}`,
+      summary: `${row.full_name} rời phòng ${row.room_code} ngày ${toVnDate(dto.moveOutDate)}`,
       after: { moveOutDate: dto.moveOutDate },
     });
     return toOccupantDetail(await this.findRow(manager, id));
