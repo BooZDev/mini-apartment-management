@@ -10,10 +10,11 @@ const expenseKeys = {
   categories: ["expenses", "categories"] as const,
 }
 
-export function useExpenses(userId: string, params: ExpenseQuery) {
+export function useExpenses(userId: string, params: ExpenseQuery, enabled = true) {
   return useQuery({
     queryKey: expenseKeys.list(userId, params),
     queryFn: ({ signal }) => getExpenses(params, signal),
+    enabled,
   })
 }
 

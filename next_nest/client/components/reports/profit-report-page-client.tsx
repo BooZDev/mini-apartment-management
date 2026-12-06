@@ -10,13 +10,21 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useExpenses } from "@/hooks/use-expenses"
 import { useProfitReport } from "@/hooks/use-profit-report"
 import { errorMessage, errorStatus, fieldErrors } from "@/lib/api"
-import { formatVnd, todayIsoDate } from "@/lib/format"
+import { EMPTY, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
 import { formatPeriod } from "@/lib/types/contracts"
 import type { ProfitReportQuery, ProfitReportRow } from "@/lib/types/profit-report"
@@ -58,16 +66,16 @@ function validateRange(fromMonth: string, toMonth: string): RangeError | null {
 export function ProfitReportPageClient() {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => hasAnyRole(user.roles, ["OWNER"])}>
-      {() => (
+      {(user) => (
         <Suspense fallback={null}>
-          <ProfitReportContent />
+          <ProfitReportContent userId={user.id} />
         </Suspense>
       )}
     </AuthGate>
   )
 }
 
-function ProfitReportContent() {
+function ProfitReportContent({ userId }: { userId: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -84,8 +92,20 @@ function ProfitReportContent() {
   const [rangeError, setRangeError] = useState<RangeError | null>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
+  const [expensePage, setExpensePage] = useState(1)
   const { data = [], isPending, isFetching, error, refetch } = useProfitReport(appliedRange)
   const serverFieldErrors = useMemo(() => Object.fromEntries(fieldErrors(error).map((item) => [item.field, item.message])), [error])
+  const monthExpenseDates = selectedMonth ? getMonthDateRange(selectedMonth) : undefined
+  const expensesQuery = useExpenses(
+    userId,
+    {
+      fromDate: monthExpenseDates?.fromDate,
+      toDate: monthExpenseDates?.toDate,
+      page: expensePage,
+      pageSize: 20,
+    },
+    Boolean(selectedMonth),
+  )
 
   const totals = useMemo(
     () =>
@@ -114,12 +134,14 @@ function ProfitReportContent() {
     }
     setRangeError(null)
     setSelectedMonth(null)
+    setExpensePage(1)
     router.replace(`${pathname}?${new URLSearchParams({ from: fromMonth, to: toMonth })}`, { scroll: false })
   }
 
   function handleReset() {
     setRangeError(null)
     setSelectedMonth(null)
+    setExpensePage(1)
     setFormVersion((v) => v + 1)
     router.replace(pathname, { scroll: false })
   }
@@ -276,7 +298,7 @@ function ProfitReportContent() {
                         <TableHead className="text-right">Thu</TableHead>
                         <TableHead className="text-right">Chi</TableHead>
                         <TableHead className="text-right">Lợi nhuận</TableHead>
-                        <TableHead className="text-right">Cơ cấu chi</TableHead>
+                        <TableHead className="text-right">Chi tiết khoản chi</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -289,8 +311,16 @@ function ProfitReportContent() {
                             {row.profit < 0 ? <Badge variant="destructive">{formatVnd(row.profit)}</Badge> : formatVnd(row.profit)}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedMonth(selectedMonth === row.month ? null : row.month)}>
-                              {selectedMonth === row.month ? "Đóng" : "Xem chi"}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setExpensePage(1)
+                                setSelectedMonth(row.month)
+                              }}
+                            >
+                              Xem chi tiết
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -310,21 +340,92 @@ function ProfitReportContent() {
               )}
 
               {selectedRow ? (
-                <div className="mt-4 rounded-md border p-4">
-                  <h3 className="mb-3 font-medium">Cơ cấu chi tháng {formatPeriod(selectedRow.month)}</h3>
-                  {selectedRow.expensesByCategory.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Không có khoản chi trong tháng này</p>
-                  ) : (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {selectedRow.expensesByCategory.map((item) => (
-                        <div key={item.categoryName} className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm">
-                          <span>{item.categoryName}</span>
-                          <span className="font-medium tabular-nums">{formatVnd(item.amount)}</span>
+                <Dialog
+                  open
+                  onOpenChange={(open) => {
+                    if (!open) setSelectedMonth(null)
+                  }}
+                >
+                  <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+                    <DialogHeader>
+                      <DialogTitle>Chi tiết khoản chi tháng {formatPeriod(selectedRow.month)}</DialogTitle>
+                      <DialogDescription>
+                        Tổng chi trong tháng: {formatVnd(selectedRow.expenses)}
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    {expensesQuery.isPending ? (
+                      <div className="space-y-2" role="status" aria-label="Đang tải chi tiết khoản chi">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                      </div>
+                    ) : expensesQuery.isError ? (
+                      <Alert variant="destructive">
+                        <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                          <span>{errorMessage(expensesQuery.error, "Không tải được chi tiết khoản chi")}</span>
+                          <Button type="button" variant="outline" size="sm" onClick={() => void expensesQuery.refetch()}>
+                            Thử lại
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
+                    ) : expensesQuery.data.data.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-muted-foreground">Không có khoản chi trong tháng này</p>
+                    ) : (
+                      <>
+                        <div className="overflow-x-auto">
+                          <Table className="tabular-nums">
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Ngày chi</TableHead>
+                                <TableHead>Loại chi</TableHead>
+                                <TableHead>Mô tả</TableHead>
+                                <TableHead className="text-right">Số tiền</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {expensesQuery.data.data.map((expense) => (
+                                <TableRow key={expense.id}>
+                                  <TableCell>{formatVnDate(expense.spentOn)}</TableCell>
+                                  <TableCell className="font-medium">{expense.categoryName}</TableCell>
+                                  <TableCell className="max-w-64 whitespace-pre-wrap wrap-anywhere">{expense.description ?? EMPTY}</TableCell>
+                                  <TableCell className="text-right font-medium">{formatVnd(expense.amount)}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        {expensesQuery.data.meta.totalPages > 1 ? (
+                          <div className="flex items-center justify-between gap-3 text-sm">
+                            <span>
+                              Trang {expensePage} / {expensesQuery.data.meta.totalPages} · {expensesQuery.data.meta.totalItems} khoản chi
+                            </span>
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={expensePage <= 1}
+                                onClick={() => setExpensePage((page) => page - 1)}
+                              >
+                                Trước
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={expensePage >= expensesQuery.data.meta.totalPages}
+                                onClick={() => setExpensePage((page) => page + 1)}
+                              >
+                                Sau
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </DialogContent>
+                </Dialog>
               ) : null}
             </>
           )}
@@ -332,6 +433,15 @@ function ProfitReportContent() {
       </Card>
     </div>
   )
+}
+
+function getMonthDateRange(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number)
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+  return {
+    fromDate: `${month}-01`,
+    toDate: `${month}-${String(lastDay).padStart(2, "0")}`,
+  }
 }
 
 function SummaryCard({
