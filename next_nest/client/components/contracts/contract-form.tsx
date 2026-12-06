@@ -10,9 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { invoiceKeys } from "@/hooks/use-invoices"
 import { occupantKeys } from "@/hooks/use-occupants"
 import { roomKeys } from "@/hooks/use-rooms"
 import { api, errorCode, errorMessage, fieldErrors, type ApiData } from "@/lib/api"
+import { formatDateRange } from "@/lib/format"
+import type { InvoiceSummary } from "@/lib/types/billing"
 import type { Room } from "@/lib/types/room"
 
 const meters = [
@@ -58,6 +61,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState("")
   const [account, setAccount] = useState<TenantAccount | null>(null)
+  const [cycleInvoice, setCycleInvoice] = useState<InvoiceSummary | null>(null)
   const [copied, setCopied] = useState(false)
 
   async function suggestUsername() {
@@ -157,15 +161,17 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
         if (attempt.current?.payload !== serialized) {
           attempt.current = { payload: serialized, key: crypto.randomUUID() }
         }
-        const result = await api.post<ApiData<{ tenantAccount: TenantAccount }>>("/contracts", payload, {
+        const result = await api.post<ApiData<{ tenantAccount: TenantAccount; rentCycleInvoice: InvoiceSummary | null }>>("/contracts", payload, {
           headers: { "Idempotency-Key": attempt.current.key },
         })
         setAccount(result.data.data.tenantAccount)
+        setCycleInvoice(result.data.data.rentCycleInvoice)
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: roomKeys.all }),
         queryClient.invalidateQueries({ queryKey: occupantKeys.all }),
         queryClient.invalidateQueries({ queryKey: ["contracts"] }),
+        queryClient.invalidateQueries({ queryKey: invoiceKeys.all }),
       ])
       toast.success(contractId ? "Cập nhật hợp đồng thành công!" : "Tạo hợp đồng và cấp tài khoản người thuê thành công!")
       if (contractId) router.push("/rooms")
@@ -247,6 +253,13 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
               <div><dt className="text-sm text-muted-foreground">Tên đăng nhập</dt><dd>{account.username}</dd></div>
               {account.temporaryPassword && <div><dt className="text-sm text-muted-foreground">Mật khẩu tạm</dt><dd className="font-mono">{account.temporaryPassword}</dd></div>}
             </dl>
+          )}
+          {cycleInvoice && (
+            <div className="space-y-1 rounded-md border p-3 text-sm">
+              <p>Đã lập hóa đơn tiền phòng {cycleInvoice.code}</p>
+              <p className="text-muted-foreground">{formatDateRange(cycleInvoice.coverageFrom, cycleInvoice.coverageTo)}</p>
+              <Link className="text-primary underline" href={`/invoices/${cycleInvoice.id}`}>Xem hóa đơn tiền phòng</Link>
+            </div>
           )}
           <div className="flex flex-wrap justify-end gap-2">
             {account?.temporaryPassword && (
