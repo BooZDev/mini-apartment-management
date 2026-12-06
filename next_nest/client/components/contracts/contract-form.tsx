@@ -26,6 +26,7 @@ type Terms = {
   startDate: string
   endDate: string
   monthlyRent: number
+  rentCycleMonths: number
   deposit: number
   initialReadings: { meterType: string; reading: number }[]
 }
@@ -87,6 +88,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
       startDate: read("startDate"),
       endDate: read("endDate"),
       monthlyRent: Number(read("monthlyRent")),
+      rentCycleMonths: Number(read("rentCycleMonths")),
       deposit: Number(read("deposit")),
       initialReadings,
     }
@@ -100,6 +102,9 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
     need("endDate", terms.endDate)
     need("monthlyRent", read("monthlyRent"))
     need("deposit", read("deposit"))
+    if (!Number.isInteger(terms.rentCycleMonths) || terms.rentCycleMonths < 1 || terms.rentCycleMonths > 12) {
+      invalid.rentCycleMonths = "Chu kỳ thu tiền phòng phải từ 1 đến 12 tháng"
+    }
     meters.forEach(({ meterType }, index) => need(`initialReadings[${index}].reading`, read(meterType)))
     if (!contractId) {
       need("primaryTenant.fullName", read("fullName"))
@@ -132,7 +137,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
     try {
       if (contractId && contract) {
         const changes = Object.fromEntries(Object.entries(terms).filter(([key, value]) =>
-          JSON.stringify(value) !== JSON.stringify(contract[key as keyof Terms]),
+          JSON.stringify(value) !== JSON.stringify(key === "rentCycleMonths" ? contract.rentCycleMonths ?? 1 : contract[key as keyof Terms]),
         ))
         if (Object.keys(changes).length > 0) await api.patch(`/contracts/${contractId}`, changes)
       } else {
@@ -192,6 +197,8 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
               <Field name="endDate" label="Ngày kết thúc thuê" type="date" required defaultValue={contract?.endDate} error={errors.endDate} />
               <Field name="monthlyRent" label="Giá thuê hàng tháng (đồng)" type="number" min={1} max={1_000_000_000} required defaultValue={contract?.monthlyRent ?? (room.listedPrice || undefined)} error={errors.monthlyRent} />
               <Field name="deposit" label="Tiền đặt cọc (đồng)" type="number" min={0} max={1_000_000_000} required defaultValue={contract?.deposit} error={errors.deposit} />
+              <Field name="rentCycleMonths" label="Chu kỳ thu tiền phòng (tháng)" type="number" min={1} max={12} step={1} required defaultValue={contract?.rentCycleMonths ?? 1} error={errors.rentCycleMonths} />
+              <p className="self-center text-sm text-muted-foreground">Từ 2 tháng, tiền phòng được lập hóa đơn riêng đầu chu kỳ. Điện, nước và dịch vụ vẫn thu hàng tháng.</p>
               {meters.map(({ meterType, label }, index) => (
                 <Field key={meterType} name={meterType} label={label} type="number" min={0} max={2_000_000_000} required
                   defaultValue={contract?.initialReadings.find((item) => item.meterType === meterType)?.reading}
