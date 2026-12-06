@@ -298,11 +298,11 @@ function ProfitReportContent({ userId }: { userId: string }) {
                   <Table className="tabular-nums">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Tháng</TableHead>
-                        <TableHead className="text-right">Thu</TableHead>
-                        <TableHead className="text-right">Chi</TableHead>
-                        <TableHead className="text-right">Lợi nhuận</TableHead>
-                        <TableHead className="text-right">Chi tiết khoản chi</TableHead>
+                        <TableHead className="text-center">Tháng</TableHead>
+                        <TableHead className="text-center">Thu</TableHead>
+                        <TableHead className="text-center">Chi</TableHead>
+                        <TableHead className="text-center">Lợi nhuận</TableHead>
+                        <TableHead className="text-center">Chi tiết khoản chi</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
