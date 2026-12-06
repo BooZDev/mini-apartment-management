@@ -1,7 +1,7 @@
 "use client"
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { getRevenueReport } from "@/lib/api/revenue-report"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
+import { exportRevenueReport, getRevenueReport } from "@/lib/api/revenue-report"
 import type { RevenueReportQuery } from "@/lib/types/revenue-report"
 
 export const revenueReportKeys = {
@@ -16,4 +16,8 @@ export function useRevenueReport(params: RevenueReportQuery, enabled = true) {
     placeholderData: keepPreviousData,
     enabled,
   })
+}
+
+export function useExportRevenueReport() {
+  return useMutation({ mutationFn: (params: RevenueReportQuery) => exportRevenueReport(params) })
 }
