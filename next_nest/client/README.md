@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Kiểm tra gia hạn và thanh lý hợp đồng (US-09)
+
+Dùng dữ liệu thử và đăng nhập bằng vai trò Quản lý. Vào **Hợp đồng thuê**, mở một hợp đồng rồi kiểm tra:
+
+- **Gia hạn**. Ngày kết thúc mới phải sau ngày kết thúc hiện tại. Lưu phụ lục hợp lệ và kiểm tra ngày mới, lịch sử gia hạn trên cùng hợp đồng. Để trống giá thuê mới để giữ giá cũ.
+- **Kết thúc hợp đồng**. Nhập ngày kết thúc thực tế, chốt điện nước theo phòng và thêm khoản phát sinh nếu có. Chọn **Xem trước thanh lý** để kiểm tra hóa đơn dự kiến, tiền cọc cấn trừ, tiền cọc trả lại và công nợ. Chọn **Sửa thông tin** để nhập lại và yêu cầu bản xem trước mới trước khi xác nhận.
+- **Hủy hợp đồng**. Với hợp đồng chưa bắt đầu, kiểm tra ngày hủy là hôm nay và biểu mẫu ẩn chỉ số trả phòng. Nếu không có khoản phải thu, sau khi xác nhận hợp đồng hiện **Đã hủy** và không lập hóa đơn thanh lý.
+- Với hợp đồng đã kết thúc hoặc khi đăng nhập bằng vai trò Kế toán hay Chủ nhà, kiểm tra các thao tác gia hạn và thanh lý được ẩn.
+
+Luồng dùng các API hiện có CTR-07, CTR-08 và CTR-04. Bộ kiểm thử API được mô tả tại [README của API](../apis/README.md).
