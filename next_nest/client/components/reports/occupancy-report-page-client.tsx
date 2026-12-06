@@ -99,6 +99,9 @@ function OccupancySummary({ report }: { report: OccupancyReport }) {
           <div className="space-y-1 rounded-xl border bg-card p-4" key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+            {label === "Phòng trống" && report.vacantRooms > 0 && (
+              <Link className="inline-block text-sm text-primary underline" href="/rooms?status=VACANT">Xem phòng trống</Link>
+            )}
           </div>
         ))}
       </dl>
