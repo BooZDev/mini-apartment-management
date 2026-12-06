@@ -73,6 +73,8 @@ async function main() {
   check('USR-02 tạo tài khoản: 201, có mật khẩu tạm, mustChangePassword', r.status === 201 && r.body.data.temporaryPassword?.length === 12 && r.body.data.user.mustChangePassword === true && r.body.data.user.fullName === 'Lê Thị Thu', r.body);
   const kt2Id = r.body?.data?.user?.id;
   const kt2Temp = r.body?.data?.temporaryPassword;
+  r = await owner.get(`/audit-logs?action=USER_CREATED&entityId=${kt2Id}`);
+  check('Nhật ký tạo tài khoản ghi vai trò bằng tiếng Việt', r.body.data?.[0]?.summary === 'Tạo tài khoản ketoan02 (Kế toán)', r.body.data?.[0]);
   r = await admin.post('/users', { username: 'KETOAN02', fullName: 'Trùng', roles: ['ACCOUNTANT'] });
   check('USR-02 trùng tên (khác hoa thường): 409 USERNAME_TAKEN', r.status === 409 && code(r) === 'USERNAME_TAKEN', r.body);
   r = await admin.post('/users', { username: 'nt01', fullName: 'X', roles: ['TENANT'] });
@@ -108,6 +110,8 @@ async function main() {
   check('USR-05 gỡ quản trị cuối cùng: 409 LAST_SYSTEM_ADMIN', r.status === 409 && code(r) === 'LAST_SYSTEM_ADMIN', r.body);
   r = await admin.put(`/users/${kt2Id}/roles`, { roles: ['ACCOUNTANT', 'MANAGER'] });
   check('USR-05 gán MANAGER + ACCOUNTANT', r.status === 200 && r.body.data.roles.join() === 'ACCOUNTANT,MANAGER', r.body);
+  r = await owner.get(`/audit-logs?action=USER_ROLES_CHANGED&entityId=${kt2Id}`);
+  check('Nhật ký đổi vai trò ghi vai trò bằng tiếng Việt', r.body.data?.[0]?.summary === 'Đổi vai trò của ketoan02: Kế toán, Quản lý', r.body.data?.[0]);
   r = await kt2.get('/contracts');
   check('Vai trò mới có hiệu lực ngay ở yêu cầu kế tiếp', r.status === 200, r.body);
   r = await admin.post('/users/00000000-0000-4000-8000-000000000001/lock', {});

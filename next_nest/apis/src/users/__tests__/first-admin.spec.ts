@@ -1,4 +1,6 @@
-import { isSeedPasswordHash, parseFirstAdminArgs } from '../first-admin';
+import type { EntityManager } from 'typeorm';
+import type { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import { createFirstAdmin, isSeedPasswordHash, parseFirstAdminArgs } from '../first-admin';
 
 describe('first-admin', () => {
   it('đọc tên đăng nhập và họ tên, bỏ khoảng trắng hai đầu', () => {
@@ -29,6 +31,20 @@ describe('first-admin', () => {
 
   it('không nhận mật khẩu qua tham số (lộ trong lịch sử lệnh), không nhận tham số lạ', () => {
     expect(() => parseFirstAdminArgs(['--username', 'admin01', '--full-name', 'A', '--password', 'x'])).toThrow();
+  });
+
+  it('nhật ký tạo quản trị viên đầu tiên ghi vai trò bằng tiếng Việt', async () => {
+    // Chưa có quản trị viên, tên chưa dùng, thêm tài khoản trả id u1
+    const query = jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'u1' }]).mockResolvedValue([]);
+    const logSystem = jest.fn();
+    await createFirstAdmin({ query } as unknown as EntityManager, { logSystem } as unknown as AuditLogsService, {
+      username: 'quantri.chinh',
+      fullName: 'Quản trị',
+    });
+    expect(logSystem).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ summary: 'Tạo tài khoản quản trị đầu tiên quantri.chinh (Quản trị hệ thống)' }),
+    );
   });
 
   it('nhận ra mật khẩu mẫu của seed.sql', () => {
