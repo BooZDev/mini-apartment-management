@@ -16,7 +16,7 @@ import { paymentKeys } from "@/hooks/use-payments"
 import { roomKeys } from "@/hooks/use-rooms"
 import { errorMessage, fieldErrors } from "@/lib/api"
 import { endContract, previewSettlement, type SettlementInput, type SettlementPreview } from "@/lib/api/contract-lifecycle"
-import { todayIsoDate } from "@/lib/format"
+import { formatVnDate, todayIsoDate } from "@/lib/format"
 import { METER_LABELS, METER_UNITS, type Contract, type MeterType } from "@/lib/types/contracts"
 import { createIdempotencyKey } from "@/lib/types/payments"
 import { SettlementSummary } from "./settlement-summary"
@@ -159,6 +159,12 @@ export function EndContractDialog({ contract, onClose }: { contract: Contract; o
         </form>
         {review && (
           <>
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <dt>{upcoming ? "Ngày hủy" : "Ngày kết thúc thực tế"}</dt>
+              <dd>{formatVnDate(review.payload.endedOn)}</dd>
+              <dt>Hạn thanh toán nếu có hóa đơn</dt>
+              <dd>{formatVnDate(review.payload.dueDate ?? review.payload.endedOn)}</dd>
+            </dl>
             <SettlementSummary preview={review.preview} />
             <p className="text-sm text-muted-foreground">Kiểm tra các khoản trên trước khi xác nhận. Số tiền được tính lại khi lưu.</p>
           </>
