@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useExpenses } from "@/hooks/use-expenses"
 import { useProfitReport } from "@/hooks/use-profit-report"
 import { errorMessage, errorStatus, fieldErrors } from "@/lib/api"
-import { EMPTY, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
+import { EMPTY, formatVnd, formatVnDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
 import { formatPeriod } from "@/lib/types/contracts"
 import type { ProfitReportQuery, ProfitReportRow } from "@/lib/types/profit-report"
@@ -42,12 +42,6 @@ const SERIES = [
 
 type RangeField = "fromMonth" | "toMonth"
 type RangeError = { field: RangeField; message: string }
-
-function shiftMonth(ym: string, delta: number): string {
-  const [y, m] = ym.split("-").map(Number)
-  const date = new Date(Date.UTC(y, m - 1 + delta, 1))
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
-}
 
 function monthCountBetween(fromMonth: string, toMonth: string): number {
   const [fy, fm] = fromMonth.split("-").map(Number)
@@ -79,21 +73,19 @@ function ProfitReportContent({ userId }: { userId: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const defaultRange = useMemo<ProfitReportQuery>(() => {
-    const toMonth = todayIsoDate().slice(0, 7)
-    return { fromMonth: shiftMonth(toMonth, -5), toMonth }
-  }, [])
   const appliedRange = useMemo<ProfitReportQuery>(() => {
     const fromMonth = searchParams.get("from") ?? ""
     const toMonth = searchParams.get("to") ?? ""
-    return validateRange(fromMonth, toMonth) ? defaultRange : { fromMonth, toMonth }
-  }, [searchParams, defaultRange])
+    return validateRange(fromMonth, toMonth) ? { fromMonth: "", toMonth: "" } : { fromMonth, toMonth }
+  }, [searchParams])
+  const hasAppliedRange = validateRange(appliedRange.fromMonth, appliedRange.toMonth) === null
 
   const [rangeError, setRangeError] = useState<RangeError | null>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
   const [expensePage, setExpensePage] = useState(1)
-  const { data = [], isPending, isFetching, error, refetch } = useProfitReport(appliedRange)
+  const { data = [], isPending, isFetching, error, refetch } = useProfitReport(appliedRange, hasAppliedRange)
+  const isLoadingReport = hasAppliedRange && (isPending || isFetching)
   const serverFieldErrors = useMemo(() => Object.fromEntries(fieldErrors(error).map((item) => [item.field, item.message])), [error])
   const monthExpenseDates = selectedMonth ? getMonthDateRange(selectedMonth) : undefined
   const expensesQuery = useExpenses(
@@ -164,7 +156,7 @@ function ProfitReportContent({ userId }: { userId: string }) {
           <h1 className="text-2xl font-semibold tracking-tight text-balance">Thu, chi và lợi nhuận</h1>
           <p className="text-sm text-muted-foreground">Xem thu thuần, tổng chi và lợi nhuận theo từng tháng.</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+        <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={!hasAppliedRange || isFetching}>
           <RefreshCw className={isFetching ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
           Làm mới
         </Button>
@@ -217,19 +209,27 @@ function ProfitReportContent({ userId }: { userId: string }) {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard title="Thu" value={formatVnd(totals.revenue)} description="Thu theo tháng" icon={<Banknote className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.revenue < 0} />
-        <SummaryCard title="Chi" value={formatVnd(totals.expenses)} description="Khoản chi theo ngày chi" icon={<Banknote className="size-4 text-muted-foreground" />} loading={isPending || isFetching} />
-        <SummaryCard title="Lợi nhuận" value={formatVnd(totals.profit)} description="Thu trừ chi" icon={<TrendingUp className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.profit < 0} />
+        <SummaryCard title="Thu" value={hasAppliedRange ? formatVnd(totals.revenue) : ""} description="Thu theo tháng" icon={<Banknote className="size-4 text-primary" />} loading={isLoadingReport} negative={hasAppliedRange && totals.revenue < 0} />
+        <SummaryCard title="Chi" value={hasAppliedRange ? formatVnd(totals.expenses) : ""} description="Khoản chi theo ngày chi" icon={<Banknote className="size-4 text-muted-foreground" />} loading={isLoadingReport} />
+        <SummaryCard title="Lợi nhuận" value={hasAppliedRange ? formatVnd(totals.profit) : ""} description="Thu trừ chi" icon={<TrendingUp className="size-4 text-primary" />} loading={isLoadingReport} negative={hasAppliedRange && totals.profit < 0} />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Biểu đồ thu, chi và lợi nhuận</CardTitle>
-          <CardDescription>Kỳ {formatPeriod(appliedRange.fromMonth)} đến {formatPeriod(appliedRange.toMonth)}</CardDescription>
+          <CardDescription>
+            {hasAppliedRange
+              ? `Kỳ ${formatPeriod(appliedRange.fromMonth)} đến ${formatPeriod(appliedRange.toMonth)}`
+              : "Chọn khoảng tháng để xem báo cáo."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {isPending || isFetching ? (
+          {isLoadingReport ? (
             <Skeleton className="h-72 w-full" />
+          ) : !hasAppliedRange ? (
+            <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">
+              Chọn khoảng tháng và nhấn Xem báo cáo để hiển thị số liệu.
+            </div>
           ) : chartData.length === 0 ? (
             <div className="flex h-56 items-center justify-center text-sm text-muted-foreground">Không có dữ liệu trong khoảng tháng đã chọn.</div>
           ) : (
@@ -276,10 +276,10 @@ function ProfitReportContent({ userId }: { userId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Chi tiết thu, chi từng tháng</CardTitle>
-          <CardDescription>Chọn một tháng để xem cơ cấu khoản chi theo loại.</CardDescription>
+          <CardDescription>Chọn một tháng để xem chi tiết các khoản đã chi.</CardDescription>
         </CardHeader>
         <CardContent>
-          {isPending || isFetching ? (
+          {isLoadingReport ? (
             <div className="space-y-2">
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
@@ -287,7 +287,11 @@ function ProfitReportContent({ userId }: { userId: string }) {
             </div>
           ) : (
             <>
-              {data.length === 0 ? (
+              {!hasAppliedRange ? (
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  Chọn khoảng tháng và nhấn Xem báo cáo để hiển thị số liệu.
+                </div>
+              ) : data.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">Không có dữ liệu trong khoảng tháng đã chọn.</div>
               ) : (
                 <div className="overflow-x-auto">
