@@ -38,6 +38,7 @@ export function hasAnyRole(roles: Role[] | undefined, allowed: Role[]): boolean 
 }
 
 // ROOM-01, ROOM-03
+export const canViewOccupancyReport = (roles?: Role[]) => hasAnyRole(roles, ["OWNER", "MANAGER"])
 export const canViewRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
 
 // ROOM-02, ROOM-04

@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useOccupancyReport } from "@/hooks/use-occupancy-report"
 import { errorMessage } from "@/lib/api"
 import type { ExpiringContract, OccupancyReport } from "@/lib/api/occupancy-report"
-import { hasAnyRole } from "@/lib/types/auth"
+import { canViewOccupancyReport } from "@/lib/types/auth"
 
 const breadcrumbs = [{ label: "Báo cáo & Thống kê" }, { label: "Báo cáo lấp đầy" }]
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 })
@@ -22,7 +22,7 @@ const count = new Intl.NumberFormat("vi-VN")
 
 export function OccupancyReportPageClient() {
   return (
-    <AuthGate breadcrumbs={breadcrumbs} allow={(user) => hasAnyRole(user.roles, ["OWNER", "MANAGER"])}>
+    <AuthGate breadcrumbs={breadcrumbs} allow={(user) => canViewOccupancyReport(user.roles)}>
       {(user) => <OccupancyReportContent userId={user.id} />}
     </AuthGate>
   )

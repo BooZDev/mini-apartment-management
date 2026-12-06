@@ -57,6 +57,7 @@ import {
   canViewBilling,
   canViewContracts,
   canViewPayments,
+  canViewOccupancyReport,
   canViewRooms,
   formatPrimaryRole,
   hasAnyRole,
@@ -174,6 +175,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: HandCoins,
         ready: true,
         visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
+      },
+      {
+        label: "Báo cáo lấp đầy",
+        href: "/reports/occupancy",
+        icon: Building2,
+        ready: true,
+        visible: (u) => canViewOccupancyReport(u.roles),
       },
       {
         label: "Doanh thu theo tháng",
