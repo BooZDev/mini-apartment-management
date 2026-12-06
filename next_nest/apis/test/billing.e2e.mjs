@@ -263,6 +263,9 @@ async function main() {
   check('EXP-02 trùng tên loại chi: 409 CATEGORY_NAME_TAKEN', r.status === 409 && code(r) === 'CATEGORY_NAME_TAKEN', r.body);
   r = await accountant.post('/expenses', { spentOn: TODAY, categoryId: cat.id, amount: 500000, description: 'Thay bóng đèn' });
   check('EXP-04 ghi khoản chi', r.status === 201 && r.body.data.categoryName === 'Sửa chữa', r.body);
+  r = await owner.get('/audit-logs?action=EXPENSE_CREATED');
+  const expenseLog = r.body.data?.[0];
+  check('Nhật ký khoản chi ghi ngày chi theo dạng Việt Nam', expenseLog?.summary.endsWith(`ngày ${vnDueDate(TODAY)}`), expenseLog);
   r = await accountant.get(`/expenses?fromDate=${CUR_START}`);
   check('EXP-03 danh sách khoản chi', r.status === 200 && r.body.data.length === 1, r.body);
   r = await accountant.get('/reports/debts');

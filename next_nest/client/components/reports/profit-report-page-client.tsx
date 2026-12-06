@@ -1,9 +1,10 @@
 "use client"
 
-import { Banknote, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, RotateCcw, TrendingUp } from "lucide-react"
+import { Banknote, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, Download, RefreshCw, RotateCcw, TrendingUp } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { ForbiddenView } from "@/components/auth/forbidden-view"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -22,7 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useExpenses } from "@/hooks/use-expenses"
-import { useProfitReport } from "@/hooks/use-profit-report"
+import { useExportProfitReport, useProfitReport } from "@/hooks/use-profit-report"
 import { errorMessage, errorStatus, fieldErrors } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
@@ -85,6 +86,14 @@ function ProfitReportContent({ userId }: { userId: string }) {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
   const [expensePage, setExpensePage] = useState(1)
   const { data = [], isPending, isFetching, error, refetch } = useProfitReport(appliedRange, hasAppliedRange)
+  const exportMutation = useExportProfitReport()
+
+  // Xuất đúng khoảng tháng đang xem (đã áp dụng)
+  function handleExport() {
+    exportMutation.mutate(appliedRange, {
+      onError: () => toast.error("Không xuất được file Excel, vui lòng thử lại"),
+    })
+  }
   const isLoadingReport = hasAppliedRange && (isPending || isFetching)
   const serverFieldErrors = useMemo(() => Object.fromEntries(fieldErrors(error).map((item) => [item.field, item.message])), [error])
   const monthExpenseDates = selectedMonth ? getMonthDateRange(selectedMonth) : undefined
@@ -155,10 +164,16 @@ function ProfitReportContent({ userId }: { userId: string }) {
           <h1 className="text-2xl font-semibold tracking-tight text-balance">Thu, chi và lợi nhuận</h1>
           <p className="text-sm text-muted-foreground">Xem thu thuần, tổng chi và lợi nhuận theo từng tháng.</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={!hasAppliedRange || isFetching}>
-          <RefreshCw className={isFetching ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
-          Làm mới
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={!hasAppliedRange || isFetching}>
+            <RefreshCw className={isFetching ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
+            Làm mới
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleExport} disabled={!hasAppliedRange || data.length === 0 || exportMutation.isPending}>
+            <Download className="mr-2 size-4" />
+            {exportMutation.isPending ? "Đang xuất…" : "Xuất Excel"}
+          </Button>
+        </div>
       </div>
 
       <Card>

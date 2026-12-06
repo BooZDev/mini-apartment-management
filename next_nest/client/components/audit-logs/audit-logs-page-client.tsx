@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronLeft, ChevronRight, Eye, RefreshCw, RotateCcw, X } from "lucide-react"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -15,11 +15,21 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuditLogs } from "@/hooks/use-audit-logs"
 import { errorMessage } from "@/lib/api"
-import { EMPTY, formatVnDateTime } from "@/lib/format"
-import { hasAnyRole } from "@/lib/types/auth"
+import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
+import { hasAnyRole, ROLE_LABELS } from "@/lib/types/auth"
+import {
+  APPROVAL_STATUS_LABELS,
+  CALCULATION_METHOD_LABELS,
+  formatBillingPeriod,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+  REFUND_METHOD_LABELS,
+} from "@/lib/types/billing"
+import { GENDER_LABELS, RESIDENCE_STATUS_LABELS } from "@/lib/types/occupants"
 import {
   AUDIT_ACTION_GROUPS,
   AUDIT_ENTITY_LABELS,
+  AUDIT_FIELD_LABELS,
   auditActionLabel,
   auditEntityLabel,
   type AuditLog,
@@ -262,7 +272,7 @@ function AuditLogsContent() {
                       row={row}
                       onFilterActor={() => change(setActor)({ id: row.actor.id as string, name: row.actor.fullName })}
                       onFilterEntity={() =>
-                        change(setEntity)({ id: row.entityId as string, label: `${auditEntityLabel(row.entityType)} ${row.entityId?.slice(0, 8)}` })
+                        change(setEntity)({ id: row.entityId as string, label: `Cùng đối tượng: ${auditEntityLabel(row.entityType)}` })
                       }
                       onOpenDetail={() => setDetail(row)}
                     />
@@ -383,7 +393,6 @@ function AuditTableRow({
       </TableCell>
       <TableCell className="px-4">
         <span className="block font-medium">{auditActionLabel(row.action)}</span>
-        <span className="block font-mono text-[11px] text-muted-foreground">{row.action}</span>
       </TableCell>
       <TableCell className="px-4">
         <span className="block">{auditEntityLabel(row.entityType)}</span>
@@ -429,21 +438,14 @@ function AuditDetailDialog({ log, onClose }: { log: AuditLog | null; onClose: ()
               <dd>
                 {log.actor.fullName} <span className="text-muted-foreground">({log.actor.username})</span>
               </dd>
-              <dt className="text-muted-foreground">Mã hành động</dt>
-              <dd className="font-mono text-xs">{log.action}</dd>
               <dt className="text-muted-foreground">Đối tượng</dt>
-              <dd>
-                {auditEntityLabel(log.entityType)}
-                {log.entityId ? <span className="ml-2 font-mono text-xs text-muted-foreground">{log.entityId}</span> : null}
-              </dd>
+              <dd>{auditEntityLabel(log.entityType)}</dd>
               <dt className="text-muted-foreground">Tóm tắt</dt>
               <dd>{log.summary}</dd>
-              <dt className="text-muted-foreground">Mã yêu cầu</dt>
-              <dd className="font-mono text-xs">{log.requestId ?? EMPTY}</dd>
             </dl>
             <div className="grid gap-4 sm:grid-cols-2">
-              <JsonBlock title="Giá trị trước" value={log.before} />
-              <JsonBlock title="Giá trị sau" value={log.after} />
+              <ValuesBlock title="Giá trị trước" value={log.before} />
+              <ValuesBlock title="Giá trị sau" value={log.after} />
             </div>
           </>
         ) : null}
@@ -452,12 +454,59 @@ function AuditDetailDialog({ log, onClose }: { log: AuditLog | null; onClose: ()
   )
 }
 
-function JsonBlock({ title, value }: { title: string; value: Record<string, unknown> | null }) {
+// Mã định danh nội bộ không có ý nghĩa với người xem nhật ký
+const HIDDEN_FIELD = /Id$/
+const MONEY_FIELDS = new Set(["amount", "applied", "deposit", "depositApplied", "depositRefund", "monthlyRent", "settlementTotal", "totalAmount", "unitPrice"])
+const DATE_FIELDS = new Set(["paidOn", "spentOn", "startDate", "endDate", "endedOn", "effectiveFrom", "coverageFrom", "coverageTo", "moveInDate", "moveOutDate", "lastMoveOutDate", "replacedOn", "refundedOn", "dateOfBirth"])
+// Mã giá trị (trạng thái, hình thức, vai trò...) sang nhãn tiếng Việt
+const VALUE_LABELS: Record<string, string> = {
+  ...REFUND_METHOD_LABELS,
+  ...PAYMENT_METHOD_LABELS,
+  ...PAYMENT_STATUS_LABELS,
+  ...APPROVAL_STATUS_LABELS,
+  ...CALCULATION_METHOD_LABELS,
+  ...ROLE_LABELS,
+  ...GENDER_LABELS,
+  ...RESIDENCE_STATUS_LABELS,
+  ELECTRICITY: "Điện",
+  WATER: "Nước",
+}
+
+function formatAuditValue(key: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return EMPTY
+  if (typeof value === "boolean") return value ? "Có" : "Không"
+  if (Array.isArray(value)) {
+    if (value.length === 0) return EMPTY
+    if (key === "changedFields") return value.map((field) => AUDIT_FIELD_LABELS[String(field)] ?? String(field)).join(", ")
+    return value.map((item) => formatAuditValue(key, item)).join("; ")
+  }
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([field]) => !HIDDEN_FIELD.test(field))
+      .map(([field, item]) => `${AUDIT_FIELD_LABELS[field] ?? field}: ${formatAuditValue(field, item)}`)
+      .join(", ")
+  }
+  if (typeof value === "number") return MONEY_FIELDS.has(key) ? formatVnd(value) : value.toLocaleString("vi-VN")
+  const text = String(value)
+  if (DATE_FIELDS.has(key)) return formatVnDate(text)
+  if (key === "period") return formatBillingPeriod(text)
+  return VALUE_LABELS[text] ?? text
+}
+
+function ValuesBlock({ title, value }: { title: string; value: Record<string, unknown> | null }) {
+  const entries = Object.entries(value ?? {}).filter(([key]) => !HIDDEN_FIELD.test(key))
   return (
     <div className="space-y-1.5">
       <h3 className="text-xs font-semibold">{title}</h3>
-      {value ? (
-        <pre className="max-h-64 overflow-auto rounded-md border bg-muted/40 p-3 text-xs leading-relaxed">{JSON.stringify(value, null, 2)}</pre>
+      {entries.length > 0 ? (
+        <dl className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-md border bg-muted/40 p-3 text-xs">
+          {entries.map(([key, item]) => (
+            <Fragment key={key}>
+              <dt className="text-muted-foreground">{AUDIT_FIELD_LABELS[key] ?? key}</dt>
+              <dd className="wrap-anywhere">{formatAuditValue(key, item)}</dd>
+            </Fragment>
+          ))}
+        </dl>
       ) : (
         <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">Không có</p>
       )}

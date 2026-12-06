@@ -1,7 +1,9 @@
 "use client"
 
+import { Download } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
+import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -11,7 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
-import { useOccupancyReport } from "@/hooks/use-occupancy-report"
+import { useExportOccupancyReport, useOccupancyReport } from "@/hooks/use-occupancy-report"
 import { errorMessage } from "@/lib/api"
 import type { ExpiringContract, OccupancyReport } from "@/lib/api/occupancy-report"
 import { canViewOccupancyReport } from "@/lib/types/auth"
@@ -32,11 +34,25 @@ function OccupancyReportContent({ userId }: { userId: string }) {
   const [days, setDays] = useState(30)
   const [rangeError, setRangeError] = useState(false)
   const report = useOccupancyReport(days, userId)
+  const exportMutation = useExportOccupancyReport()
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Báo cáo lấp đầy</h1>
-        <p className="text-sm text-muted-foreground">Theo dõi tình trạng phòng và những hợp đồng sắp hết hạn.</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold">Báo cáo lấp đầy</h1>
+          <p className="text-sm text-muted-foreground">Theo dõi tình trạng phòng và những hợp đồng sắp hết hạn.</p>
+        </div>
+        {/* Xuất theo số ngày đang áp dụng */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!report.isSuccess || exportMutation.isPending}
+          onClick={() => exportMutation.mutate(days, { onError: () => toast.error("Không xuất được file Excel, vui lòng thử lại") })}
+        >
+          <Download className="mr-2 size-4" />
+          {exportMutation.isPending ? "Đang xuất…" : "Xuất Excel"}
+        </Button>
       </header>
       <form className="flex flex-wrap items-end gap-3" noValidate onSubmit={(event) => {
         event.preventDefault()
