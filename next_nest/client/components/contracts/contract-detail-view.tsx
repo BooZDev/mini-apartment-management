@@ -156,6 +156,13 @@ export function ContractDetailView({
                 value={<span className="text-primary">{formatVnd(contract.currentMonthlyRent)} / tháng</span>}
                 hint={rentChanged ? `Ban đầu ${formatVnd(contract.monthlyRent)}, đổi theo phụ lục gia hạn` : undefined}
               />
+              <Field
+                label="Chu kỳ thu tiền phòng hiện tại"
+                value={`${contract.currentRentCycleMonths ?? contract.rentCycleMonths ?? 1} tháng`}
+                hint={contract.currentRentCycleMonths !== contract.rentCycleMonths
+                  ? `Chu kỳ ban đầu ${contract.rentCycleMonths} tháng`
+                  : undefined}
+              />
               <Field label="Tiền cọc" value={formatVnd(contract.deposit)} />
               <div className="sm:col-span-2">
                 <Field label="Ghi chú" value={<span className="font-normal">{contract.note || EMPTY}</span>} />
@@ -230,10 +237,14 @@ export function ContractDetailView({
                     </div>
                     <p className="mt-1 text-muted-foreground">
                       Gia hạn từ {formatVnDate(r.previousEndDate)} đến{" "}
-                      <span className="font-medium text-foreground">{formatVnDate(r.newEndDate)}</span>, giá thuê{" "}
-                      <span className="font-medium text-foreground">{formatVnd(r.monthlyRent)}</span> từ{" "}
-                      {formatVnDate(r.effectiveFrom)}
+                      <span className="font-medium text-foreground">{formatVnDate(r.newEndDate)}</span>
                     </p>
+                    {r.monthlyRent != null && (
+                      <p className="mt-1 text-muted-foreground">Giá thuê {formatVnd(r.monthlyRent)} từ {formatVnDate(r.effectiveFrom)}</p>
+                    )}
+                    {r.rentCycleMonths != null && (
+                      <p className="mt-1 text-muted-foreground">Chu kỳ thu tiền phòng {r.rentCycleMonths} tháng từ {formatVnDate(r.effectiveFrom)}</p>
+                    )}
                   </li>
                 ))}
               </ol>
