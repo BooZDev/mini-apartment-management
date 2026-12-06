@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, KeyRound, Pencil, Users } from "lucide-react"
+import { ArrowLeft, CalendarPlus, KeyRound, Pencil, Users } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
@@ -13,6 +13,8 @@ import { canManageRooms, canViewContracts, type User } from "@/lib/types/auth"
 import { getOccupantVisibility } from "@/lib/types/occupants"
 import { ResetPasswordDialog, type ResetPasswordTarget } from "@/components/users/reset-password-dialog"
 import { ContractDetailView } from "./contract-detail-view"
+import { EndContractDialog } from "./end-contract-dialog"
+import { RenewContractDialog } from "./renew-contract-dialog"
 
 const BREADCRUMBS = [
   { label: "Quản lý vận hành" },
@@ -42,6 +44,7 @@ function BackLink() {
 function ContractDetailContent({ user, contractId }: { user: User; contractId: string }) {
   const contractQuery = useContract(contractId)
   const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null)
+  const [lifecycleAction, setLifecycleAction] = useState<"renew" | "end" | null>(null)
   const canManage = canManageRooms(user.roles)
   const visibility = getOccupantVisibility(user.roles)
   const canViewOccupants = visibility === "FULL" || visibility === "BASIC"
@@ -116,6 +119,17 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
               </Button>
             )}
             {canManage && contract.status !== "ENDED" && (
+              <>
+                <Button type="button" variant="outline" className="h-9" onClick={() => setLifecycleAction("renew")}>
+                  <CalendarPlus className="size-4" />
+                  Gia hạn
+                </Button>
+                <Button type="button" variant="destructive" className="h-9" onClick={() => setLifecycleAction("end")}>
+                  {contract.status === "UPCOMING" ? "Hủy hợp đồng" : "Kết thúc hợp đồng"}
+                </Button>
+              </>
+            )}
+            {canManage && contract.status !== "ENDED" && (
               <Button asChild className="h-9">
                 <Link href={`/rooms/${contract.roomId}/contracts/${contract.id}/edit`}>
                   <Pencil className="size-4" />
@@ -126,6 +140,8 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
           </>
         }
       />
+      {canManage && lifecycleAction === "renew" && <RenewContractDialog contract={contract} onClose={() => setLifecycleAction(null)} />}
+      {canManage && lifecycleAction === "end" && <EndContractDialog contract={contract} onClose={() => setLifecycleAction(null)} />}
       {canManage && <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} />}
     </div>
   )

@@ -51,15 +51,15 @@ const BASE_FLOORS = Array.from({ length: 16 }, (_, i) => i)
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Căn hộ & Phòng trọ" }, { label: "Danh sách phòng" }]
 
-export function RoomsPageClient() {
+export function RoomsPageClient({ initialStatus }: { initialStatus?: RoomStatus }) {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => canViewRooms(user.roles)}>
-      {(user) => <RoomsContent user={user} />}
+      {(user) => <RoomsContent user={user} initialStatus={initialStatus} />}
     </AuthGate>
   )
 }
 
-function RoomsContent({ user }: { user: User }) {
+function RoomsContent({ user, initialStatus }: { user: User; initialStatus?: RoomStatus }) {
   const canManage = canManageRooms(user.roles)
   const occupantVisibility = getOccupantVisibility(user.roles)
   const canViewOccupants = occupantVisibility === "FULL" || occupantVisibility === "BASIC"
@@ -67,7 +67,7 @@ function RoomsContent({ user }: { user: User }) {
   const [searchInput, setSearchInput] = useState("")
   const [debouncedQuery, setDebouncedQuery] = useState("")
   const [floorFilter, setFloorFilter] = useState<string>(ALL_VALUE)
-  const [statusFilter, setStatusFilter] = useState<string>(ALL_VALUE)
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus ?? ALL_VALUE)
   const [sortField, setSortField] = useState<RoomSortField>("code")
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
   const [page, setPage] = useState(1)

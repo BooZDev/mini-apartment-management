@@ -21,7 +21,8 @@ export type ContractRenewal = {
   signedOn: string
   previousEndDate: string
   newEndDate: string
-  monthlyRent: number
+  monthlyRent: number | null
+  rentCycleMonths: number | null
   effectiveFrom: string
 }
 
@@ -49,6 +50,8 @@ export type Contract = {
   endDate: string
   monthlyRent: number
   currentMonthlyRent: number
+  rentCycleMonths: number
+  currentRentCycleMonths: number
   deposit: number
   initialReadings: MeterReading[]
   status: ContractStatus
