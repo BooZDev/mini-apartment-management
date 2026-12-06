@@ -1,6 +1,6 @@
 "use client"
 
-import { Banknote, CalendarRange, RefreshCw, RotateCcw, TrendingUp } from "lucide-react"
+import { Banknote, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, RotateCcw, TrendingUp } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
@@ -17,14 +17,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useExpenses } from "@/hooks/use-expenses"
 import { useProfitReport } from "@/hooks/use-profit-report"
 import { errorMessage, errorStatus, fieldErrors } from "@/lib/api"
-import { EMPTY, formatVnd, formatVnDate } from "@/lib/format"
+import { EMPTY, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
 import { formatPeriod } from "@/lib/types/contracts"
 import type { ProfitReportQuery, ProfitReportRow } from "@/lib/types/profit-report"
@@ -120,8 +120,7 @@ function ProfitReportContent({ userId }: { userId: string }) {
     const err = validateRange(fromMonth, toMonth)
     if (err) {
       setRangeError(err)
-      const field = form.elements.namedItem(err.field)
-      if (field instanceof HTMLInputElement) field.focus()
+      form.querySelector<HTMLButtonElement>(`[data-month-picker="${err.field}"]`)?.focus()
       return
     }
     setRangeError(null)
@@ -166,7 +165,7 @@ function ProfitReportContent({ userId }: { userId: string }) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <CalendarRange className="size-4" />
-            Khoảng thời gian thống kê (tối đa 12 tháng)
+            Chọn tháng thuộc bất kỳ năm nào (tối đa 12 tháng)
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -178,12 +177,12 @@ function ProfitReportContent({ userId }: { userId: string }) {
           >
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="fromMonth">Từ tháng</Label>
-              <Input id="fromMonth" name="fromMonth" type="month" autoComplete="off" defaultValue={appliedRange.fromMonth} {...fieldProps("fromMonth")} />
+              <MonthPicker id="fromMonth" name="fromMonth" defaultValue={appliedRange.fromMonth} {...fieldProps("fromMonth")} />
               {fieldError("fromMonth") ? <p className="text-xs text-destructive">{fieldError("fromMonth")}</p> : null}
             </div>
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="toMonth">Đến tháng</Label>
-              <Input id="toMonth" name="toMonth" type="month" autoComplete="off" defaultValue={appliedRange.toMonth} {...fieldProps("toMonth")} />
+              <MonthPicker id="toMonth" name="toMonth" defaultValue={appliedRange.toMonth} {...fieldProps("toMonth")} />
               {fieldError("toMonth") ? <p className="text-xs text-destructive">{fieldError("toMonth")}</p> : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -446,6 +445,143 @@ function getMonthDateRange(month: string) {
     fromDate: `${month}-01`,
     toDate: `${month}-${String(lastDay).padStart(2, "0")}`,
   }
+}
+
+function MonthPicker({
+  id,
+  name,
+  defaultValue,
+  "aria-invalid": invalid,
+  "aria-describedby": describedBy,
+}: {
+  id: RangeField
+  name: RangeField
+  defaultValue: string
+  "aria-invalid"?: boolean
+  "aria-describedby"?: string
+}) {
+  const [value, setValue] = useState(defaultValue)
+  const [open, setOpen] = useState(false)
+  const [view, setView] = useState<"months" | "years">("months")
+  const [displayYear, setDisplayYear] = useState(() =>
+    Number((defaultValue || todayIsoDate().slice(0, 7)).slice(0, 4)),
+  )
+  const [yearStart, setYearStart] = useState(displayYear - 5)
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+    if (nextOpen) {
+      const year = Number((value || todayIsoDate().slice(0, 7)).slice(0, 4))
+      setDisplayYear(year)
+      setYearStart(year - 5)
+      setView("months")
+    }
+  }
+
+  function chooseYear(year: number) {
+    setDisplayYear(year)
+    setView("months")
+  }
+
+  function chooseMonth(month: number) {
+    setValue(`${displayYear}-${String(month).padStart(2, "0")}`)
+    setOpen(false)
+  }
+
+  return (
+    <>
+      <input type="hidden" name={name} value={value} />
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            data-month-picker={name}
+            aria-label={name === "fromMonth" ? "Chọn tháng bắt đầu" : "Chọn tháng kết thúc"}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
+            className="w-full justify-between font-normal sm:w-48"
+          >
+            {value ? formatPeriod(value) : "Chọn tháng"}
+            <CalendarRange className="size-4 text-muted-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72 p-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={view === "months" ? "Năm trước" : "Những năm trước"}
+              onClick={() => {
+                if (view === "months") setDisplayYear((year) => year - 1)
+                else setYearStart((year) => year - 12)
+              }}
+            >
+              <ChevronLeft />
+            </Button>
+            {view === "months" ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setView("years")}>
+                {displayYear}
+                <ChevronDown className="ml-1 size-4" />
+              </Button>
+            ) : (
+              <span className="text-sm font-medium">{yearStart} – {yearStart + 11}</span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={view === "months" ? "Năm sau" : "Những năm sau"}
+              onClick={() => {
+                if (view === "months") setDisplayYear((year) => year + 1)
+                else setYearStart((year) => year + 12)
+              }}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+          {view === "months" ? (
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 12 }, (_, index) => {
+                const month = index + 1
+                const monthValue = `${displayYear}-${String(month).padStart(2, "0")}`
+                return (
+                  <Button
+                    key={month}
+                    type="button"
+                    variant={value === monthValue ? "default" : "ghost"}
+                    className="h-9"
+                    onClick={() => chooseMonth(month)}
+                  >
+                    Tháng {month}
+                  </Button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 12 }, (_, index) => {
+                const year = yearStart + index
+                return (
+                  <Button
+                    key={year}
+                    type="button"
+                    variant={displayYear === year ? "default" : "ghost"}
+                    className="h-9"
+                    onClick={() => chooseYear(year)}
+                  >
+                    {year}
+                  </Button>
+                )
+              })}
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+    </>
+  )
 }
 
 function SummaryCard({
