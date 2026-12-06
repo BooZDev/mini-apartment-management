@@ -98,10 +98,12 @@ function OccupancySummary({ report }: { report: OccupancyReport }) {
         {stats.map(({ label, value }) => (
           <div className="space-y-1 rounded-xl border bg-card p-4" key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-            {label === "Phòng trống" && report.vacantRooms > 0 && (
-              <Link className="inline-block text-sm text-primary underline" href="/rooms?status=VACANT">Xem phòng trống</Link>
-            )}
+            <dd className="space-y-1">
+              <span className="block text-xl font-semibold tabular-nums">{value}</span>
+              {label === "Phòng trống" && report.vacantRooms > 0 && (
+                <Link className="inline-block text-sm text-primary underline" href="/rooms?status=VACANT">Xem phòng trống</Link>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
