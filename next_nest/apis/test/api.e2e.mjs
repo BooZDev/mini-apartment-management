@@ -137,6 +137,12 @@ async function main() {
   r = await new Client('owner-device').login('chuquanly01', 'Abc@12345');
   check('Chủ tài khoản ở máy khác vẫn đăng nhập được', r.status === 200, r.body);
 
+  r = await owner.get('/reports/occupancy');
+  check('RPT-04 tòa nhà chưa có phòng: 0% và danh sách rỗng',
+    r.status === 200 && r.body.data.totalRooms === 0 && r.body.data.occupancyRate === 0 && r.body.data.expiringContracts.length === 0, r.body);
+  r = await accountant.get('/reports/occupancy');
+  check('RPT-04 Kế toán không có quyền báo cáo lấp đầy: 403', r.status === 403, r.body);
+
   console.log('== ROOM Phòng');
   r = await manager.post('/rooms', { code: ' p101 ', floor: 1, areaM2: 25.5, listedPrice: 3000000 });
   check('ROOM-02 thêm phòng: 201, mã in hoa, VACANT', r.status === 201 && r.body.data.code === 'P101' && r.body.data.status === 'VACANT' && r.body.data.areaM2 === 25.5, r.body);

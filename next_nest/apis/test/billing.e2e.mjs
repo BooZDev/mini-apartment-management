@@ -769,6 +769,36 @@ async function main() {
     check('BIL-04 hợp đồng mới: một dòng điện từ chỉ số bàn giao, không tách công tơ', p104?.status === 'READY' && m104.length === 2 && m104[0].previousReading === 25 && m104[0].quantity === 15 && m104[0].description === 'Điện', p104);
   }
 
+  console.log('== RPT-04 Tỷ lệ và mốc hết hạn');
+  const b126 = await room('B126');
+  const b127 = await room('B127');
+  const from = addDays(TODAY, -2);
+  r = await manager.post('/contracts', contract(b126, from, person('Mẫu hết hạn hôm nay', '079000000261'), {
+    endDate: TODAY, initialReadings: readings(10, 10), tenantUsername: 'b126.tenant',
+  }));
+  check('Tạo hợp đồng hết hạn hôm nay', r.status === 201, r.body);
+  const todayContractId = r.body.data.contract.id;
+  r = await manager.post('/contracts', contract(b127, from, person('Mẫu hết hạn sau 30 ngày', '079000000271'), {
+    endDate: addDays(TODAY, 30), initialReadings: readings(10, 10), tenantUsername: 'b127.tenant',
+  }));
+  check('Tạo hợp đồng hết hạn sau 30 ngày', r.status === 201, r.body);
+  const laterContractId = r.body.data.contract.id;
+  r = await owner.get('/reports/occupancy');
+  const report = r.body.data;
+  check('RPT-04 mặc định gồm đúng mốc 30 ngày', r.status === 200
+    && report.expiringContracts.some((c) => c.contractId === todayContractId)
+    && report.expiringContracts.some((c) => c.contractId === laterContractId), r.body);
+  const usable = report.totalRooms - report.maintenanceRooms;
+  check('RPT-04 loại phòng bảo trì khỏi mẫu số', report.maintenanceRooms > 0
+    && report.occupancyRate === Math.round((report.occupiedRooms / usable) * 10_000) / 10_000
+    && report.vacantRooms + report.occupiedRooms === usable, r.body);
+  r = await manager.get('/reports/occupancy?expiringWithinDays=0');
+  check('RPT-04 mốc 0 chỉ lấy hợp đồng hết hạn hôm nay', r.status === 200
+    && r.body.data.expiringContracts.some((c) => c.contractId === todayContractId)
+    && r.body.data.expiringContracts.every((c) => c.endDate === TODAY), r.body);
+  r = await manager.get('/reports/occupancy?expiringWithinDays=366');
+  check('RPT-04 từ chối khoảng trên 365 ngày', r.status === 400, r.body);
+
   finish();
 }
 

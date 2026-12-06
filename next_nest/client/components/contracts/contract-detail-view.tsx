@@ -135,7 +135,7 @@ export function ContractDetailView({
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <SectionCard icon={FileText} title="Điều khoản thuê">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -155,6 +155,13 @@ export function ContractDetailView({
                 label="Giá thuê hiện tại"
                 value={<span className="text-primary">{formatVnd(contract.currentMonthlyRent)} / tháng</span>}
                 hint={rentChanged ? `Ban đầu ${formatVnd(contract.monthlyRent)}, đổi theo phụ lục gia hạn` : undefined}
+              />
+              <Field
+                label="Chu kỳ thu tiền phòng hiện tại"
+                value={`${contract.currentRentCycleMonths ?? contract.rentCycleMonths ?? 1} tháng`}
+                hint={contract.currentRentCycleMonths !== contract.rentCycleMonths
+                  ? `Chu kỳ ban đầu ${contract.rentCycleMonths} tháng`
+                  : undefined}
               />
               <Field label="Tiền cọc" value={formatVnd(contract.deposit)} />
               <div className="sm:col-span-2">
@@ -230,10 +237,14 @@ export function ContractDetailView({
                     </div>
                     <p className="mt-1 text-muted-foreground">
                       Gia hạn từ {formatVnDate(r.previousEndDate)} đến{" "}
-                      <span className="font-medium text-foreground">{formatVnDate(r.newEndDate)}</span>, giá thuê{" "}
-                      <span className="font-medium text-foreground">{formatVnd(r.monthlyRent)}</span> từ{" "}
-                      {formatVnDate(r.effectiveFrom)}
+                      <span className="font-medium text-foreground">{formatVnDate(r.newEndDate)}</span>
                     </p>
+                    {r.monthlyRent != null && (
+                      <p className="mt-1 text-muted-foreground">Giá thuê {formatVnd(r.monthlyRent)} từ {formatVnDate(r.effectiveFrom)}</p>
+                    )}
+                    {r.rentCycleMonths != null && (
+                      <p className="mt-1 text-muted-foreground">Chu kỳ thu tiền phòng {r.rentCycleMonths} tháng từ {formatVnDate(r.effectiveFrom)}</p>
+                    )}
                   </li>
                 ))}
               </ol>

@@ -192,6 +192,7 @@ function InvoicesContent() {
             <SelectItem value={ALL_VALUE}>Tất cả loại</SelectItem>
             <SelectItem value="MONTHLY">{INVOICE_TYPE_LABELS.MONTHLY}</SelectItem>
             <SelectItem value="SETTLEMENT">{INVOICE_TYPE_LABELS.SETTLEMENT}</SelectItem>
+            <SelectItem value="RENT_CYCLE">{INVOICE_TYPE_LABELS.RENT_CYCLE}</SelectItem>
           </SelectContent>
         </Select>
 

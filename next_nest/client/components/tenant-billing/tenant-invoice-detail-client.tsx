@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useMyInvoiceDetail } from "@/hooks/use-tenant-billing"
 import { errorMessage, errorStatus } from "@/lib/api"
-import { EMPTY, formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
+import { EMPTY, formatDateRange, formatVnDate, formatVnDateTime, formatVnd } from "@/lib/format"
 import { isTenant } from "@/lib/types/auth"
 import {
   formatBillingPeriod,
@@ -96,6 +96,9 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
             Căn hộ {invoice.roomCode}
             {" · "}
             {invoice.period ? `Kỳ: ${formatBillingPeriod(invoice.period)}` : INVOICE_TYPE_LABELS[invoice.invoiceType] ?? invoice.invoiceType}
+            {invoice.coverageFrom && invoice.coverageTo && (
+              <>{" · "}{formatDateRange(invoice.coverageFrom, invoice.coverageTo)}</>
+            )}
             {" · "}Ban hành: {formatVnDate(invoice.billingDate)}
           </p>
         </div>
