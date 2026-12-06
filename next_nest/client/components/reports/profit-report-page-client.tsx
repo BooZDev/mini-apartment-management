@@ -27,8 +27,8 @@ const RANGE_ERROR_ID = "profit-range-error"
 const compactMoney = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 })
 
 const SERIES = [
-  { key: "revenue", name: "Thu thuần", fill: "var(--chart-net)", swatch: "bg-[var(--chart-net)]" },
-  { key: "expenses", name: "Tổng chi", fill: "var(--chart-refund)", swatch: "bg-[var(--chart-refund)]" },
+  { key: "revenue", name: "Thu", fill: "var(--chart-net)", swatch: "bg-[var(--chart-net)]" },
+  { key: "expenses", name: "Chi", fill: "var(--chart-refund)", swatch: "bg-[var(--chart-refund)]" },
   { key: "profit", name: "Lợi nhuận", fill: "var(--chart-collected)", swatch: "bg-[var(--chart-collected)]" },
 ] as const
 
@@ -195,9 +195,9 @@ function ProfitReportContent() {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard title="Thu thuần" value={formatVnd(totals.revenue)} description="Doanh thu thuần theo tháng" icon={<Banknote className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.revenue < 0} />
-        <SummaryCard title="Tổng chi" value={formatVnd(totals.expenses)} description="Khoản chi theo ngày chi" icon={<Banknote className="size-4 text-muted-foreground" />} loading={isPending || isFetching} />
-        <SummaryCard title="Lợi nhuận" value={formatVnd(totals.profit)} description="Thu thuần trừ tổng chi" icon={<TrendingUp className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.profit < 0} />
+        <SummaryCard title="Thu" value={formatVnd(totals.revenue)} description="Thu theo tháng" icon={<Banknote className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.revenue < 0} />
+        <SummaryCard title="Chi" value={formatVnd(totals.expenses)} description="Khoản chi theo ngày chi" icon={<Banknote className="size-4 text-muted-foreground" />} loading={isPending || isFetching} />
+        <SummaryCard title="Lợi nhuận" value={formatVnd(totals.profit)} description="Thu trừ chi" icon={<TrendingUp className="size-4 text-primary" />} loading={isPending || isFetching} negative={totals.profit < 0} />
       </div>
 
       <Card>
@@ -230,7 +230,15 @@ function ProfitReportContent() {
                     <Tooltip
                       formatter={(value) => formatVnd(Number(value ?? 0))}
                       labelFormatter={(label) => `Tháng ${String(label)}`}
-                      itemStyle={{ color: "var(--foreground)" }}
+                      contentStyle={{
+                        backgroundColor: "#fff",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "0.5rem",
+                        color: "#111827",
+                        boxShadow: "0 4px 12px rgb(0 0 0 / 12%)",
+                      }}
+                      labelStyle={{ color: "#111827", fontWeight: 600 }}
+                      itemStyle={{ color: "#1f2937" }}
                     />
                     {SERIES.map((series) => (
                       <Bar key={series.key} dataKey={series.key} name={series.name} fill={series.fill} radius={[4, 4, 0, 0]} />
@@ -265,8 +273,8 @@ function ProfitReportContent() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Tháng</TableHead>
-                        <TableHead className="text-right">Thu thuần</TableHead>
-                        <TableHead className="text-right">Tổng chi</TableHead>
+                        <TableHead className="text-right">Thu</TableHead>
+                        <TableHead className="text-right">Chi</TableHead>
                         <TableHead className="text-right">Lợi nhuận</TableHead>
                         <TableHead className="text-right">Cơ cấu chi</TableHead>
                       </TableRow>
