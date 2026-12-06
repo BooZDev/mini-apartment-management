@@ -6,6 +6,8 @@ import {
   Building2,
   CalendarClock,
   CircleDollarSign,
+  ClipboardCheck,
+  ClipboardList,
   FileText,
   HandCoins,
   KeyRound,
@@ -95,6 +97,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Người thuê",
     items: [
       { label: "Hóa đơn của tôi", href: "/me/invoices", icon: ReceiptText, ready: true, visible: (u) => isTenant(u.roles) },
+      { label: "Yêu cầu của tôi", href: "/me/requests", icon: ClipboardList, ready: true, visible: (u) => isTenant(u.roles) },
     ],
   },
   {
@@ -114,6 +117,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: Users,
         ready: true,
         visible: (u) => getOccupantVisibility(u.roles) !== "NONE",
+      },
+      {
+        label: "Yêu cầu cần xử lý",
+        href: "/requests",
+        icon: ClipboardCheck,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
       },
       {
         label: "Hợp đồng thuê",
