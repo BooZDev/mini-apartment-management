@@ -1,5 +1,8 @@
 "use client"
 
+import Link from "next/link"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { formatVnDate } from "@/lib/format"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -7,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { useOccupancyReport } from "@/hooks/use-occupancy-report"
 import { errorMessage } from "@/lib/api"
-import type { OccupancyReport } from "@/lib/api/occupancy-report"
+import type { ExpiringContract, OccupancyReport } from "@/lib/api/occupancy-report"
 import { hasAnyRole } from "@/lib/types/auth"
 
 const breadcrumbs = [{ label: "Báo cáo & Thống kê" }, { label: "Báo cáo lấp đầy" }]
@@ -37,7 +40,12 @@ function OccupancyReportContent({ userId }: { userId: string }) {
           <AlertDescription>{errorMessage(report.error, "Không tải được báo cáo lấp đầy")}</AlertDescription>
           <Button type="button" variant="outline" size="sm" onClick={() => void report.refetch()}>Thử lại</Button>
         </Alert>
-      ) : <OccupancySummary report={report.data} />}
+      ) : (
+        <>
+          <OccupancySummary report={report.data} />
+          <ExpiringContracts contracts={report.data.expiringContracts} />
+        </>
+      )}
     </main>
   )
 }
@@ -73,5 +81,44 @@ function OccupancySummary({ report }: { report: OccupancyReport }) {
         ))}
       </dl>
     </section>
+  )
+}
+
+function ExpiringContracts({ contracts }: { contracts: ExpiringContract[] }) {
+  return (
+    <Card>
+      <CardHeader><CardTitle>Hợp đồng sắp hết hạn</CardTitle></CardHeader>
+      <CardContent>
+        {contracts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Không có hợp đồng hết hạn trong khoảng đã chọn.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Phòng</TableHead>
+                <TableHead>Người đứng tên</TableHead>
+                <TableHead>Ngày hết hạn</TableHead>
+                <TableHead><span className="sr-only">Thao tác</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {contracts.map((contract) => (
+                <TableRow key={contract.contractId}>
+                  <TableCell className="font-medium">{contract.roomCode}</TableCell>
+                  <TableCell>{contract.primaryTenantName}</TableCell>
+                  <TableCell>{formatVnDate(contract.endDate)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="link" size="sm">
+                      <Link href={`/contracts/${encodeURIComponent(contract.contractId)}`}
+                        aria-label={`Xem hợp đồng phòng ${contract.roomCode}`}>Xem hợp đồng</Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
   )
 }
