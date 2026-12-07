@@ -27,6 +27,8 @@ export type InvoiceLineDraft = {
   daysInPeriod: number | null;
   // Đơn giá đã dùng, để đánh dấu is_used khi phát hành
   priceId: string | null;
+  // Khoản phát sinh của kỳ (BIL-06): trả ở bản xem trước để xóa được (BIL-07), không lưu vào hóa đơn
+  extraChargeId?: string;
 };
 
 /** Hợp đồng được lập hóa đơn trong kỳ. */

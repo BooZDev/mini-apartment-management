@@ -99,5 +99,6 @@ export function toLineResponse(line: InvoiceLineDraft) {
     currentReading: line.currentReading,
     daysCharged: line.daysCharged,
     daysInPeriod: line.daysInPeriod,
+    ...(line.extraChargeId && { extraChargeId: line.extraChargeId }),
   };
 }

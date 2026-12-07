@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
+import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,6 +30,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -39,14 +41,12 @@ import {
   usePaymentInvoices,
 } from "@/hooks/use-payments"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
-import { formatDateRange, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
+import { formatSignedVnd, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
+import { formatInvoicePeriodLabel, PAYMENT_METHOD_LABELS, type InvoiceStatus } from "@/lib/types/billing"
 import {
   createIdempotencyKey,
-  formatBillingPeriod,
-  PAYMENT_METHOD_LABELS,
   type CreatePaymentPayload,
   type CreatePaymentResult,
-  type InvoiceStatus,
   type PaymentInvoiceSummary,
 } from "@/lib/types/payments"
 import { cn } from "@/lib/utils"
@@ -57,22 +57,8 @@ import {
   parseMoneyInput,
   type CreatePaymentFormValues,
 } from "@/lib/validations/payment.schema"
-import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "./payment-badges"
 
 const UNPAID_STATUSES: InvoiceStatus[] = ["UNPAID", "PARTIALLY_PAID", "OVERDUE"]
-
-function formatSignedVnd(amount: number): string {
-  if (amount > 0) return `+${formatVnd(amount)}`
-  if (amount < 0) return `-${formatVnd(Math.abs(amount))}`
-  return formatVnd(0)
-}
-
-function formatInvoicePeriodLabel(inv: Pick<PaymentInvoiceSummary, "period" | "coverageFrom" | "coverageTo" | "invoiceType">): string {
-  if (inv.period) return `Kỳ ${formatBillingPeriod(inv.period)}`
-  if (inv.coverageFrom && inv.coverageTo) return formatDateRange(inv.coverageFrom, inv.coverageTo)
-  if (inv.invoiceType === "SETTLEMENT") return "Thanh lý hợp đồng"
-  return "-"
-}
 
 export function RecordPaymentDialog({
   open,
@@ -112,6 +98,7 @@ function RecordPaymentDialogBody({
   const [serverError, setServerError] = useState<string | null>(null)
   const [result, setResult] = useState<CreatePaymentResult | null>(null)
   const [copiedReceipt, setCopiedReceipt] = useState(false)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   const form = useForm<CreatePaymentFormValues>({
     resolver: zodResolver(createPaymentSchema),
@@ -333,6 +320,11 @@ function RecordPaymentDialogBody({
   // Màn hình kết quả sau khi lưu thành công (AC-18-01, AC-18-02)
   if (result) {
     const { payment, invoice } = result
+    if (showReceipt) {
+      return (
+        <TenantReceiptDialog staff paymentId={payment.id} open onOpenChange={setShowReceipt} />
+      )
+    }
     return (
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -419,6 +411,9 @@ function RecordPaymentDialogBody({
         </div>
 
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+          <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
+            Xem biên lai
+          </Button>
           <Button type="button" variant="outline" onClick={() => handleStartNextPayment(false)}>
             Ghi nhận hóa đơn khác
           </Button>
@@ -500,7 +495,7 @@ function RecordPaymentDialogBody({
             <Input
               value={invoiceSearch}
               onChange={(e) => setInvoiceSearch(e.target.value)}
-              placeholder="Tìm theo mã hóa đơn (HD-...) hoặc mã phòng (P101)..."
+              placeholder="Tìm theo mã hóa đơn (HD-202612-P101) hoặc mã phòng (P101)…"
               className="pl-8"
               aria-label="Tìm hóa đơn theo mã hóa đơn hoặc mã phòng"
             />
@@ -648,7 +643,7 @@ function RecordPaymentDialogBody({
               <Alert className="border-status-info/30 bg-status-info/10 py-2 text-status-info">
                 <Info className="size-4" />
                 <AlertDescription className="text-xs text-status-info">
-                  Hóa đơn đã quá hạn thanh toán — hệ thống vẫn ghi nhận thanh toán bình thường và không tính phí phạt.
+                  Hóa đơn đã quá hạn thanh toán. Hệ thống vẫn ghi nhận thanh toán bình thường và không tính phí phạt.
                 </AlertDescription>
               </Alert>
             )}
@@ -707,8 +702,8 @@ function RecordPaymentDialogBody({
               ) : projectedBalance !== null ? (
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {projectedBalance === 0
-                    ? "Trả đủ — hóa đơn sẽ chuyển sang Đã thanh toán."
-                    : `Thanh toán một phần — còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
+                    ? "Trả đủ: hóa đơn sẽ chuyển sang Đã thanh toán."
+                    : `Thanh toán một phần, còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
                 </p>
               ) : hasValidAmount ? (
                 <p className="text-xs text-muted-foreground tabular-nums">{formatVnd(parsedAmount)}</p>
@@ -813,7 +808,7 @@ function RecordPaymentDialogBody({
                       !activeInvoice
                         ? "Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác"
                         : payersQuery.isPending
-                          ? "Đang tải danh sách người ở..."
+                          ? "Đang tải danh sách người ở…"
                           : "Chọn người nộp tiền"
                     }
                   />
@@ -848,7 +843,7 @@ function RecordPaymentDialogBody({
                 </Label>
                 <Input
                   id="payment-payer-name"
-                  placeholder="Nhập họ tên người nộp..."
+                  placeholder="Nhập họ tên người nộp…"
                   maxLength={100}
                   {...form.register("payerName", {
                     onChange: () => {
@@ -873,7 +868,7 @@ function RecordPaymentDialogBody({
               id="payment-note"
               rows={2}
               maxLength={500}
-              placeholder="Ghi chú thêm về lần thanh toán (không bắt buộc)..."
+              placeholder="Ghi chú thêm về lần thanh toán (không bắt buộc)…"
               {...form.register("note")}
               aria-invalid={Boolean(form.formState.errors.note)}
             />
@@ -889,7 +884,7 @@ function RecordPaymentDialogBody({
           </Button>
           <Button type="submit" disabled={createMutation.isPending}>
             <Wallet className="mr-1.5 size-4" />
-            {createMutation.isPending ? "Đang lưu..." : "Lưu thanh toán"}
+            {createMutation.isPending ? "Đang lưu…" : "Lưu thanh toán"}
           </Button>
         </DialogFooter>
       </form>

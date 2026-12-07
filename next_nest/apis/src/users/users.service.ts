@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Not } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
-import { Role } from 'src/auth/enums/role.enum';
+import { Role, roleNames } from 'src/auth/enums/role.enum';
 import { revokeUserSessions } from 'src/auth/services/session-store';
 import { CurrentUser } from 'src/auth/types/current-user';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
@@ -173,7 +173,7 @@ export class UsersService {
         action: 'USER_CREATED',
         entityType: 'USER',
         entityId: userId,
-        summary: `Tạo tài khoản ${dto.username} (${dto.roles.join(', ')})`,
+        summary: `Tạo tài khoản ${dto.username} (${roleNames(dto.roles)})`,
         after: { username: dto.username, fullName: dto.fullName, roles: dto.roles },
       });
 
@@ -223,7 +223,7 @@ export class UsersService {
         action: 'USER_ROLES_CHANGED',
         entityType: 'USER',
         entityId: id,
-        summary: `Đổi vai trò của ${before.username}: ${dto.roles.join(', ')}`,
+        summary: `Đổi vai trò của ${before.username}: ${roleNames(dto.roles)}`,
         before: { roles: before.roles },
         after: { roles: [...dto.roles].sort() },
       });

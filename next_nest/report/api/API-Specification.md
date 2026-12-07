@@ -545,7 +545,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `period` | period | Tháng thu, duy nhất |
 | `billingDate` | date | Ngày thu do Kế toán đặt |
 | `dueDate` | date | Hạn thanh toán do Kế toán đặt |
-| `eligibleRoomCount` | integer | Số phòng cần hóa đơn trong kỳ (BIL-04 bước 1) |
+| `eligibleRoomCount` | integer | Số phòng của bản xem trước BIL-04: phòng được lập hóa đơn ở bước 1, cộng phòng đã có hóa đơn trong kỳ (kể cả phòng có hợp đồng đã thanh lý sau khi phát hành). Không nhỏ hơn `issuedInvoiceCount` |
 | `issuedInvoiceCount` | integer | Số hóa đơn đã phát hành |
 | `createdBy` | đối tượng | `id`, `fullName` |
 | `createdAt` | datetime | |
@@ -572,6 +572,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `amount` | money | `quantity × unitPrice`; dòng tính theo ngày: `quantity × unitPrice × daysCharged ÷ daysInPeriod`, làm tròn đến đồng |
 | `previousReading`, `currentReading` | integer \| null | Chỉ có ở dòng `METER` |
 | `daysCharged`, `daysInPeriod` | integer \| null | Chỉ có ở dòng tính theo ngày (tháng đầu của hợp đồng, tháng lẻ ngày của hóa đơn tiền phòng theo chu kỳ): số ngày tính và số ngày của tháng |
+| `extraChargeId` | id | Chỉ có ở bản xem trước kỳ thu (BIL-04), trên dòng `MANUAL` lấy từ khoản phát sinh của kỳ: id dùng để xóa bằng BIL-07. Không có trong hóa đơn đã phát hành |
 
 Sau khi phát hành, mọi giá trị của dòng được **chụp lại**, không đọc lại bảng giá.
 

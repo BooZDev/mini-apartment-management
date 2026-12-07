@@ -1,5 +1,8 @@
 import { api, type ApiData, type Paginated } from "@/lib/api"
+import type { TenantReceipt } from "@/lib/types/tenant-billing"
 import type {
+  CancellationRequest,
+  CancellationRequestsQueryParams,
   CreatePaymentPayload,
   CreatePaymentResult,
   Payment,
@@ -38,6 +41,36 @@ export async function createPayment(
   return res.data.data
 }
 
+// PAY-05: Kế toán gửi yêu cầu hủy thanh toán (lý do 5 đến 500 ký tự)
+export async function requestPaymentCancellation(paymentId: string, reason: string): Promise<CancellationRequest> {
+  const res = await api.post<ApiData<CancellationRequest>>(
+    `/payments/${encodeURIComponent(paymentId)}/cancellation-requests`,
+    { reason },
+  )
+  return res.data.data
+}
+
+// PAY-06: Danh sách yêu cầu hủy (ACCOUNTANT, MANAGER, OWNER)
+export async function getCancellationRequests(
+  params: CancellationRequestsQueryParams = {},
+): Promise<Paginated<CancellationRequest>> {
+  const res = await api.get<Paginated<CancellationRequest>>("/cancellation-requests", { params })
+  return res.data
+}
+
+// PAY-07 Duyệt hủy, PAY-08 Từ chối hủy (MANAGER, OWNER); từ chối bắt buộc ghi chú
+export async function decideCancellationRequest(
+  requestId: string,
+  decision: "approve" | "reject",
+  note?: string,
+): Promise<CancellationRequest> {
+  const res = await api.post<ApiData<CancellationRequest>>(
+    `/cancellation-requests/${encodeURIComponent(requestId)}/${decision}`,
+    { note: note || undefined },
+  )
+  return res.data.data
+}
+
 // INV-01: Danh sách hóa đơn phục vụ tìm/chọn hóa đơn khi ghi nhận thanh toán
 export async function getPaymentInvoices(
   params: PaymentInvoicesQueryParams = {},
@@ -55,5 +88,11 @@ export async function getPaymentInvoices(
 // INV-02: Chi tiết hóa đơn (lấy số phải trả, đã trả, còn nợ mới nhất gồm cả phiếu điều chỉnh đã duyệt)
 export async function getPaymentInvoice(invoiceId: string): Promise<PaymentInvoiceDetail> {
   const res = await api.get<ApiData<PaymentInvoiceDetail>>(`/invoices/${invoiceId}`)
+  return res.data.data
+}
+
+// PAY-04: biên lai dành cho Kế toán và Quản lý.
+export async function getPaymentReceipt(paymentId: string): Promise<TenantReceipt> {
+  const res = await api.get<ApiData<TenantReceipt>>(`/payments/${encodeURIComponent(paymentId)}/receipt`)
   return res.data.data
 }

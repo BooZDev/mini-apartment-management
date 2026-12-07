@@ -1,6 +1,8 @@
 "use client"
 
+import { useQuery } from "@tanstack/react-query"
 import { Printer } from "lucide-react"
+import { PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,27 +11,36 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useMyReceipt } from "@/hooks/use-tenant-billing"
 import { errorMessage } from "@/lib/api"
+import { getPaymentReceipt } from "@/lib/api/payments"
 import { formatVnDate, formatVnd } from "@/lib/format"
-import { formatPaymentMethod, PaymentStatusBadge } from "./tenant-billing-status-badge"
+import { formatBillingPeriod, PAYMENT_METHOD_LABELS } from "@/lib/types/billing"
 
 export function TenantReceiptDialog({
   paymentId,
   open,
   onOpenChange,
+  staff = false,
 }: {
   paymentId: string | null
   open: boolean
+  staff?: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { data: receipt, isPending, error } = useMyReceipt(paymentId, open)
+  const tenantReceipt = useMyReceipt(paymentId, open && !staff)
+  const staffReceipt = useQuery({
+    queryKey: ["payments", "receipt", paymentId],
+    enabled: staff && open && Boolean(paymentId),
+    queryFn: () => getPaymentReceipt(paymentId!),
+  })
+  const { data: receipt, isPending, isFetching, error, refetch } = staff ? staffReceipt : tenantReceipt
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent data-receipt-dialog className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Biên lai thanh toán</DialogTitle>
           <DialogDescription>
-            Thông tin biên lai ghi nhận thanh toán theo hóa đơn phòng của bạn.
+            Thông tin biên lai ghi nhận thanh toán theo hóa đơn.
           </DialogDescription>
         </DialogHeader>
 
@@ -40,16 +51,24 @@ export function TenantReceiptDialog({
         ) : error ? (
           <Alert variant="destructive">
             <AlertDescription>{errorMessage(error, "Không tải được thông tin biên lai")}</AlertDescription>
+            <Button type="button" size="sm" variant="outline" className="mt-2" disabled={isFetching}
+              onClick={() => void refetch()}>Tải lại biên lai</Button>
           </Alert>
         ) : receipt ? (
-          <div className="space-y-4 text-sm">
+          <div data-receipt-print className="space-y-4 text-sm">
+            <p className="hidden text-center text-lg font-semibold print:block">Biên lai thanh toán</p>
+            {receipt.status === "CANCELLED" && (
+              <Alert variant="destructive">
+                <AlertDescription>Giao dịch đã hủy. Biên lai này chỉ dùng để đối chiếu.</AlertDescription>
+              </Alert>
+            )}
             <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border bg-muted/30 p-3">
               <div>
                 <p className="text-xs text-muted-foreground">{receipt.buildingName}</p>
                 <p className="text-base font-semibold">Số biên lai: {receipt.receiptNumber}</p>
                 <p className="text-xs text-muted-foreground">
                   Phòng {receipt.roomCode} · Hóa đơn {receipt.invoiceCode}
-                  {receipt.period ? ` · Kỳ ${receipt.period}` : ""}
+                  {receipt.period ? ` · Kỳ ${formatBillingPeriod(receipt.period)}` : ""}
                 </p>
               </div>
               <PaymentStatusBadge status={receipt.status} />
@@ -62,7 +81,7 @@ export function TenantReceiptDialog({
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Hình thức</p>
-                <p className="font-medium">{formatPaymentMethod(receipt.method)}</p>
+                <p className="font-medium">{PAYMENT_METHOD_LABELS[receipt.method] ?? receipt.method}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Người nộp</p>
@@ -124,7 +143,7 @@ export function TenantReceiptDialog({
         ) : null}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => window.print()} disabled={!receipt}>
+          <Button type="button" variant="outline" onClick={() => window.print()} disabled={!receipt || Boolean(error) || isFetching}>
             <Printer className="mr-1.5 size-4" />
             In biên lai
           </Button>

@@ -3,6 +3,7 @@
 import { AlertCircle, Check, Copy, ReceiptText } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { PaymentMethodBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,10 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
+import { useCurrentUser } from "@/hooks/use-auth"
 import { usePayment } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
-import { PaymentMethodBadge, PaymentStatusBadge } from "./payment-badges"
+import { canRecordPayments } from "@/lib/types/auth"
+import { RequestCancellationDialog } from "./request-cancellation-dialog"
 
 export function PaymentDetailDialog({
   paymentId,
@@ -27,11 +31,20 @@ export function PaymentDetailDialog({
   paymentId: string | null
   onOpenChange: (open: boolean) => void
 }) {
+  const [showReceipt, setShowReceipt] = useState(false)
+  const { data: user } = useCurrentUser()
+  const canSeeReceipt = user?.roles.some((role) => role === "ACCOUNTANT" || role === "MANAGER")
   const open = Boolean(paymentId)
   const paymentQuery = usePayment(paymentId, open)
   const [copied, setCopied] = useState(false)
 
   const payment = paymentQuery.data
+  const [showCancelRequest, setShowCancelRequest] = useState(false)
+  // PAY-05: chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
+  const canRequestCancel =
+    canRecordPayments(user?.roles) &&
+    payment?.status === "VALID" &&
+    (payment.method === "CASH" || payment.method === "BANK_TRANSFER")
 
   const handleCopyReceipt = async (receiptNumber: string) => {
     try {
@@ -42,6 +55,19 @@ export function PaymentDetailDialog({
     } catch {
       toast.error("Không thể sao chép số biên lai")
     }
+  }
+
+  if (showReceipt && paymentId && canSeeReceipt) {
+    return (
+      <TenantReceiptDialog
+        staff
+        paymentId={paymentId}
+        open
+        onOpenChange={(open) => {
+          if (!open) setShowReceipt(false)
+        }}
+      />
+    )
   }
 
   return (
@@ -180,11 +206,30 @@ export function PaymentDetailDialog({
         )}
 
         <DialogFooter>
+          {payment && canRequestCancel && (
+            <Button type="button" variant="outline" onClick={() => setShowCancelRequest(true)}>
+              Gửi yêu cầu hủy
+            </Button>
+          )}
+          {payment && canSeeReceipt && (
+            <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
+              Xem biên lai
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Giữ hộp gửi khi đang mở: gửi xong phiếu thành "Chờ duyệt hủy" nhưng hộp phải tự đóng và báo kết quả */}
+      {payment && (canRequestCancel || showCancelRequest) && (
+        <RequestCancellationDialog
+          payment={payment}
+          open={showCancelRequest}
+          onOpenChange={setShowCancelRequest}
+        />
+      )}
     </Dialog>
   )
 }

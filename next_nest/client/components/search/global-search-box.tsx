@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { useGlobalSearch } from "@/hooks/use-global-search"
 import { errorMessage } from "@/lib/api"
+import { INVOICE_STATUS_LABELS } from "@/lib/types/billing"
 import type { SearchType } from "@/lib/types/search"
 import { STATUS_TONE, type StatusTone } from "@/lib/status-tone"
 import { normalizeVietnamese } from "@/lib/vietnamese"
@@ -26,14 +27,6 @@ const ROOM_STATUS_LABELS: Record<string, { label: string; tone: StatusTone }> = 
   OCCUPIED: { label: "Đang thuê", tone: "success" },
   VACANT: { label: "Trống", tone: "neutral" },
   MAINTENANCE: { label: "Bảo trì", tone: "warning" },
-}
-
-const INVOICE_STATUS_LABELS: Record<string, string> = {
-  PAID: "Đã thanh toán",
-  PARTIALLY_PAID: "Thanh toán một phần",
-  UNPAID: "Chờ thanh toán",
-  OVERDUE: "Quá hạn",
-  OVERPAID: "Nộp dư",
 }
 
 export function GlobalSearchBox({ isManager }: { isManager: boolean }) {

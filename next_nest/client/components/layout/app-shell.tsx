@@ -1,13 +1,21 @@
 "use client"
 
 import {
+  Banknote,
   BarChart3,
   Building2,
+  CalendarClock,
   CircleDollarSign,
+  ClipboardCheck,
+  ClipboardList,
+  FileDiff,
   FileText,
+  HandCoins,
   KeyRound,
   LogOut,
+  PlusCircle,
   ReceiptText,
+  ScrollText,
   Search,
   UserCircle2,
   UserCog,
@@ -46,12 +54,15 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { AshesMark } from "@/components/brand/ashes-mark"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useLogout } from "@/hooks/use-auth"
 import {
   canManageUsers,
+  canViewBilling,
   canViewContracts,
   canViewPayments,
+  canViewOccupancyReport,
   canViewRooms,
   formatPrimaryRole,
   hasAnyRole,
@@ -84,12 +95,20 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => canManageUsers(u.roles),
       },
+      {
+        label: "Nhật ký hoạt động",
+        href: "/audit-logs",
+        icon: ScrollText,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+      },
     ],
   },
   {
     title: "Người thuê",
     items: [
       { label: "Hóa đơn của tôi", href: "/me/invoices", icon: ReceiptText, ready: true, visible: (u) => isTenant(u.roles) },
+      { label: "Yêu cầu của tôi", href: "/me/requests", icon: ClipboardList, ready: true, visible: (u) => isTenant(u.roles) },
     ],
   },
   {
@@ -111,13 +130,26 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         visible: (u) => getOccupantVisibility(u.roles) !== "NONE",
       },
       {
+        label: "Yêu cầu cần xử lý",
+        href: "/requests",
+        icon: ClipboardCheck,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
+      },
+      {
         label: "Hợp đồng thuê",
         href: "/contracts",
         icon: FileText,
         ready: true,
         visible: (u) => canViewContracts(u.roles) || isTenant(u.roles),
       },
-      { label: "Dịch vụ & Điện nước", href: "/utilities", icon: Zap },
+      {
+        label: "Dịch vụ & Điện nước",
+        href: "/utilities",
+        icon: Zap,
+        ready: true,
+        visible: (u) => u.roles.includes("MANAGER"),
+      },
       {
         label: "Bảng giá khoản thu",
         href: "/charge-types",
@@ -125,11 +157,32 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => u.roles.some((role) => role === "OWNER" || role === "MANAGER" || role === "ACCOUNTANT"),
       },
+      {
+        label: "Khoản chi",
+        href: "/expenses",
+        icon: Banknote,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER", "ACCOUNTANT"]),
+      },
     ],
   },
   {
     title: "Hóa đơn & Thu phí",
     items: [
+      {
+        label: "Kỳ thu & Lập hóa đơn",
+        href: "/billing-periods",
+        icon: CalendarClock,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
+      {
+        label: "Hóa đơn",
+        href: "/invoices",
+        icon: ReceiptText,
+        ready: true,
+        visible: (u) => canViewBilling(u.roles),
+      },
       {
         label: "Thanh toán",
         href: "/payments",
@@ -137,15 +190,50 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => canViewPayments(u.roles),
       },
+      {
+        label: "Khoản phát sinh",
+        href: "/billing/extra-charges",
+        icon: PlusCircle,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
+      },
+      {
+        label: "Phiếu điều chỉnh",
+        href: "/adjustments",
+        icon: FileDiff,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"]),
+      },
     ],
   },
   {
     title: "Báo cáo & Thống kê",
     items: [
       {
+        label: "Công nợ theo phòng",
+        href: "/reports/debts",
+        icon: HandCoins,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
+      },
+      {
+        label: "Báo cáo lấp đầy",
+        href: "/reports/occupancy",
+        icon: Building2,
+        ready: true,
+        visible: (u) => canViewOccupancyReport(u.roles),
+      },
+      {
         label: "Doanh thu theo tháng",
         href: "/reports/revenue",
         icon: BarChart3,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+      },
+      {
+        label: "Thu, chi và lợi nhuận",
+        href: "/reports/profit",
+        icon: CircleDollarSign,
         ready: true,
         visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
       },
@@ -289,6 +377,7 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
+            {!user.mustChangePassword && <NotificationBell key={user.id} user={user} />}
             <ThemeToggle />
             <div className="flex items-center gap-2.5" title={`${user.fullName} (${roleLabel})`}>
               <div className="hidden text-right sm:block">

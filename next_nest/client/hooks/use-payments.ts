@@ -1,16 +1,21 @@
 "use client"
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { errorStatus } from "@/lib/api"
 import { getRoomOccupants } from "@/lib/api/occupants"
 import {
   createPayment,
+  decideCancellationRequest,
+  getCancellationRequests,
   getPayment,
   getPaymentInvoice,
   getPaymentInvoices,
   getPayments,
+  requestPaymentCancellation,
 } from "@/lib/api/payments"
 import type { OccupantBasicSummary, OccupantFullSummary } from "@/lib/types/occupants"
 import type {
+  CancellationRequestsQueryParams,
   CreatePaymentPayload,
   PaymentInvoicesQueryParams,
   PaymentsQueryParams,
@@ -28,6 +33,7 @@ export const paymentKeys = {
   invoices: (params: PaymentInvoicesQueryParams) => ["payments", "invoices", params] as const,
   invoice: (invoiceId: string) => ["payments", "invoice", invoiceId] as const,
   payers: (roomId: string, contractId: string) => ["payments", "payers", roomId, contractId] as const,
+  cancellations: (params: CancellationRequestsQueryParams) => ["payments", "cancellations", params] as const,
 }
 
 /** Danh sách thanh toán (PAY-02). */
@@ -118,5 +124,65 @@ export function useCreatePayment() {
         queryClient.invalidateQueries({ queryKey: ["reports"] }),
       ])
     },
+  })
+}
+
+/** Danh sách yêu cầu hủy thanh toán (PAY-06). */
+export function useCancellationRequests(params: CancellationRequestsQueryParams = {}, enabled = true) {
+  return useQuery({
+    queryKey: paymentKeys.cancellations(params),
+    queryFn: () => getCancellationRequests(params),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+/** Gửi, duyệt hoặc từ chối hủy làm đổi trạng thái phiếu thu và công nợ hóa đơn: tải lại các dữ liệu liên quan. */
+function useInvalidateAfterCancellation() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      queryClient.invalidateQueries({ queryKey: ["reports"] }),
+    ])
+}
+
+/** 409: người khác vừa đổi phiếu hoặc yêu cầu này, tải lại để thấy trạng thái mới. */
+function useRefreshOnConflict() {
+  const queryClient = useQueryClient()
+  return (error: unknown) => {
+    if (errorStatus(error) === 409) void queryClient.invalidateQueries({ queryKey: paymentKeys.all })
+  }
+}
+
+/** Kế toán gửi yêu cầu hủy thanh toán (PAY-05). */
+export function useRequestPaymentCancellation() {
+  const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      requestPaymentCancellation(paymentId, reason),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
+  })
+}
+
+/** Quản lý hoặc Chủ nhà duyệt (PAY-07) hoặc từ chối (PAY-08) yêu cầu hủy. */
+export function useDecideCancellationRequest() {
+  const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      decision,
+      note,
+    }: {
+      requestId: string
+      decision: "approve" | "reject"
+      note?: string
+    }) => decideCancellationRequest(requestId, decision, note),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
   })
 }

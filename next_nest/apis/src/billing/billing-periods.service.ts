@@ -9,7 +9,7 @@ import { lockRow, selectOne, selectRows } from 'src/common/database/query.util';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { addDays, daysInPeriod, toVnDateTime, vnToday } from 'src/common/utils/date.util';
+import { addDays, daysInPeriod, toVnDate, toVnDateTime, vnToday } from 'src/common/utils/date.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow, toInvoiceSummary } from 'src/invoices/invoice-view';
@@ -42,9 +42,15 @@ type PeriodRow = {
 
 const PERIOD_SELECT = `
   select bp.id, bp.period, bp.billing_date, bp.due_date, bp.created_by, u.full_name as created_by_name, bp.created_at,
-         (select count(distinct c.room_id) from public.contracts c
-           where c.ended_on is null
-             and c.start_date <= ((bp.period || '-01')::date + interval '1 month' - interval '1 day')::date
+         -- Như bản xem trước BIL-04: phòng còn cần lập hóa đơn, cộng phòng đã có hóa đơn trong kỳ
+         -- (hợp đồng đã thanh lý sau khi phát hành vẫn được tính)
+         (select count(*) from (
+            select c.room_id from public.contracts c
+             where c.ended_on is null
+               and c.start_date <= ((bp.period || '-01')::date + interval '1 month' - interval '1 day')::date
+            union
+            select i.room_id from public.invoices i where i.period_id = bp.id
+          ) rooms
          ) as eligible_room_count,
          (select count(*) from public.invoices i where i.period_id = bp.id) as issued_invoice_count
     from public.billing_periods bp
@@ -304,7 +310,7 @@ export class BillingPeriodsService {
           userId: contract.tenant_user_id,
           type: NotificationType.INVOICE_ISSUED,
           title: `Hóa đơn mới ${code}`,
-          message: `Hóa đơn kỳ ${period.period.slice(5)}/${period.period.slice(0, 4)} phòng ${contract.room_code}: ${formatMoney(totalAmount)}, hạn thanh toán ${period.dueDate}`,
+          message: `Hóa đơn kỳ ${period.period.slice(5)}/${period.period.slice(0, 4)} phòng ${contract.room_code}: ${formatMoney(totalAmount)}, hạn thanh toán ${toVnDate(period.dueDate)}`,
           relatedType: 'INVOICE',
           relatedId: id,
         });

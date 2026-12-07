@@ -153,3 +153,49 @@
     @apply font-sans;
   }
 }
+@media print {
+  body:has([data-receipt-print]) > :not([data-receipt-dialog], :has([data-receipt-dialog])) {
+    display: none;
+  }
+
+  body:has([data-receipt-print]) {
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+
+  body:has([data-receipt-print]) [data-receipt-dialog] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    display: block;
+    overflow: visible;
+    transform: none;
+    /* Hộp thoại căn giữa bằng tiện ích translate của Tailwind; trình biên dịch CSS bỏ mất `translate: none`
+       nên đặt thẳng các biến dịch chuyển về 0 để bản in không bị lệch */
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    translate: none;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  [data-receipt-dialog] > :not([data-receipt-print]) {
+    display: none;
+  }
+
+  [data-receipt-print] [data-slot="table-container"] {
+    overflow: visible;
+  }
+
+  [data-receipt-print] tr {
+    break-inside: avoid;
+  }
+
+  [data-receipt-print],
+  [data-receipt-print] * {
+    visibility: visible !important;
+    color: black !important;
+  }
+}

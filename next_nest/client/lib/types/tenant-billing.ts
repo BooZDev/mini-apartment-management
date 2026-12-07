@@ -1,14 +1,10 @@
-export type InvoiceStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "OVERPAID"
-
-export type InvoiceType = "MONTHLY" | "SETTLEMENT" | "RENT_CYCLE"
-
-/** DEPOSIT: cấn trừ tiền cọc khi thanh lý; CREDIT: cấn trừ tiền trả thừa của hóa đơn khác. */
-export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT" | "CREDIT"
-
-export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
-
-/** OFFSET: cấn trừ tiền trả thừa vào hóa đơn còn nợ khác của cùng hợp đồng. */
-export type RefundMethod = "CASH" | "BANK_TRANSFER" | "OFFSET"
+import type {
+  InvoiceStatus,
+  InvoiceType,
+  PaymentMethod,
+  PaymentStatus,
+  RefundMethod,
+} from "@/lib/types/billing"
 
 export type TenantInvoiceSummary = {
   id: string

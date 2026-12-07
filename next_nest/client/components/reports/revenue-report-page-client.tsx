@@ -1,9 +1,10 @@
 "use client"
 
-import { BarChart3, Banknote, CalendarRange, CircleDollarSign, RefreshCw, RotateCcw, Wallet } from "lucide-react"
+import { BarChart3, Banknote, CalendarRange, CircleDollarSign, Download, RefreshCw, RotateCcw, Wallet } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useRevenueReport } from "@/hooks/use-revenue-report"
+import { useExportRevenueReport, useRevenueReport } from "@/hooks/use-revenue-report"
 import { errorMessage } from "@/lib/api"
 import { formatVnd, todayIsoDate } from "@/lib/format"
 import { hasAnyRole } from "@/lib/types/auth"
@@ -101,6 +102,14 @@ function RevenueReportContent() {
   const [formVersion, setFormVersion] = useState(0)
 
   const { data = [], isPending, isFetching, error, refetch } = useRevenueReport(appliedRange)
+  const exportMutation = useExportRevenueReport()
+
+  // Xuất đúng khoảng tháng đang xem (đã áp dụng), không phải giá trị đang gõ dở trong ô nhập
+  function handleExport() {
+    exportMutation.mutate(appliedRange, {
+      onError: () => toast.error("Không xuất được file Excel, vui lòng thử lại"),
+    })
+  }
 
   const totals = useMemo(() => {
     return data.reduce(
@@ -173,10 +182,16 @@ function RevenueReportContent() {
             Theo dõi tiền thực thu theo ngày nộp (gồm cấn trừ cọc, trừ hoàn tiền, không tính giao dịch đã hủy và chuyển khoản bù trừ).
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-          <RefreshCw className={isFetching ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
-          Làm mới
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={isFetching ? "mr-2 size-4 animate-spin" : "mr-2 size-4"} />
+            Làm mới
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleExport} disabled={exportMutation.isPending || data.length === 0}>
+            <Download className="mr-2 size-4" />
+            {exportMutation.isPending ? "Đang xuất…" : "Xuất Excel"}
+          </Button>
+        </div>
       </div>
 
       <Card>
