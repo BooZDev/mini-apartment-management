@@ -106,3 +106,39 @@ describe('rent-cycle', () => {
     expect(months.reduce((sum, m) => sum + m.amount, 0)).toBe(4548387);
   });
 });
+
+describe('US-21: biên chu kỳ thu tiền phòng', () => {
+  it('chu kỳ 1 tháng không tạo hóa đơn tiền phòng riêng', () => {
+    const segments = rentSegments({ ...P102, rentCycleMonths: 1 }, []);
+    expect(prepaidCycles(segments)).toEqual([]);
+    expect(cyclesDue(segments, '2027-11-19', '2026-11-20')).toEqual([]);
+  });
+
+  it('chu kỳ 12 tháng dừng ở cuối hợp đồng và tính tháng 2 nhuận theo 29 ngày', () => {
+    const segments = rentSegments({
+      startDate: '2028-02-15', endDate: '2028-04-10', monthlyRent: 2900000, rentCycleMonths: 12,
+    }, []);
+    const cycles = prepaidCycles(segments);
+    expect(cycles).toHaveLength(1);
+    expect(cycles[0]).toMatchObject({
+      from: '2028-02-15',
+      to: '2028-04-10',
+      months: [
+        { period: '2028-02', days: { charged: 15, inPeriod: 29 }, amount: 1500000 },
+        { period: '2028-03', days: null, amount: 2900000 },
+        { period: '2028-04', days: { charged: 10, inPeriod: 30 }, amount: 966667 },
+      ],
+      total: 5366667,
+    });
+  });
+
+  it('gia hạn về chu kỳ 1 tháng thì tiền phòng trở lại hóa đơn tháng đúng ngày hiệu lực', () => {
+    const segments = rentSegments(P102, [{
+      effectiveFrom: '2027-11-20', previousEndDate: '2027-11-19',
+      newEndDate: '2028-11-19', monthlyRent: 3300000, rentCycleMonths: 1,
+    }]);
+    expect(isPrepaidDay(segments, '2027-11-19')).toBe(true);
+    expect(isPrepaidDay(segments, '2027-11-20')).toBe(false);
+    expect(monthlyRentDays(segments, '2027-11-01', '2027-11-30')).toEqual({ days: 11, total: 30, rent: 3300000 });
+  });
+});
