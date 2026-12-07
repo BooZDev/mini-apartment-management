@@ -1,103 +1,62 @@
 "use client"
 
-import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertCircle, Check, FileDiff, Plus, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileDiff, Plus } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
-import { useForm } from "react-hook-form"
 import { AuthGate } from "@/components/auth/auth-gate"
-import { DecisionDialog } from "@/components/billing/decision-dialog"
+import { AdjustmentDecisionDialog } from "@/components/billing/adjustment-decision-dialog"
+import { CreateAdjustmentDialog } from "@/components/billing/create-adjustment-dialog"
+import { ApprovalStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  useAdjustments,
-  useApproveAdjustment,
-  useCreateAdjustment,
-  useInvoicesForAdjustment,
-  useRejectAdjustment,
-} from "@/hooks/use-adjustments"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useAdjustments } from "@/hooks/use-adjustments"
 import { errorMessage } from "@/lib/api"
-import { formatVnDateTime, formatVnd } from "@/lib/format"
+import { EMPTY, formatSignedVnd, formatVnDateTime } from "@/lib/format"
 import { hasAnyRole, type User } from "@/lib/types/auth"
-import {
-  adjustmentSchema,
-  APPROVAL_STATUS_LABELS,
-  INVOICE_STATUS_LABELS,
-  type AdjustmentFormValues,
-  type ApprovalStatus,
-  type InvoiceAdjustmentItem,
-} from "@/lib/types/adjustments"
+import { APPROVAL_STATUS_LABELS, type ApprovalStatus, type InvoiceAdjustment } from "@/lib/types/billing"
+
+const BREADCRUMBS = [{ label: "Hóa đơn & Thu phí" }, { label: "Phiếu điều chỉnh" }]
+
+const ALL_VALUE = "ALL"
+const STATUS_OPTIONS: { value: ApprovalStatus | typeof ALL_VALUE; label: string }[] = [
+  { value: ALL_VALUE, label: "Tất cả trạng thái" },
+  { value: "PENDING", label: APPROVAL_STATUS_LABELS.PENDING },
+  { value: "APPROVED", label: APPROVAL_STATUS_LABELS.APPROVED },
+  { value: "REJECTED", label: APPROVAL_STATUS_LABELS.REJECTED },
+]
 
 function AdjustmentsBody({ user }: { user: User }) {
   const isAccountant = hasAnyRole(user.roles, ["ACCOUNTANT"])
   const canDecide = hasAnyRole(user.roles, ["MANAGER", "OWNER"])
+  const columnCount = canDecide ? 6 : 5
 
-  const [statusFilter, setStatusFilter] = useState<ApprovalStatus | "ALL">("ALL")
+  const [status, setStatus] = useState<string>(ALL_VALUE)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [createOpen, setCreateOpen] = useState(false)
-  const [formServerError, setFormServerError] = useState<string | null>(null)
-  const [rejectTarget, setRejectTarget] = useState<InvoiceAdjustmentItem | null>(null)
+  // Giữ phiếu vừa chọn sau khi đóng hộp, chỉ tắt cờ mở, để hộp không đổi nội dung trong lúc chạy hiệu ứng đóng
+  const [target, setTarget] = useState<{ adjustment: InvoiceAdjustment; decision: "approve" | "reject" } | null>(null)
+  const [decisionOpen, setDecisionOpen] = useState(false)
+  const openDecision = (adjustment: InvoiceAdjustment, decision: "approve" | "reject") => {
+    setTarget({ adjustment, decision })
+    setDecisionOpen(true)
+  }
 
-  const adjustmentsQuery = useAdjustments(
-    statusFilter === "ALL" ? undefined : statusFilter,
-    true,
-  )
-  const invoicesQuery = useInvoicesForAdjustment(isAccountant || createOpen)
-  const createMutation = useCreateAdjustment()
-  const approveMutation = useApproveAdjustment()
-  const rejectMutation = useRejectAdjustment()
-
-  const form = useForm<AdjustmentFormValues>({
-    resolver: zodResolver(adjustmentSchema),
-    defaultValues: { invoiceId: "", amount: "", reason: "" },
+  const query = useAdjustments({
+    status: status === ALL_VALUE ? undefined : (status as ApprovalStatus),
+    page,
+    pageSize,
   })
+  const adjustments = query.data?.data ?? []
+  const meta = query.data?.meta
 
-  const onCreateSubmit = async (values: AdjustmentFormValues) => {
-    setFormServerError(null)
-    try {
-      await createMutation.mutateAsync({
-        invoiceId: values.invoiceId,
-        payload: { amount: Number(values.amount), reason: values.reason.trim() },
-      })
-      form.reset()
-      setCreateOpen(false)
-    } catch (err) {
-      setFormServerError(errorMessage(err, "Không thể lập phiếu điều chỉnh"))
-    }
+  // Duyệt, từ chối dòng cuối của trang sau cùng làm trang đó rỗng (API trả tổng 0 khi vượt số trang): lùi một trang
+  if (page > 1 && query.isSuccess && !query.isFetching && adjustments.length === 0) {
+    setPage(page - 1)
   }
 
   return (
@@ -109,290 +68,238 @@ function AdjustmentsBody({ user }: { user: User }) {
             Lập và duyệt điều chỉnh cộng, trừ cho hóa đơn đã phát hành.
           </p>
         </div>
+        {isAccountant && (
+          <Button type="button" onClick={() => setCreateOpen(true)}>
+            <Plus className="mr-1.5 size-4" />
+            Lập phiếu điều chỉnh
+          </Button>
+        )}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="rounded-2xl border bg-card p-4 shadow-xs">
+        <div className="space-y-1 sm:max-w-xs">
+          <Label htmlFor="adjustment-status" className="text-xs text-muted-foreground">
+            Trạng thái
+          </Label>
           <Select
-            value={statusFilter}
-            onValueChange={(val) => setStatusFilter(val as ApprovalStatus | "ALL")}
+            value={status}
+            onValueChange={(value) => {
+              setStatus(value)
+              setPage(1)
+            }}
           >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Trạng thái" />
+            <SelectTrigger id="adjustment-status" className="w-full">
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
-              <SelectItem value="PENDING">Chờ duyệt</SelectItem>
-              <SelectItem value="APPROVED">Đã duyệt</SelectItem>
-              <SelectItem value="REJECTED">Từ chối</SelectItem>
+              {STATUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-
-          {isAccountant && (
-            <Button
-              onClick={() => {
-                setFormServerError(null)
-                form.reset()
-                setCreateOpen(true)
-              }}
-            >
-              <Plus className="mr-1.5 size-4" />
-              Lập phiếu điều chỉnh
-            </Button>
-          )}
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileDiff className="size-4" />
-            Danh sách phiếu điều chỉnh
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {adjustmentsQuery.isLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ) : !adjustmentsQuery.data || adjustmentsQuery.data.length === 0 ? (
-            <Empty className="border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FileDiff />
-                </EmptyMedia>
-                <EmptyTitle>Chưa có phiếu điều chỉnh nào</EmptyTitle>
-                <EmptyDescription>
-                  Các phiếu điều chỉnh cộng/trừ hóa đơn sẽ hiển thị tại đây.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Hóa đơn</TableHead>
-                    <TableHead className="text-right">Số tiền</TableHead>
-                    <TableHead>Lý do</TableHead>
-                    <TableHead>Người lập</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Quyết định</TableHead>
-                    {canDecide && <TableHead className="text-right">Thao tác</TableHead>}
+      {query.isError && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>{errorMessage(query.error, "Không tải được danh sách phiếu điều chỉnh")}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => query.refetch()}>
+              Thử lại
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40">
+                <TableHead>Hóa đơn</TableHead>
+                <TableHead className="text-right">Số tiền</TableHead>
+                <TableHead>Lý do, người lập</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead>Kết quả</TableHead>
+                {canDecide && <TableHead className="text-right">Thao tác</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {query.isPending ? (
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell colSpan={columnCount}>
+                      <Skeleton className="h-8 w-full" />
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {adjustmentsQuery.data.map((adj) => {
-                    const isSelf = adj.requestedBy.id === user.id
-                    return (
-                      <TableRow key={adj.id}>
-                        <TableCell className="font-mono font-semibold">{adj.invoiceCode}</TableCell>
-                        <TableCell
-                          className={`text-right font-mono font-semibold ${
-                            adj.amount < 0 ? "text-destructive" : ""
-                          }`}
+                ))
+              ) : query.isError ? (
+                <TableRow>
+                  <TableCell colSpan={columnCount} className="h-24 text-center text-sm text-muted-foreground">
+                    Chưa tải được danh sách phiếu điều chỉnh. Bấm Thử lại ở thông báo phía trên.
+                  </TableCell>
+                </TableRow>
+              ) : adjustments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columnCount} className="h-40 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-4">
+                      <FileDiff className="size-8 text-muted-foreground/60" />
+                      <p className="text-sm font-medium">
+                        {status === ALL_VALUE
+                          ? "Chưa có phiếu điều chỉnh nào"
+                          : "Không có phiếu điều chỉnh nào ở trạng thái này"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Kế toán lập phiếu điều chỉnh khi cần sửa số tiền của hóa đơn đã phát hành.
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                adjustments.map((adj) => {
+                  const isOwnAdjustment = adj.requestedBy.id === user.id
+                  return (
+                    <TableRow key={adj.id}>
+                      <TableCell>
+                        <Link
+                          href={`/invoices/${adj.invoiceId}`}
+                          className="font-semibold text-foreground tabular-nums hover:text-primary hover:underline"
                         >
-                          {adj.amount > 0 ? `+${formatVnd(adj.amount)}` : formatVnd(adj.amount)}
-                        </TableCell>
-                        <TableCell className="max-w-xs">{adj.reason}</TableCell>
-                        <TableCell>
-                          <div className="text-sm font-medium">{adj.requestedBy.fullName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {formatVnDateTime(adj.requestedAt)}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              adj.status === "APPROVED"
-                                ? "default"
-                                : adj.status === "REJECTED"
-                                  ? "destructive"
-                                  : "outline"
-                            }
-                          >
-                            {APPROVAL_STATUS_LABELS[adj.status]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {adj.decidedBy ? (
-                            <div>
-                              <div className="font-medium text-foreground">
-                                {adj.decidedBy.fullName}
-                              </div>
-                              {adj.decisionNote && <div>{adj.decisionNote}</div>}
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        {canDecide && (
-                          <TableCell className="text-right">
-                            {adj.status === "PENDING" ? (
-                              <div className="inline-flex items-center gap-1">
+                          {adj.invoiceCode}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">
+                        {formatSignedVnd(adj.amount)}
+                      </TableCell>
+                      <TableCell className="min-w-56 whitespace-normal">
+                        <p className="text-sm whitespace-pre-wrap wrap-anywhere">{adj.reason}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {adj.requestedBy.fullName}, {formatVnDateTime(adj.requestedAt)}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <ApprovalStatusBadge status={adj.status} />
+                      </TableCell>
+                      <TableCell className="min-w-44 whitespace-normal text-xs">
+                        {adj.decidedBy ? (
+                          <>
+                            <div className="font-medium text-foreground">{adj.decidedBy.fullName}</div>
+                            <div className="text-muted-foreground tabular-nums">{formatVnDateTime(adj.decidedAt)}</div>
+                            {adj.decisionNote && (
+                              <p className="mt-0.5 text-foreground whitespace-pre-wrap wrap-anywhere">
+                                {adj.decisionNote}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground">{EMPTY}</span>
+                        )}
+                      </TableCell>
+                      {canDecide && (
+                        <TableCell className="text-right">
+                          {adj.status === "PENDING" ? (
+                            <div className="flex flex-col items-end gap-1.5">
+                              <div className="flex justify-end gap-2">
                                 <Button
-                                  size="sm"
-                                  disabled={isSelf || approveMutation.isPending}
-                                  title={
-                                    isSelf
-                                      ? "Không thể tự duyệt phiếu do chính mình lập (D-16)"
-                                      : "Duyệt phiếu điều chỉnh"
-                                  }
-                                  onClick={() =>
-                                    approveMutation.mutate({ adjustmentId: adj.id })
-                                  }
-                                >
-                                  <Check className="mr-1 size-3.5" />
-                                  Duyệt
-                                </Button>
-                                <Button
-                                  size="sm"
+                                  type="button"
                                   variant="outline"
-                                  disabled={rejectMutation.isPending}
-                                  onClick={() => setRejectTarget(adj)}
+                                  size="sm"
+                                  onClick={() => openDecision(adj, "reject")}
                                 >
-                                  <X className="mr-1 size-3.5" />
                                   Từ chối
                                 </Button>
+                                {!isOwnAdjustment && (
+                                  <Button type="button" size="sm" onClick={() => openDecision(adj, "approve")}>
+                                    Duyệt
+                                  </Button>
+                                )}
                               </div>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">Đã xử lý</span>
-                            )}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+                              {isOwnAdjustment && <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">{EMPTY}</span>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {meta && meta.totalItems > 0 && (
+          <div className="flex flex-col gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              Tổng <strong className="text-foreground">{meta.totalItems}</strong> phiếu · Trang{" "}
+              <strong className="text-foreground">{meta.page}</strong> / {Math.max(1, meta.totalPages)}
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Dialog lập phiếu điều chỉnh (ADJ-01) */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Lập phiếu điều chỉnh</DialogTitle>
-            <DialogDescription>
-              Nhập số dương để cộng thêm, số âm để giảm trừ.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={form.handleSubmit(onCreateSubmit)} className="space-y-4" noValidate>
-            {formServerError && (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertDescription className="text-xs">{formServerError}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-1.5">
-              <Label>
-                Hóa đơn đã phát hành <span className="text-destructive">*</span>
-              </Label>
+            <div className="flex items-center gap-2">
               <Select
-                value={form.watch("invoiceId")}
-                onValueChange={(val) => form.setValue("invoiceId", val, { shouldValidate: true })}
+                value={String(pageSize)}
+                onValueChange={(value) => {
+                  setPageSize(Number(value))
+                  setPage(1)
+                }}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Chọn hóa đơn..." />
+                <SelectTrigger className="h-8 w-[110px] text-xs" aria-label="Số phiếu mỗi trang">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(invoicesQuery.data ?? []).map((inv) => (
-                    <SelectItem key={inv.id} value={inv.id}>
-                      {inv.code} · {inv.roomCode} · Phải trả {formatVnd(inv.amountDue)} (
-                      {INVOICE_STATUS_LABELS[inv.status] ?? inv.status})
+                  {[10, 20, 50].map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size} / trang
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {form.formState.errors.invoiceId && (
-                <p className="text-xs text-destructive">
-                  {form.formState.errors.invoiceId.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="adj-amount">
-                Số tiền điều chỉnh (đồng) <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="adj-amount"
-                className="font-mono"
-                placeholder="VD: -200000 hoặc 150000"
-                aria-invalid={Boolean(form.formState.errors.amount)}
-                {...form.register("amount")}
-              />
-              {form.formState.errors.amount && (
-                <p className="text-xs text-destructive">{form.formState.errors.amount.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="adj-reason">
-                Lý do điều chỉnh (5–500 ký tự) <span className="text-destructive">*</span>
-              </Label>
-              <Textarea
-                id="adj-reason"
-                rows={3}
-                placeholder="VD: Ghi nhầm chỉ số điện thừa 50 số..."
-                aria-invalid={Boolean(form.formState.errors.reason)}
-                {...form.register("reason")}
-              />
-              {form.formState.errors.reason && (
-                <p className="text-xs text-destructive">{form.formState.errors.reason.message}</p>
-              )}
-            </div>
-
-            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCreateOpen(false)}
-                disabled={createMutation.isPending}
+                size="icon"
+                className="size-8"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Trang trước"
               >
-                Hủy
+                <ChevronLeft className="size-4" />
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Đang gửi..." : "Gửi phiếu chờ duyệt"}
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-8"
+                disabled={page >= meta.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                aria-label="Trang sau"
+              >
+                <ChevronRight className="size-4" />
               </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+            </div>
+          </div>
+        )}
+      </div>
 
-      {/* Dialog từ chối phiếu điều chỉnh (ADJ-04) */}
-      <DecisionDialog
-        open={Boolean(rejectTarget)}
-        onOpenChange={(open) => {
-          if (!open) setRejectTarget(null)
-        }}
-        title={`Từ chối phiếu điều chỉnh · ${rejectTarget?.invoiceCode ?? ""}`}
-        description="Bắt buộc nhập lý do từ chối. Hóa đơn sẽ giữ nguyên số tiền hiện tại."
-        label="Lý do từ chối"
-        placeholder="VD: Số liệu công tơ đã chính xác..."
-        confirmLabel="Xác nhận từ chối"
-        confirmVariant="destructive"
-        minLength={1}
-        isPending={rejectMutation.isPending}
-        onConfirm={async (note) => {
-          if (!rejectTarget) return
-          await rejectMutation.mutateAsync({ adjustmentId: rejectTarget.id, note })
-          setRejectTarget(null)
-        }}
-      />
+      {isAccountant && <CreateAdjustmentDialog open={createOpen} onOpenChange={setCreateOpen} />}
+
+      {canDecide && (
+        <AdjustmentDecisionDialog
+          open={decisionOpen}
+          adjustment={target?.adjustment ?? null}
+          decision={target?.decision ?? "approve"}
+          onOpenChange={setDecisionOpen}
+        />
+      )}
     </div>
   )
 }
 
 export function AdjustmentsClient() {
   return (
-    <AuthGate
-      breadcrumbs={[{ label: "Quản lý vận hành" }, { label: "Phiếu điều chỉnh" }]}
-      allow={(u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"])}
-    >
+    <AuthGate breadcrumbs={BREADCRUMBS} allow={(u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"])}>
       {(user) => <AdjustmentsBody user={user} />}
     </AuthGate>
   )

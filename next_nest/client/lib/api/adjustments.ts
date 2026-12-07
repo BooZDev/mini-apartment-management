@@ -1,59 +1,34 @@
-import { api, type Paginated } from "@/lib/api"
-import type {
-  ApprovalStatus,
-  CreateAdjustmentPayload,
-  InvoiceAdjustmentItem,
-  InvoiceSummaryItem,
-} from "@/lib/types/adjustments"
+import { api, type ApiData, type Paginated } from "@/lib/api"
+import type { AdjustmentsQueryParams, CreateAdjustmentPayload } from "@/lib/types/adjustments"
+import type { InvoiceAdjustment } from "@/lib/types/billing"
 
-type Envelope<T> = { data: T }
-
-export async function fetchInvoicesForAdjustment(): Promise<InvoiceSummaryItem[]> {
-  const { data } = await api.get<Paginated<InvoiceSummaryItem>>("/invoices", {
-    params: { page: 1, pageSize: 100 },
-  })
-  return data.data
+// ADJ-02: Danh sách phiếu điều chỉnh, mới nhất trước
+export async function getAdjustments(params: AdjustmentsQueryParams = {}): Promise<Paginated<InvoiceAdjustment>> {
+  const res = await api.get<Paginated<InvoiceAdjustment>>("/adjustments", { params })
+  return res.data
 }
 
-export async function fetchAdjustments(params?: {
-  status?: ApprovalStatus
-  invoiceId?: string
-}): Promise<InvoiceAdjustmentItem[]> {
-  const { data } = await api.get<Paginated<InvoiceAdjustmentItem>>("/adjustments", {
-    params: { page: 1, pageSize: 100, status: params?.status, invoiceId: params?.invoiceId },
-  })
-  return data.data
-}
-
+// ADJ-01: Kế toán lập phiếu điều chỉnh cho hóa đơn đã phát hành (chờ duyệt)
 export async function createAdjustment(
   invoiceId: string,
   payload: CreateAdjustmentPayload,
-): Promise<InvoiceAdjustmentItem> {
-  const { data } = await api.post<Envelope<InvoiceAdjustmentItem>>(
-    `/invoices/${invoiceId}/adjustments`,
+): Promise<InvoiceAdjustment> {
+  const res = await api.post<ApiData<InvoiceAdjustment>>(
+    `/invoices/${encodeURIComponent(invoiceId)}/adjustments`,
     payload,
   )
-  return data.data
+  return res.data.data
 }
 
-export async function approveAdjustment(
+// ADJ-03, ADJ-04: Quản lý hoặc Chủ nhà duyệt (ghi chú không bắt buộc) hoặc từ chối (bắt buộc lý do)
+export async function decideAdjustment(
   adjustmentId: string,
-  note?: string | null,
-): Promise<InvoiceAdjustmentItem> {
-  const { data } = await api.post<Envelope<InvoiceAdjustmentItem>>(
-    `/adjustments/${adjustmentId}/approve`,
-    note ? { note } : {},
+  decision: "approve" | "reject",
+  note?: string,
+): Promise<InvoiceAdjustment> {
+  const res = await api.post<ApiData<InvoiceAdjustment>>(
+    `/adjustments/${encodeURIComponent(adjustmentId)}/${decision}`,
+    { note: note || undefined },
   )
-  return data.data
-}
-
-export async function rejectAdjustment(
-  adjustmentId: string,
-  note: string,
-): Promise<InvoiceAdjustmentItem> {
-  const { data } = await api.post<Envelope<InvoiceAdjustmentItem>>(
-    `/adjustments/${adjustmentId}/reject`,
-    { note },
-  )
-  return data.data
+  return res.data.data
 }

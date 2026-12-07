@@ -449,7 +449,7 @@ function ExtraChargesBody() {
 export function ExtraChargesClient() {
   return (
     <AuthGate
-      breadcrumbs={[{ label: "Quản lý vận hành" }, { label: "Khoản phát sinh" }]}
+      breadcrumbs={[{ label: "Hóa đơn & Thu phí" }, { label: "Khoản phát sinh" }]}
       allow={(u) => hasAnyRole(u.roles, ["MANAGER"])}
     >
       {() => <ExtraChargesBody />}

@@ -6,22 +6,25 @@ import {
   CalendarDays,
   FileDiff,
   FileText,
+  Plus,
   ReceiptText,
   Undo2,
   Wallet,
 } from "lucide-react"
 import Link from "next/link"
+import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
+import { CreateAdjustmentDialog } from "@/components/billing/create-adjustment-dialog"
 import { InvoiceLinesTable } from "@/components/billing/invoice-lines-table"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useInvoice } from "@/hooks/use-invoices"
 import { errorMessage } from "@/lib/api"
-import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
-import { canViewBilling } from "@/lib/types/auth"
+import { EMPTY, formatSignedVnd, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
+import { canViewBilling, hasAnyRole, type User } from "@/lib/types/auth"
 import { formatBillingPeriod, PAYMENT_METHOD_LABELS, REFUND_METHOD_LABELS } from "@/lib/types/billing"
 import {
   ApprovalStatusBadge,
@@ -36,22 +39,19 @@ const BREADCRUMBS = [
   { label: "Chi tiết hóa đơn" },
 ]
 
-function formatSignedVnd(amount: number): string {
-  if (amount > 0) return `+${formatVnd(amount)}`
-  if (amount < 0) return `-${formatVnd(Math.abs(amount))}`
-  return formatVnd(0)
-}
-
 export function InvoiceDetailPageClient({ invoiceId }: { invoiceId: string }) {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => canViewBilling(user.roles)}>
-      {() => <InvoiceDetailContent invoiceId={invoiceId} />}
+      {(user) => <InvoiceDetailContent invoiceId={invoiceId} user={user} />}
     </AuthGate>
   )
 }
 
-function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
+function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: User }) {
   const invoiceQuery = useInvoice(invoiceId)
+  // ADJ-01: Kế toán lập phiếu điều chỉnh ngay trên hóa đơn đang xem
+  const canCreateAdjustment = hasAnyRole(user.roles, ["ACCOUNTANT"])
+  const [adjustmentOpen, setAdjustmentOpen] = useState(false)
 
   if (invoiceQuery.isPending) {
     return (
@@ -250,7 +250,7 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Phiếu điều chỉnh (chỉ xem theo dữ liệu INV-02) */}
+      {/* Phiếu điều chỉnh theo dữ liệu INV-02; Kế toán lập phiếu mới (ADJ-01) */}
       <Card className="gap-4 rounded-2xl shadow-xs">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -260,6 +260,14 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
           <CardDescription>
             Chỉ các phiếu ở trạng thái Đã duyệt mới được cộng/trừ vào số phải trả của hóa đơn.
           </CardDescription>
+          {canCreateAdjustment && (
+            <CardAction>
+              <Button type="button" variant="outline" size="sm" onClick={() => setAdjustmentOpen(true)}>
+                <Plus className="mr-1.5 size-4" />
+                Lập phiếu điều chỉnh
+              </Button>
+            </CardAction>
+          )}
         </CardHeader>
         <CardContent>
           {invoice.adjustments.length === 0 ? (
@@ -424,6 +432,10 @@ function InvoiceDetailContent({ invoiceId }: { invoiceId: string }) {
             </CardContent>
           )}
         </Card>
+      )}
+
+      {canCreateAdjustment && (
+        <CreateAdjustmentDialog open={adjustmentOpen} onOpenChange={setAdjustmentOpen} invoice={invoice} />
       )}
     </div>
   )
