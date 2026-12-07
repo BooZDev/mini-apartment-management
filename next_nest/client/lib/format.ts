@@ -7,6 +7,13 @@ export function formatVnd(amount: number): string {
   return `${vndFormatter.format(amount)} ₫`
 }
 
+/** Số tiền có dấu: `+50.000 ₫`, `-200.000 ₫` (điều chỉnh, làm tròn). */
+export function formatSignedVnd(amount: number): string {
+  if (amount > 0) return `+${formatVnd(amount)}`
+  if (amount < 0) return `-${formatVnd(Math.abs(amount))}`
+  return formatVnd(0)
+}
+
 export function formatArea(areaM2: number): string {
   return `${Number(areaM2).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} m²`
 }

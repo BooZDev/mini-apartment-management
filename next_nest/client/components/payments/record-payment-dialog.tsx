@@ -41,8 +41,8 @@ import {
   usePaymentInvoices,
 } from "@/hooks/use-payments"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
-import { formatDateRange, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
-import { formatBillingPeriod, PAYMENT_METHOD_LABELS, type InvoiceStatus } from "@/lib/types/billing"
+import { formatSignedVnd, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
+import { formatInvoicePeriodLabel, PAYMENT_METHOD_LABELS, type InvoiceStatus } from "@/lib/types/billing"
 import {
   createIdempotencyKey,
   type CreatePaymentPayload,
@@ -59,19 +59,6 @@ import {
 } from "@/lib/validations/payment.schema"
 
 const UNPAID_STATUSES: InvoiceStatus[] = ["UNPAID", "PARTIALLY_PAID", "OVERDUE"]
-
-function formatSignedVnd(amount: number): string {
-  if (amount > 0) return `+${formatVnd(amount)}`
-  if (amount < 0) return `-${formatVnd(Math.abs(amount))}`
-  return formatVnd(0)
-}
-
-function formatInvoicePeriodLabel(inv: Pick<PaymentInvoiceSummary, "period" | "coverageFrom" | "coverageTo" | "invoiceType">): string {
-  if (inv.period) return `Kỳ ${formatBillingPeriod(inv.period)}`
-  if (inv.coverageFrom && inv.coverageTo) return formatDateRange(inv.coverageFrom, inv.coverageTo)
-  if (inv.invoiceType === "SETTLEMENT") return "Thanh lý hợp đồng"
-  return "-"
-}
 
 export function RecordPaymentDialog({
   open,

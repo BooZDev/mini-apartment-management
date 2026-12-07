@@ -1,15 +1,9 @@
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { formatVnd } from "@/lib/format"
+import { formatSignedVnd, formatVnd } from "@/lib/format"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { CALCULATION_METHOD_LABELS, type InvoiceLine } from "@/lib/types/billing"
 import { cn } from "@/lib/utils"
-
-function formatSignedVnd(amount: number): string {
-  if (amount > 0) return `+${formatVnd(amount)}`
-  if (amount < 0) return `-${formatVnd(Math.abs(amount))}`
-  return formatVnd(0)
-}
 
 /** Bảng chi tiết các dòng khoản thu, dùng chung cho Bản xem trước (BIL-04) và Chi tiết hóa đơn (INV-02). */
 export function InvoiceLinesTable({

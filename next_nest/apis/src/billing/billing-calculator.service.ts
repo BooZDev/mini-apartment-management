@@ -152,15 +152,15 @@ export class BillingCalculatorService {
       this.pushMeterLines(lines, charge, meterSegments(reading.previous_reading, reading.current_reading, changes), missing);
     }
 
-    const extras = await selectRows<{ description: string; amount: number }>(
+    const extras = await selectRows<{ id: string; description: string; amount: number }>(
       manager,
-      `select e.description, e.amount from public.extra_charges e
+      `select e.id, e.description, e.amount from public.extra_charges e
          join public.billing_periods bp on bp.id = e.period_id
         where bp.period = $1 and e.room_id = $2 and e.contract_id = $3
         order by e.created_at, e.id`,
       [period, contract.room_id, contract.id],
     );
-    lines.push(...extras.map((e) => manualLine(e.description, e.amount)));
+    lines.push(...extras.map((e) => ({ ...manualLine(e.description, e.amount), extraChargeId: e.id })));
 
     return { lines: sortLines(lines), missing };
   }

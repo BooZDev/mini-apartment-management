@@ -1,3 +1,5 @@
+import { EMPTY, formatDateRange } from "@/lib/format"
+
 export type CalculationMethod =
   | "CONTRACT_RENT"
   | "METER"
@@ -84,6 +86,8 @@ export type InvoiceLine = {
   currentReading: number | null
   daysCharged: number | null
   daysInPeriod: number | null
+  /** Chỉ có ở bản xem trước, trên dòng MANUAL lấy từ khoản phát sinh của kỳ: id để xóa (BIL-07). */
+  extraChargeId?: string
 }
 
 export type PreviewRoom = {
@@ -315,6 +319,16 @@ export function formatBillingPeriod(period: string | null | undefined): string {
   if (!period) return "-"
   const match = /^(\d{4})-(\d{2})$/.exec(period)
   return match ? `${match[2]}/${match[1]}` : period
+}
+
+/** Nhãn khoảng thời gian của hóa đơn: kỳ tháng, khoảng ngày (RENT_CYCLE) hoặc thanh lý. */
+export function formatInvoicePeriodLabel(
+  inv: Pick<InvoiceSummary, "period" | "coverageFrom" | "coverageTo" | "invoiceType">,
+): string {
+  if (inv.period) return `Kỳ ${formatBillingPeriod(inv.period)}`
+  if (inv.coverageFrom && inv.coverageTo) return formatDateRange(inv.coverageFrom, inv.coverageTo)
+  if (inv.invoiceType === "SETTLEMENT") return "Thanh lý hợp đồng"
+  return EMPTY
 }
 
 /** Kỳ hiện tại theo giờ Việt Nam (`YYYY-MM`). */

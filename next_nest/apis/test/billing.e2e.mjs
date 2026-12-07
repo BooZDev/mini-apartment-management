@@ -116,12 +116,15 @@ async function main() {
   check('BIL-06 phòng không có hợp đồng: 409 ROOM_NOT_OCCUPIED', r.status === 409 && code(r) === 'ROOM_NOT_OCCUPIED', r.body);
   r = await manager.post(`/billing-periods/${periodId}/extra-charges`, { roomId: b101, description: 'Sửa vòi nước', amount: 150000 });
   check('BIL-06 thêm khoản phát sinh', r.status === 201 && r.body.data.amount === 150000, r.body);
+  const extraVoiNuoc = r.body?.data;
   r = await manager.post(`/billing-periods/${periodId}/extra-charges`, { roomId: b101, description: 'Nhầm', amount: 1 });
   r = await manager.del(`/billing-periods/${periodId}/extra-charges/${r.body.data.id}`);
   check('BIL-07 xóa khoản phát sinh chưa phát hành: 204', r.status === 204, r.body);
 
   r = await manager.get(`/billing-periods/${periodId}/preview`);
   const pB101 = r.body.data.rooms.find((x) => x.roomCode === 'B101');
+  const manualB101 = pB101?.lines.find((l) => l.calculationMethod === 'MANUAL' && l.description === 'Sửa vòi nước');
+  check('BIL-04 dòng khoản phát sinh có extraChargeId để xóa (BIL-07)', manualB101?.extraChargeId === extraVoiNuoc?.id && pB101.lines.filter((l) => l.calculationMethod !== 'MANUAL').every((l) => !('extraChargeId' in l)), pB101?.lines);
   const pB102 = r.body.data.rooms.find((x) => x.roomCode === 'B102');
   check('BIL-04 B102 thiếu chỉ số: SKIPPED MISSING_METER_READING', pB102?.status === 'SKIPPED' && pB102.skipReasons.includes('MISSING_METER_READING') && pB102.missingItems.includes('Chỉ số điện'), pB102);
   const expectB101 = 3000000 + 150 * 3456 + 8 * 25000 + 100000 + 2 * 30000 + 100000 + 150000;
