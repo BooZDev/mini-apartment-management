@@ -224,7 +224,7 @@ export function CancellationRequestsPanel({
                   setPage(1)
                 }}
               >
-                <SelectTrigger className="h-8 w-[110px] text-xs" aria-label="Số yêu cầu mỗi trang">
+                <SelectTrigger className="h-8 w-27.5 text-xs" aria-label="Số yêu cầu mỗi trang">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

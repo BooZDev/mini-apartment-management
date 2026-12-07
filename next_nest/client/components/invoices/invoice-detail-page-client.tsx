@@ -414,7 +414,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                             <div className="text-xs text-muted-foreground">Mã GD: {refund.referenceCode}</div>
                           )}
                           {refund.note && (
-                            <div className="text-xs break-words text-muted-foreground">Ghi chú: {refund.note}</div>
+                            <div className="text-xs wrap-break-word text-muted-foreground">Ghi chú: {refund.note}</div>
                           )}
                         </TableCell>
                         <TableCell className="text-xs">
