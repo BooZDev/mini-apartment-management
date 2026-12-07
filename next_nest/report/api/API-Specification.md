@@ -572,6 +572,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `amount` | money | `quantity × unitPrice`; dòng tính theo ngày: `quantity × unitPrice × daysCharged ÷ daysInPeriod`, làm tròn đến đồng |
 | `previousReading`, `currentReading` | integer \| null | Chỉ có ở dòng `METER` |
 | `daysCharged`, `daysInPeriod` | integer \| null | Chỉ có ở dòng tính theo ngày (tháng đầu của hợp đồng, tháng lẻ ngày của hóa đơn tiền phòng theo chu kỳ): số ngày tính và số ngày của tháng |
+| `extraChargeId` | id | Chỉ có ở bản xem trước kỳ thu (BIL-04), trên dòng `MANUAL` lấy từ khoản phát sinh của kỳ: id dùng để xóa bằng BIL-07. Không có trong hóa đơn đã phát hành |
 
 Sau khi phát hành, mọi giá trị của dòng được **chụp lại**, không đọc lại bảng giá.
 

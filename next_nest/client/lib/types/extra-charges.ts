@@ -1,56 +1,5 @@
 import { z } from "zod"
 
-export type PreviewRoomStatus = "READY" | "SKIPPED" | "ALREADY_ISSUED"
-
-export interface BillingPeriodItem {
-  id: string
-  period: string
-  billingDate: string
-  dueDate: string
-  eligibleRoomCount: number
-  issuedInvoiceCount: number
-  createdBy: { id: string; fullName: string }
-  createdAt: string
-}
-
-export interface PreviewLine {
-  chargeTypeId: string | null
-  description: string
-  calculationMethod: string
-  quantity: number
-  unit: string
-  unitPrice: number
-  amount: number
-}
-
-export interface PreviewRoom {
-  roomId: string
-  roomCode: string
-  contractId: string
-  primaryTenantName: string
-  status: PreviewRoomStatus
-  skipReasons: string[]
-  missingItems: string[]
-  lines: PreviewLine[]
-  subtotal: number
-  roundingAmount: number
-  totalAmount: number
-  invoiceId?: string
-}
-
-export interface BillingPeriodPreview {
-  periodId: string
-  period: string
-  dueDate: string
-  rooms: PreviewRoom[]
-  summary: {
-    readyCount: number
-    skippedCount: number
-    alreadyIssuedCount: number
-    readyTotalAmount: number
-  }
-}
-
 export interface CreateExtraChargePayload {
   roomId: string
   description: string
@@ -64,8 +13,8 @@ export interface CreatedExtraCharge {
   amount: number
 }
 
+/** Phòng chọn riêng ở ô chọn phòng (mặc định lấy từ bản xem trước), không nằm trong form. */
 export const extraChargeSchema = z.object({
-  roomId: z.string().min(1, "Vui lòng chọn phòng"),
   description: z
     .string()
     .trim()

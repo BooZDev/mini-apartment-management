@@ -84,6 +84,8 @@ export type InvoiceLine = {
   currentReading: number | null
   daysCharged: number | null
   daysInPeriod: number | null
+  /** Chỉ có ở bản xem trước, trên dòng MANUAL lấy từ khoản phát sinh của kỳ: id để xóa (BIL-07). */
+  extraChargeId?: string
 }
 
 export type PreviewRoom = {
