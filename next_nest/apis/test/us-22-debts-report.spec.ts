@@ -1,4 +1,4 @@
-// next_nest/apis/test/us-22-debts.unit.spec.ts
+// next_nest/apis/test/us-22-debts-report.spec.ts
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -190,9 +190,12 @@ function createSeedContracts(): MockContract[] {
   ];
 }
 
+// Lấy hàm xử lý qua descriptor để không tham chiếu phương thức rời khỏi `this` (lint unbound-method)
+const debtsHandler = Object.getOwnPropertyDescriptor(ReportsController.prototype, 'debts')?.value as object;
+
 function makeRoleContext(roles?: Role[]): ExecutionContext {
   return {
-    getHandler: () => ReportsController.prototype.debts,
+    getHandler: () => debtsHandler,
     getClass: () => ReportsController,
     switchToHttp: () => ({
       getRequest: () => ({ user: roles ? { id: 'u1', roles } : undefined }),
@@ -200,8 +203,7 @@ function makeRoleContext(roles?: Role[]): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 → AC-22-12)', () => {
-  let service: ReportsService;
+describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12)', () => {
   let controller: ReportsController;
   let guard: RoleGuard;
   let contracts: MockContract[];
@@ -303,7 +305,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 → AC-22-12)',
       ],
     }).compile();
 
-    service = moduleRef.get(ReportsService);
     controller = moduleRef.get(ReportsController);
     guard = new RoleGuard(new Reflector());
   });
@@ -463,7 +464,7 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 → AC-22-12)',
   });
 
   // AC-22-11
-  it('AC-22-11: ghi nhận thanh toán cập nhật P101 (trả đủ -> biến mất) và P105 (trả một phần -> vẫn quá hạn)', async () => {
+  it('AC-22-11: ghi nhận thanh toán cập nhật P101 (trả đủ thì biến mất) và P105 (trả một phần thì vẫn quá hạn)', async () => {
     contracts
       .find((c) => c.roomCode === 'P101')!
       .invoices[0].payments.push({ id: 'TT-101-2', amount: 1_978_000, status: 'VALID' });

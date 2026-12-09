@@ -1,4 +1,4 @@
-// next_nest/apis/test/us-33-audit-logs.unit.spec.ts
+// next_nest/apis/test/us-33-audit-logs.spec.ts
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -178,9 +178,12 @@ function createSeedLogs(): SeedAuditLog[] {
   ];
 }
 
+// Lấy hàm xử lý qua descriptor để không tham chiếu phương thức rời khỏi `this` (lint unbound-method)
+const findAllHandler = Object.getOwnPropertyDescriptor(AuditLogsController.prototype, 'findAll')?.value as object;
+
 function makeRoleCtx(roles?: Role[]): ExecutionContext {
   return {
-    getHandler: () => AuditLogsController.prototype.findAll,
+    getHandler: () => findAllHandler,
     getClass: () => AuditLogsController,
     switchToHttp: () => ({
       getRequest: () => ({ user: roles ? { id: 'u-test', roles } : undefined }),
@@ -188,7 +191,7 @@ function makeRoleCtx(roles?: Role[]): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-describe('US-33: Chủ nhà xem nhật ký (AC-33-01 → AC-33-14)', () => {
+describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
   let service: AuditLogsService;
   let controller: AuditLogsController;
   let guard: RoleGuard;
@@ -495,7 +498,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 → AC-33-14)', () => {
   });
 
   // AC-33-14
-  // AC-33-14
   it('AC-33-14: log ghi trong giao dịch; lỗi rollback không để lại log; xem nhật ký không sinh log mới', async () => {
     const ctx: RequestContext = {
       requestId: 'req-tx-1',
@@ -507,24 +509,24 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 → AC-33-14)', () => {
       },
     } as RequestContext;
 
-    const mockManager = {
-      query: jest.fn(async (_sql: string, params: unknown[]) => {
-        logs.push({
-          id: `AL-0${seq++}`,
-          occurredAt: vnLocalToDate('2026-12-09 10:00'),
-          actorId: (params[0] as string | null) ?? null,
-          actorUsername: String(params[1]),
-          actorFullName: String(params[2]),
-          action: String(params[3]),
-          entityType: String(params[4]),
-          entityId: (params[5] as string | null) ?? null,
-          summary: String(params[6]),
-          beforeData: params[7] ? JSON.parse(String(params[7])) : null,
-          afterData: params[8] ? JSON.parse(String(params[8])) : null,
-          requestId: (params[9] as string | null) ?? null,
-        });
-      }),
-    } as unknown as EntityManager;
+    const query = jest.fn(async (_sql: string, params: unknown[]) => {
+      logs.push({
+        id: `AL-0${seq++}`,
+        occurredAt: vnLocalToDate('2026-12-09 10:00'),
+        actorId: (params[0] as string | null) ?? null,
+        actorUsername: String(params[1]),
+        actorFullName: String(params[2]),
+        action: String(params[3]),
+        entityType: String(params[4]),
+        entityId: (params[5] as string | null) ?? null,
+        summary: String(params[6]),
+        // Service truyền before, after dạng chuỗi JSON (JSON.stringify) hoặc null
+        beforeData: typeof params[7] === 'string' ? (JSON.parse(params[7]) as Record<string, unknown>) : null,
+        afterData: typeof params[8] === 'string' ? (JSON.parse(params[8]) as Record<string, unknown>) : null,
+        requestId: (params[9] as string | null) ?? null,
+      });
+    });
+    const mockManager = { query } as unknown as EntityManager;
 
     // Thao tác thành công trong giao dịch
     await service.log(mockManager, ctx, {
@@ -538,9 +540,9 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 → AC-33-14)', () => {
     const countAfterSuccess = (await controller.findAll(toQuery({ pageSize: 100 }))).meta
       .totalItems;
     expect(countAfterSuccess).toBe(9);
-    expect(mockManager.query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(1);
 
-    // Thao tác lỗi rollback -> không thêm log
+    // Thao tác lỗi rollback thì không thêm log
     const snapshotBeforeFail = [...logs];
     await expect(
       (async () => {
