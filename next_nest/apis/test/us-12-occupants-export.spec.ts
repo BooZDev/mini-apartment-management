@@ -77,8 +77,8 @@ describe('US-12: Xuất danh sách người ở ra Excel', () => {
       manager,
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
-    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) } as unknown as AuditLogsService;
-    const service = new OccupantsService(dataSource, auditLogsService);
+    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
+    const service = new OccupantsService(dataSource, auditLogsService as unknown as AuditLogsService);
     return { service, query, auditLogsService };
   }
 

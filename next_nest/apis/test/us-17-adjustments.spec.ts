@@ -51,8 +51,8 @@ describe('US-17: Lập và duyệt phiếu điều chỉnh hóa đơn', () => {
       manager,
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
-    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) } as unknown as AuditLogsService;
-    const service = new AdjustmentsService(dataSource, auditLogsService);
+    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
+    const service = new AdjustmentsService(dataSource, auditLogsService as unknown as AuditLogsService);
     return { service, query, auditLogsService };
   }
 

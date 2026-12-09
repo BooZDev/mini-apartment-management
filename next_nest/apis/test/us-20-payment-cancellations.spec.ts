@@ -74,9 +74,9 @@ describe('US-20: Gửi và duyệt yêu cầu hủy thanh toán', () => {
       manager,
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
-    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) } as unknown as AuditLogsService;
+    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
     const idempotencyService = { runEach: jest.fn() } as unknown as IdempotencyService;
-    const service = new PaymentsService(dataSource, auditLogsService, idempotencyService);
+    const service = new PaymentsService(dataSource, auditLogsService as unknown as AuditLogsService, idempotencyService);
     return { service, query, auditLogsService };
   }
 

@@ -45,13 +45,13 @@ describe('US-16: Thêm và xóa khoản phát sinh trước khi phát hành hóa
     const calculator = {
       billableContracts: jest.fn(),
     } as unknown as BillingCalculatorService;
-    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) } as unknown as AuditLogsService;
+    const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
     const notificationsService = { create: jest.fn() } as unknown as NotificationsService;
     const idempotencyService = { runEach: jest.fn() } as unknown as IdempotencyService;
     const service = new BillingPeriodsService(
       dataSource,
       calculator,
-      auditLogsService,
+      auditLogsService as unknown as AuditLogsService,
       notificationsService,
       idempotencyService,
     );
