@@ -1,4 +1,4 @@
-// next_nest/apis/test/us-28-export-reports.unit.spec.ts
+// next_nest/apis/test/us-28-export-excel.spec.ts
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -20,9 +20,12 @@ const makeUser = (roles: Role[]): CurrentUser =>
     roles,
   }) as CurrentUser;
 
+// Lấy hàm xử lý qua descriptor để không tham chiếu phương thức rời khỏi `this` (lint unbound-method)
+const exportHandler = Object.getOwnPropertyDescriptor(ReportsController.prototype, 'export')?.value as object;
+
 function makeRoleContext(roles?: Role[]): ExecutionContext {
   return {
-    getHandler: () => ReportsController.prototype.export,
+    getHandler: () => exportHandler,
     getClass: () => ReportsController,
     switchToHttp: () => ({
       getRequest: () => ({ user: roles ? { id: 'u1', roles } : undefined }),
@@ -30,7 +33,7 @@ function makeRoleContext(roles?: Role[]): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-describe('US-28: Xuất báo cáo ra Excel (AC-28-01 → AC-28-10)', () => {
+describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
   let service: ReportsService;
   let controller: ReportsController;
   let guard: RoleGuard;
@@ -378,7 +381,7 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 → AC-28-10)', () => {
   });
 
   // AC-28-10
-  it('AC-28-10: tên file lấy ngày theo giờ Việt Nam (23:30 UTC 10/11 -> 20261111)', async () => {
+  it('AC-28-10: tên file lấy ngày theo giờ Việt Nam từ vnToday (bao-cao-debts-20261111.xlsx)', async () => {
     jest.spyOn(service, 'debts').mockResolvedValue({ data: [], meta: {} } as never);
     jest.spyOn(dateUtil, 'vnToday').mockReturnValue('2026-11-11');
 
