@@ -16,7 +16,7 @@
 | 2 | Đoàn Minh Hùng | 202416503 | Frontend dev, Tester |
 | 3 | Nguyễn Tuấn Dũng | 202416460 | Frontend dev |
 | 4 | Ngô Đình Ninh | 202416310 | Frontend dev |
-| 5 | Ngô Minh Quang | | Frontend dev |
+| 5 | Ngô Minh Quang | 202416593 | Frontend dev |
 | 6 | Dương Tuấn Phong | 202416588 | |
 | 7 | Dương Đình Thanh | 202416350 | Frontend dev |
 | 8 | Phí Vũ Trung Kiên | 202416538 | Frontend dev, Tester |
