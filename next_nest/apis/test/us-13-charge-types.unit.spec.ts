@@ -45,7 +45,7 @@ describe('US-13 ChargeTypesService', () => {
       service.create(
         {
           name: 'Fixed fee',
-          calculationMethod: CalculationMethod.FIXED,
+          calculationMethod: CalculationMethod.PER_ROOM,
           meterType: MeterType.WATER,
           initialPrice: { unitPrice: 10_000, effectiveFrom: '2026-11-01' },
         },
@@ -74,7 +74,7 @@ describe('US-13 ChargeTypesService', () => {
   it('blocks a calculation change for a charge already on an invoice', async () => {
     manager.query.mockResolvedValueOnce([{}]).mockResolvedValueOnce([{}]);
     repository.findOneByOrFail.mockResolvedValueOnce({
-      calculationMethod: CalculationMethod.FIXED,
+      calculationMethod: CalculationMethod.PER_ROOM,
       meterType: null,
     });
     await expect(
