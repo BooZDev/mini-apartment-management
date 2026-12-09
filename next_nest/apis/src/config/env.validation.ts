@@ -1,5 +1,16 @@
 import { plainToInstance, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, MinLength, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  ValidateIf,
+  validateSync,
+} from 'class-validator';
 
 // Thiếu hoặc sai biến nào thì app không khởi động, kèm tên biến
 export class EnvironmentVariables {
@@ -62,9 +73,23 @@ export class EnvironmentVariables {
   @IsIn(['true', 'false'])
   SCHEDULER: 'true' | 'false' = 'true';
 
+  // US-34: off không gửi; mock chép thư vào CSDL; resend gửi thật qua Resend
   @IsOptional()
-  @IsIn(['off', 'mock'])
-  EMAIL_NOTIFICATIONS: 'off' | 'mock' = 'off';
+  @IsIn(['off', 'mock', 'resend'])
+  EMAIL_NOTIFICATIONS: 'off' | 'mock' | 'resend' = 'off';
+
+  // Chỉ bắt buộc khi EMAIL_NOTIFICATIONS=resend. Thông báo lỗi không in giá trị khóa
+  @ValidateIf((env: EnvironmentVariables) => env.EMAIL_NOTIFICATIONS === 'resend')
+  @IsString({ message: 'RESEND_API_KEY bắt buộc khi EMAIL_NOTIFICATIONS=resend' })
+  @Matches(/^re_\S+$/, { message: 'RESEND_API_KEY phải là khóa API của Resend (bắt đầu bằng re_)' })
+  RESEND_API_KEY?: string;
+
+  // Địa chỉ onboarding@resend.dev chỉ gửi được tới email chủ tài khoản Resend
+  @IsOptional()
+  @Matches(/^(?:[^<>@,]+ <[^\s<>@,]+@[^\s<>@,]+\.[^\s<>@,]+>|[^\s<>@,]+@[^\s<>@,]+\.[^\s<>@,]+)$/, {
+    message: 'EMAIL_FROM phải là email hoặc dạng "Tên <email>"',
+  })
+  EMAIL_FROM = 'ASHES <onboarding@resend.dev>';
 }
 
 export function validateEnv(raw: Record<string, unknown>) {

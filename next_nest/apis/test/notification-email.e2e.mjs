@@ -30,7 +30,7 @@ try {
       from public.users;
   `);
 
-  const source = { query: async (sql) => (await db.query(sql)).rows };
+  const source = { query: async (sql, params) => (await db.query(sql, params)).rows };
   const outside = new NotificationEmailService(source, { get: () => 'off' });
   assert.equal(await outside.run(), 0);
   const mock = new NotificationEmailService(source, { get: () => 'mock' });
@@ -115,6 +115,129 @@ try {
   `);
   assert.deepEqual(permissions.rows, [{ anon_read: false, auth_read: false, rls: true }]);
 
+  // Gửi thật qua Resend: dùng Resend giả, không gọi dịch vụ ngoài
+  const sent = [];
+  let replies = [];
+  const fakeResend = {
+    send: async (email) => {
+      sent.push(email);
+      return replies.shift() ?? { outcome: 'sent', id: `email-${sent.length}` };
+    },
+  };
+  const resendConfig = (key) => ({ SCHEDULER: 'true', EMAIL_NOTIFICATIONS: 'resend' })[key];
+  const resend = new NotificationEmailService(source, { get: resendConfig }, fakeResend);
+  const deliveryOf = async (title) => (await db.query(`
+    select c.delivery_status, c.attempts, c.provider_message_id, c.last_error, c.sent_at is not null as has_sent_at
+      from public.notification_email_captures c
+      join public.notifications n on n.id = c.notification_id
+     where n.title = $1
+  `, [title])).rows;
+
+  // Thư đã chép ở chế độ mock không bị gửi khi chuyển sang resend
+  assert.equal(await resend.run(), 0);
+  assert.equal(sent.length, 0);
+  const mockStatuses = await db.query(`select distinct delivery_status from public.notification_email_captures`);
+  assert.deepEqual(mockStatuses.rows, [{ delivery_status: 'MOCK' }]);
+
+  // Chỉ gửi thông báo trong 24 giờ gần nhất, tránh gửi dồn thông báo cũ lúc vừa bật
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message, created_at)
+    select id, 'INVOICE_OVERDUE', 'Thông báo cũ', 'Nội dung cũ', now() - interval '25 hours'
+      from public.users where username = 'tenantmail';
+    insert into public.notifications (user_id, type, title, message)
+    select id, 'INVOICE_ISSUED', 'Hóa đơn tháng 12', 'Phòng P901 có hóa đơn mới'
+      from public.users where username in ('tenantmail', 'staffmail');
+  `);
+  const pausedResend = new NotificationEmailService(source, {
+    get: (key) => ({ SCHEDULER: 'false', EMAIL_NOTIFICATIONS: 'resend' })[key],
+  }, fakeResend);
+  assert.equal(await pausedResend.run(), 0);
+  assert.equal(sent.length, 0);
+
+  assert.equal(await resend.run(), 1);
+  const monthly = await db.query(`select id from public.notifications where title = 'Hóa đơn tháng 12' and user_id =
+    (select id from public.users where username = 'tenantmail')`);
+  assert.deepEqual(sent, [{
+    to: 'tenant@example.test',
+    subject: 'Hóa đơn tháng 12',
+    text: 'Phòng P901 có hóa đơn mới\n\nĐây là thư tự động từ ASHES. Xem chi tiết trong mục Thông báo của ứng dụng.',
+    idempotencyKey: `notification-email/${monthly.rows[0].id}`,
+  }]);
+  assert.deepEqual(await deliveryOf('Hóa đơn tháng 12'), [{
+    delivery_status: 'SENT', attempts: 1, provider_message_id: 'email-1', last_error: null, has_sent_at: true,
+  }]);
+  assert.deepEqual(await deliveryOf('Thông báo cũ'), []);
+  assert.equal(await resend.run(), 0);
+  assert.equal(sent.length, 1);
+
+  // Lỗi cấu hình hoặc hết hạn mức: dừng lượt, giữ thư chờ, không tính vào số lần thử
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message, created_at)
+    select u.id, 'REQUEST_PROCESSED', 'Thư ' || x.code, 'Nội dung ' || x.code, now() - (4 - x.n) * interval '1 second'
+      from public.users u
+      cross join (values (1, 'A'), (2, 'B'), (3, 'C')) x(n, code)
+     where u.username = 'tenantmail';
+  `);
+  replies = [{ outcome: 'halt', error: 'rate_limit_exceeded' }];
+  assert.equal(await resend.run(), 3);
+  assert.deepEqual(sent.slice(1).map(({ subject }) => subject), ['Thư A']);
+  for (const title of ['Thư A', 'Thư B', 'Thư C']) {
+    assert.deepEqual(await deliveryOf(title), [{
+      delivery_status: 'PENDING', attempts: 0, provider_message_id: null, last_error: null, has_sent_at: false,
+    }]);
+  }
+
+  // Lượt sau: lỗi riêng của thư thì dừng thư đó, lỗi tạm thời thì để lượt sau thử lại
+  replies = [
+    { outcome: 'failed', error: 'validation_error' },
+    { outcome: 'retry', error: 'application_error' },
+    { outcome: 'sent', id: 'email-c' },
+  ];
+  assert.equal(await resend.run(), 0);
+  assert.deepEqual(sent.slice(2).map(({ subject }) => subject), ['Thư A', 'Thư B', 'Thư C']);
+  assert.deepEqual(await deliveryOf('Thư A'), [{
+    delivery_status: 'FAILED', attempts: 1, provider_message_id: null, last_error: 'validation_error', has_sent_at: false,
+  }]);
+  assert.deepEqual(await deliveryOf('Thư B'), [{
+    delivery_status: 'PENDING', attempts: 1, provider_message_id: null, last_error: 'application_error', has_sent_at: false,
+  }]);
+  assert.deepEqual(await deliveryOf('Thư C'), [{
+    delivery_status: 'SENT', attempts: 1, provider_message_id: 'email-c', last_error: null, has_sent_at: true,
+  }]);
+
+  // Lỗi tạm thời lặp lại 5 lần thì thôi gửi
+  for (let i = 0; i < 4; i++) {
+    replies = [{ outcome: 'retry', error: 'service_unavailable' }];
+    await resend.run();
+  }
+  assert.deepEqual(await deliveryOf('Thư B'), [{
+    delivery_status: 'FAILED', attempts: 5, provider_message_id: null, last_error: 'service_unavailable', has_sent_at: false,
+  }]);
+  const sentBefore = sent.length;
+  assert.equal(await resend.run(), 0);
+  assert.equal(sent.length, sentBefore);
+
+  // Lỗi CSDL khi gửi không làm mất thư đã chép
+  await db.exec(`
+    insert into public.notifications (user_id, type, title, message)
+    select id, 'INVOICE_DUE_SOON', 'Thư sau lỗi CSDL', 'Nội dung thử'
+      from public.users where username = 'tenantmail';
+  `);
+  let failUpdates = true;
+  const flakySource = {
+    query: async (sql, params) => {
+      if (failUpdates && /^\s*update/i.test(sql)) throw new Error('Lỗi CSDL mô phỏng');
+      return (await db.query(sql, params)).rows;
+    },
+  };
+  const flaky = new NotificationEmailService(flakySource, { get: resendConfig }, fakeResend);
+  assert.equal(await flaky.run(), 1);
+  failUpdates = false;
+  assert.equal(await resend.run(), 0);
+  assert.deepEqual(await deliveryOf('Thư sau lỗi CSDL'), [{
+    delivery_status: 'SENT', attempts: 1, provider_message_id: `email-${sent.length}`, last_error: null, has_sent_at: true,
+  }]);
+
   // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm thì hộp thư thử nghiệm không còn giữ email của họ
   await db.exec(`
     insert into public.rooms (id, code, floor, area_m2, listed_price, is_under_maintenance)
@@ -153,7 +276,7 @@ try {
      where u.username like 'andanh.%' or c.recipient_email = 'tenant@example.test'
   `);
   assert.deepEqual(leftovers.rows, [{ count: 0 }]);
-  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô, thử lại sau lỗi, quyền đọc và xóa thư khi ẩn danh.');
+  console.log('US-34 đạt: bộ lọc người nhận, nội dung, bốn loại thư, cờ lịch, phân lô, thử lại sau lỗi, quyền đọc, gửi qua Resend giả và xóa thư khi ẩn danh.');
 } finally {
   await db.close();
 }
