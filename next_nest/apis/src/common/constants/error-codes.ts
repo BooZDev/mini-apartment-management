@@ -26,6 +26,10 @@ export const ERROR_CODES = {
     status: 403,
     message: 'Bạn không thể tự duyệt yêu cầu do chính mình gửi',
   },
+  NOT_REQUESTER: {
+    status: 403,
+    message: 'Chỉ người gửi mới rút lại được',
+  },
   TENANT_READ_ONLY: {
     status: 403,
     message: 'Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem',

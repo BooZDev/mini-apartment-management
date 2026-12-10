@@ -103,4 +103,17 @@ export class PaymentsController {
   reject(@Param('requestId', ParseIdPipe) requestId: string, @Body() dto: RejectDto, @ReqCtx() ctx: RequestContext) {
     return this.paymentsService.rejectCancellation(requestId, dto, ctx);
   }
+
+  // Rút lại yêu cầu hủy còn chờ duyệt
+  @Roles(Role.ACCOUNTANT)
+  @Post('cancellation-requests/:requestId/withdraw')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Rút lại yêu cầu hủy thanh toán',
+    description: 'Cần quyền ACCOUNTANT; chỉ người gửi rút được yêu cầu còn chờ duyệt, thanh toán trở về VALID',
+  })
+  @ApiParam({ name: 'requestId', description: 'ID yêu cầu hủy' })
+  withdraw(@Param('requestId', ParseIdPipe) requestId: string, @ReqCtx() ctx: RequestContext) {
+    return this.paymentsService.withdrawCancellation(requestId, ctx);
+  }
 }

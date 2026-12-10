@@ -8,6 +8,8 @@ export enum ApprovalStatus {
   PENDING = 'PENDING',
   APPROVED = 'APPROVED',
   REJECTED = 'REJECTED',
+  // Người gửi rút lại khi còn chờ duyệt
+  WITHDRAWN = 'WITHDRAWN',
 }
 
 export class CreateAdjustmentDto extends ReasonDto {
@@ -23,7 +25,7 @@ export class CreateAdjustmentDto extends ReasonDto {
 export class FindAdjustmentsDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Trạng thái', enum: ApprovalStatus })
   @IsOptional()
-  @IsEnum(ApprovalStatus, { message: 'Trạng thái chỉ gồm PENDING, APPROVED, REJECTED' })
+  @IsEnum(ApprovalStatus, { message: 'Trạng thái chỉ gồm PENDING, APPROVED, REJECTED, WITHDRAWN' })
   status?: ApprovalStatus;
 
   @ApiPropertyOptional({ description: 'ID hóa đơn' })

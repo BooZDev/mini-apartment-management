@@ -21,6 +21,12 @@ export async function createAdjustment(
 }
 
 // ADJ-03, ADJ-04: Quản lý hoặc Chủ nhà duyệt (ghi chú không bắt buộc) hoặc từ chối (bắt buộc lý do)
+/** Người lập rút lại phiếu còn chờ duyệt. */
+export async function withdrawAdjustment(adjustmentId: string): Promise<InvoiceAdjustment> {
+  const res = await api.post<ApiData<InvoiceAdjustment>>(`/adjustments/${encodeURIComponent(adjustmentId)}/withdraw`)
+  return res.data.data
+}
+
 export async function decideAdjustment(
   adjustmentId: string,
   decision: "approve" | "reject",

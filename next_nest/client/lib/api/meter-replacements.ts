@@ -24,6 +24,12 @@ export async function getMeterReplacements(params: MeterReplacementsQueryParams 
   return res.data
 }
 
+/** Quản lý lập phiếu rút lại phiếu còn chờ duyệt. */
+export async function withdrawMeterReplacement(replacementId: string): Promise<MeterReplacementRecord> {
+  const res = await api.post<ApiData<MeterReplacementRecord>>(`/meter-replacements/${replacementId}/withdraw`)
+  return res.data.data
+}
+
 export async function decideMeterReplacement(
   replacementId: string,
   decision: "approve" | "reject",

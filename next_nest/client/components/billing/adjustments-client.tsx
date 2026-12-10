@@ -3,7 +3,9 @@
 import { ChevronLeft, ChevronRight, FileDiff, Plus } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
+import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
+import { WithdrawDialog } from "@/components/approvals/withdraw-dialog"
 import { AdjustmentDecisionDialog } from "@/components/billing/adjustment-decision-dialog"
 import { CreateAdjustmentDialog } from "@/components/billing/create-adjustment-dialog"
 import { ApprovalStatusBadge } from "@/components/invoices/invoice-status-badge"
@@ -13,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAdjustments } from "@/hooks/use-adjustments"
+import { useAdjustments, useWithdrawAdjustment } from "@/hooks/use-adjustments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatSignedVnd, formatVnDateTime } from "@/lib/format"
 import { hasAnyRole, type User } from "@/lib/types/auth"
@@ -27,12 +29,15 @@ const STATUS_OPTIONS: { value: ApprovalStatus | typeof ALL_VALUE; label: string 
   { value: "PENDING", label: APPROVAL_STATUS_LABELS.PENDING },
   { value: "APPROVED", label: APPROVAL_STATUS_LABELS.APPROVED },
   { value: "REJECTED", label: APPROVAL_STATUS_LABELS.REJECTED },
+  { value: "WITHDRAWN", label: APPROVAL_STATUS_LABELS.WITHDRAWN },
 ]
 
 function AdjustmentsBody({ user }: { user: User }) {
   const isAccountant = hasAnyRole(user.roles, ["ACCOUNTANT"])
   const canDecide = hasAnyRole(user.roles, ["MANAGER", "OWNER"])
-  const columnCount = canDecide ? 6 : 5
+  // Kế toán rút lại phiếu mình lập khi còn chờ duyệt
+  const showActions = canDecide || isAccountant
+  const columnCount = showActions ? 6 : 5
 
   const [status, setStatus] = useState<string>(ALL_VALUE)
   const [page, setPage] = useState(1)
@@ -44,6 +49,23 @@ function AdjustmentsBody({ user }: { user: User }) {
   const openDecision = (adjustment: InvoiceAdjustment, decision: "approve" | "reject") => {
     setTarget({ adjustment, decision })
     setDecisionOpen(true)
+  }
+  const withdrawMutation = useWithdrawAdjustment()
+  const [withdrawTarget, setWithdrawTarget] = useState<InvoiceAdjustment | null>(null)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const openWithdraw = (adjustment: InvoiceAdjustment) => {
+    withdrawMutation.reset()
+    setWithdrawTarget(adjustment)
+    setWithdrawOpen(true)
+  }
+  const confirmWithdraw = () => {
+    if (!withdrawTarget) return
+    withdrawMutation.mutate(withdrawTarget.id, {
+      onSuccess: () => {
+        toast.success(`Đã rút lại phiếu điều chỉnh của ${withdrawTarget.invoiceCode}`)
+        setWithdrawOpen(false)
+      },
+    })
   }
 
   const query = useAdjustments({
@@ -123,7 +145,7 @@ function AdjustmentsBody({ user }: { user: User }) {
                 <TableHead>Lý do, người lập</TableHead>
                 <TableHead>Trạng thái</TableHead>
                 <TableHead>Kết quả</TableHead>
-                {canDecide && <TableHead className="text-right">Thao tác</TableHead>}
+                {showActions && <TableHead className="text-right">Thao tác</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -197,26 +219,35 @@ function AdjustmentsBody({ user }: { user: User }) {
                           <span className="text-muted-foreground">{EMPTY}</span>
                         )}
                       </TableCell>
-                      {canDecide && (
+                      {showActions && (
                         <TableCell className="text-right">
-                          {adj.status === "PENDING" ? (
+                          {adj.status === "PENDING" && (canDecide || (isAccountant && isOwnAdjustment)) ? (
                             <div className="flex flex-col items-end gap-1.5">
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => openDecision(adj, "reject")}
-                                >
-                                  Từ chối
-                                </Button>
-                                {!isOwnAdjustment && (
+                              <div className="flex flex-wrap justify-end gap-2">
+                                {isAccountant && isOwnAdjustment && (
+                                  <Button type="button" variant="outline" size="sm" onClick={() => openWithdraw(adj)}>
+                                    Rút lại
+                                  </Button>
+                                )}
+                                {canDecide && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openDecision(adj, "reject")}
+                                  >
+                                    Từ chối
+                                  </Button>
+                                )}
+                                {canDecide && !isOwnAdjustment && (
                                   <Button type="button" size="sm" onClick={() => openDecision(adj, "approve")}>
                                     Duyệt
                                   </Button>
                                 )}
                               </div>
-                              {isOwnAdjustment && <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>}
+                              {canDecide && isOwnAdjustment && (
+                                <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>
+                              )}
                             </div>
                           ) : (
                             <span className="text-xs text-muted-foreground">{EMPTY}</span>
@@ -284,6 +315,18 @@ function AdjustmentsBody({ user }: { user: User }) {
       </div>
 
       {isAccountant && <CreateAdjustmentDialog open={createOpen} onOpenChange={setCreateOpen} />}
+
+      {isAccountant && (
+        <WithdrawDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          title={`Rút lại phiếu điều chỉnh ${withdrawTarget?.invoiceCode ?? ""}?`}
+          description="Phiếu chuyển sang Đã rút, không còn chờ duyệt và không ảnh hưởng hóa đơn. Muốn điều chỉnh lại thì lập phiếu mới."
+          isPending={withdrawMutation.isPending}
+          error={withdrawMutation.error}
+          onConfirm={confirmWithdraw}
+        />
+      )}
 
       {canDecide && (
         <AdjustmentDecisionDialog

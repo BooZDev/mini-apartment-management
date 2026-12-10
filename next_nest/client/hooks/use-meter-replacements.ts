@@ -2,7 +2,12 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { errorStatus } from "@/lib/api"
-import { createMeterReplacement, decideMeterReplacement, getMeterReplacements } from "@/lib/api/meter-replacements"
+import {
+  createMeterReplacement,
+  decideMeterReplacement,
+  getMeterReplacements,
+  withdrawMeterReplacement,
+} from "@/lib/api/meter-replacements"
 import type { MeterReplacementsQueryParams } from "@/lib/types/meter-reading"
 import { meterReadingKeys } from "./use-meter-readings"
 
@@ -36,6 +41,18 @@ export function useCreateMeterReplacement() {
   const refresh = useRefreshReplacements()
   return useMutation({
     mutationFn: createMeterReplacement,
+    onSuccess: refresh,
+    onError: (error) => {
+      if (errorStatus(error) === 409) void refresh()
+    },
+  })
+}
+
+/** Quản lý lập phiếu rút lại phiếu còn chờ duyệt: kỳ đó ghi chỉ số lại như bình thường. */
+export function useWithdrawMeterReplacement() {
+  const refresh = useRefreshReplacements()
+  return useMutation({
+    mutationFn: (replacementId: string) => withdrawMeterReplacement(replacementId),
     onSuccess: refresh,
     onError: (error) => {
       if (errorStatus(error) === 409) void refresh()

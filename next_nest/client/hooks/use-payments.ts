@@ -12,6 +12,7 @@ import {
   getPaymentInvoices,
   getPayments,
   requestPaymentCancellation,
+  withdrawCancellationRequest,
 } from "@/lib/api/payments"
 import type { OccupantBasicSummary, OccupantFullSummary } from "@/lib/types/occupants"
 import type {
@@ -163,6 +164,17 @@ export function useRequestPaymentCancellation() {
   return useMutation({
     mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
       requestPaymentCancellation(paymentId, reason),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
+  })
+}
+
+/** Kế toán rút lại yêu cầu hủy của mình còn chờ duyệt. */
+export function useWithdrawCancellationRequest() {
+  const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: (requestId: string) => withdrawCancellationRequest(requestId),
     onSuccess: invalidate,
     onError: refreshOnConflict,
   })

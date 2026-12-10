@@ -105,6 +105,34 @@ export class MeterReplacementsService {
     return (await this.decide(id, 'REJECTED', dto.note, ctx)).replacement;
   }
 
+  // Quản lý lập phiếu rút lại phiếu còn chờ duyệt; kỳ đó ghi chỉ số, lập hóa đơn lại như bình thường
+  withdraw(id: string, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      const target = await selectOne<{ room_id: string }>(manager, `select room_id from public.meter_replacements where id = $1`, [id]);
+      if (!target) throw new AppException('RESOURCE_NOT_FOUND');
+      // Cùng thứ tự khóa với MTR-03, MTR-05: phòng rồi phiếu
+      await lockRow(manager, 'rooms', target.room_id);
+      await lockRow(manager, 'meter_replacements', id);
+      const replacement = await this.findOne(manager, id);
+      if (replacement.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
+      if (replacement.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+
+      await manager.query(
+        `update public.meter_replacements set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
+        [id, ctx.user.id],
+      );
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'METER_REPLACEMENT_WITHDRAWN',
+        entityType: 'METER_REPLACEMENT',
+        entityId: id,
+        summary: `Rút lại phiếu thay công tơ ${METER_LABELS[replacement.meterType]} phòng ${replacement.roomCode} ngày ${toVnDate(replacement.replacedOn)}`,
+        before: { status: 'PENDING' },
+        after: { status: 'WITHDRAWN' },
+      });
+      return this.findOne(manager, id);
+    });
+  }
+
   private decide(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const target = await selectOne<{ room_id: string }>(manager, `select room_id from public.meter_replacements where id = $1`, [id]);

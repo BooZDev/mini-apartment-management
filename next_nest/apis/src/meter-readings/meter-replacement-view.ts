@@ -11,7 +11,7 @@ export type MeterReplacementRow = {
   old_final_reading: number;
   new_start_reading: number;
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
   requested_by: string;
   requested_by_name: string;
   requested_at: Date;

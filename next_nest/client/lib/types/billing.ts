@@ -25,7 +25,7 @@ export type RefundMethod = "CASH" | "BANK_TRANSFER" | "OFFSET"
 
 export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
 
-export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED"
+export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN"
 
 export type UserRef = {
   id: string
@@ -349,6 +349,7 @@ export const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
   PENDING: "Chờ duyệt",
   APPROVED: "Đã duyệt",
   REJECTED: "Từ chối",
+  WITHDRAWN: "Đã rút",
 }
 
 /** `YYYY-MM` thành `MM/YYYY`. */

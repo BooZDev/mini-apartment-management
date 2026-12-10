@@ -27,6 +27,7 @@ const APPROVAL_STATUS_TONES: Record<ApprovalStatus, StatusTone> = {
   PENDING: "warning",
   APPROVED: "success",
   REJECTED: "neutral",
+  WITHDRAWN: "neutral",
 }
 
 const PAYMENT_STATUS_TONES: Record<PaymentStatus, StatusTone> = {

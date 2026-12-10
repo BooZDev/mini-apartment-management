@@ -59,6 +59,14 @@ export async function getCancellationRequests(
 }
 
 // PAY-07 Duyệt hủy, PAY-08 Từ chối hủy (MANAGER, OWNER); từ chối bắt buộc ghi chú
+/** Kế toán rút lại yêu cầu hủy của mình; phiếu thu trở về Hợp lệ. */
+export async function withdrawCancellationRequest(requestId: string): Promise<CancellationRequest> {
+  const res = await api.post<ApiData<CancellationRequest>>(
+    `/cancellation-requests/${encodeURIComponent(requestId)}/withdraw`,
+  )
+  return res.data.data
+}
+
 export async function decideCancellationRequest(
   requestId: string,
   decision: "approve" | "reject",

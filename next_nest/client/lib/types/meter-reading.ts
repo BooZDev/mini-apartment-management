@@ -3,7 +3,7 @@ export type MeterType = "ELECTRICITY" | "WATER"
 export const METER_LABELS: Record<MeterType, string> = { ELECTRICITY: "Điện", WATER: "Nước" }
 export const METER_UNITS: Record<MeterType, string> = { ELECTRICITY: "kWh", WATER: "m³" }
 
-export type MeterReplacementStatus = "PENDING" | "APPROVED" | "REJECTED"
+export type MeterReplacementStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN"
 
 /** Phiếu thay công tơ đầy đủ (MTR-03 đến MTR-06). */
 export type MeterReplacementRecord = {

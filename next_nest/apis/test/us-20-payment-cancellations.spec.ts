@@ -249,4 +249,41 @@ describe('US-20: Gửi và duyệt yêu cầu hủy thanh toán', () => {
       code: 'REQUEST_ALREADY_PROCESSED',
     });
   });
+  describe('Rút lại yêu cầu hủy đang chờ duyệt', () => {
+    it('Kế toán rút yêu cầu của mình -> WITHDRAWN, thanh toán trở về VALID, ghi PAYMENT_CANCELLATION_WITHDRAWN', async () => {
+      const { service, query, auditLogsService } = setup();
+      const withdrawn = { ...PENDING_CANCELLATION_ROW, status: 'WITHDRAWN', decided_by: 'acct-1', decided_by_name: 'Kế toán', decided_at: new Date('2026-11-11T04:00:00Z') };
+      query
+        .mockResolvedValueOnce([{ id: 'cancel-1' }]) // lockRow
+        .mockResolvedValueOnce([PENDING_CANCELLATION_ROW]) // findCancellation trước
+        .mockResolvedValueOnce(undefined) // update yêu cầu
+        .mockResolvedValueOnce(undefined) // update thanh toán VALID
+        .mockResolvedValueOnce([withdrawn]); // findCancellation sau
+
+      const res = await service.withdrawCancellation('cancel-1', KT_CTX);
+
+      expect(res).toMatchObject({ id: 'cancel-1', status: 'WITHDRAWN' });
+      expect(query).toHaveBeenCalledWith(expect.stringContaining(`set status = 'WITHDRAWN'`), ['cancel-1', 'acct-1']);
+      expect(query).toHaveBeenCalledWith(`update public.payments set status = 'VALID' where id = $1`, ['pay-1']);
+      expect(auditLogsService.log).toHaveBeenCalledWith(
+        expect.anything(),
+        KT_CTX,
+        expect.objectContaining({ action: 'PAYMENT_CANCELLATION_WITHDRAWN', entityId: 'pay-1' }),
+      );
+    });
+
+    it('người khác người gửi không rút được (NOT_REQUESTER)', async () => {
+      const { service, query } = setup();
+      query.mockResolvedValueOnce([{ id: 'cancel-1' }]).mockResolvedValueOnce([PENDING_CANCELLATION_ROW]);
+      await expect(service.withdrawCancellation('cancel-1', DUAL_CTX)).rejects.toMatchObject({ code: 'NOT_REQUESTER' });
+    });
+
+    it('yêu cầu đã xử lý không rút được (REQUEST_ALREADY_PROCESSED)', async () => {
+      const { service, query } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'cancel-1' }])
+        .mockResolvedValueOnce([{ ...PENDING_CANCELLATION_ROW, status: 'REJECTED' }]);
+      await expect(service.withdrawCancellation('cancel-1', KT_CTX)).rejects.toMatchObject({ code: 'REQUEST_ALREADY_PROCESSED' });
+    });
+  });
 });

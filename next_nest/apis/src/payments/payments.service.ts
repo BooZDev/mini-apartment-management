@@ -248,6 +248,31 @@ export class PaymentsService {
     return this.decideCancellation(id, 'REJECTED', dto.note, ctx);
   }
 
+  // Kế toán rút lại yêu cầu hủy của mình: thanh toán trở về VALID
+  withdrawCancellation(id: string, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'payment_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
+      const request = await this.findCancellation(manager, id);
+      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
+      if (request.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+
+      await manager.query(
+        `update public.payment_cancellation_requests set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
+        [id, ctx.user.id],
+      );
+      await manager.query(`update public.payments set status = 'VALID' where id = $1`, [request.paymentId]);
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'PAYMENT_CANCELLATION_WITHDRAWN',
+        entityType: 'PAYMENT',
+        entityId: request.paymentId,
+        summary: `Rút lại yêu cầu hủy ${request.receiptNumber} (${formatMoney(request.amount)})`,
+        before: { status: 'PENDING_CANCELLATION' },
+        after: { status: 'VALID' },
+      });
+      return this.findCancellation(manager, id);
+    });
+  }
+
   private decideCancellation(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'payment_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');

@@ -3,6 +3,8 @@
 import { ChevronLeft, ChevronRight, Gauge, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
+import { toast } from "sonner"
+import { WithdrawDialog } from "@/components/approvals/withdraw-dialog"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { ReplacementDecisionDialog } from "@/components/meter-readings/replacement-decision-dialog"
 import { ApprovalStatusBadge } from "@/components/invoices/invoice-status-badge"
@@ -12,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useMeterReplacements } from "@/hooks/use-meter-replacements"
+import { useMeterReplacements, useWithdrawMeterReplacement } from "@/hooks/use-meter-replacements"
 import { useRooms } from "@/hooks/use-rooms"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnDate, formatVnDateTime } from "@/lib/format"
@@ -29,13 +31,15 @@ import {
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Phiếu thay công tơ" }]
 const ALL = "ALL"
-const STATUSES: MeterReplacementStatus[] = ["PENDING", "APPROVED", "REJECTED"]
+const STATUSES: MeterReplacementStatus[] = ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"]
 const METERS: MeterType[] = ["ELECTRICITY", "WATER"]
 
 function MeterReplacementsBody({ user }: { user: User }) {
   const canDecide = hasAnyRole(user.roles, ["OWNER"])
   const isManager = hasAnyRole(user.roles, ["MANAGER"])
-  const columnCount = canDecide ? 6 : 5
+  // Quản lý rút lại phiếu mình lập khi còn chờ duyệt
+  const showActions = canDecide || isManager
+  const columnCount = showActions ? 6 : 5
 
   const [status, setStatus] = useState<string>(ALL)
   const [meterType, setMeterType] = useState<string>(ALL)
@@ -48,6 +52,23 @@ function MeterReplacementsBody({ user }: { user: User }) {
   const openDecision = (replacement: MeterReplacementRecord, decision: "approve" | "reject") => {
     setTarget({ replacement, decision })
     setDecisionOpen(true)
+  }
+  const withdrawMutation = useWithdrawMeterReplacement()
+  const [withdrawTarget, setWithdrawTarget] = useState<MeterReplacementRecord | null>(null)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const openWithdraw = (replacement: MeterReplacementRecord) => {
+    withdrawMutation.reset()
+    setWithdrawTarget(replacement)
+    setWithdrawOpen(true)
+  }
+  const confirmWithdraw = () => {
+    if (!withdrawTarget) return
+    withdrawMutation.mutate(withdrawTarget.id, {
+      onSuccess: () => {
+        toast.success(`Đã rút lại phiếu thay công tơ ${METER_LABELS[withdrawTarget.meterType].toLowerCase()} phòng ${withdrawTarget.roomCode}`)
+        setWithdrawOpen(false)
+      },
+    })
   }
 
   const roomsQuery = useRooms({ page: 1, pageSize: 100, sort: "code" })
@@ -145,7 +166,7 @@ function MeterReplacementsBody({ user }: { user: User }) {
                 <TableHead>Chỉ số</TableHead>
                 <TableHead>Lý do, người lập</TableHead>
                 <TableHead>Trạng thái, kết quả</TableHead>
-                {canDecide && <TableHead className="text-right">Thao tác</TableHead>}
+                {showActions && <TableHead className="text-right">Thao tác</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -203,21 +224,34 @@ function MeterReplacementsBody({ user }: { user: User }) {
                           </div>
                         ) : null}
                       </TableCell>
-                      {canDecide && (
+                      {showActions && (
                         <TableCell className="text-right">
-                          {item.status === "PENDING" ? (
+                          {item.status === "PENDING" && (canDecide || (isManager && isOwn)) ? (
                             <div className="flex flex-col items-end gap-1.5">
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  aria-label={`Từ chối phiếu ${item.roomCode} ${METER_LABELS[item.meterType]}`}
-                                  onClick={() => openDecision(item, "reject")}
-                                >
-                                  Từ chối
-                                </Button>
-                                {!isOwn && (
+                              <div className="flex flex-wrap justify-end gap-2">
+                                {isManager && isOwn && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Rút lại phiếu ${item.roomCode} ${METER_LABELS[item.meterType]}`}
+                                    onClick={() => openWithdraw(item)}
+                                  >
+                                    Rút lại
+                                  </Button>
+                                )}
+                                {canDecide && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Từ chối phiếu ${item.roomCode} ${METER_LABELS[item.meterType]}`}
+                                    onClick={() => openDecision(item, "reject")}
+                                  >
+                                    Từ chối
+                                  </Button>
+                                )}
+                                {canDecide && !isOwn && (
                                   <Button
                                     type="button"
                                     size="sm"
@@ -228,7 +262,7 @@ function MeterReplacementsBody({ user }: { user: User }) {
                                   </Button>
                                 )}
                               </div>
-                              {isOwn && <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>}
+                              {canDecide && isOwn && <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>}
                             </div>
                           ) : (
                             <span className="text-xs text-muted-foreground">{EMPTY}</span>
@@ -266,6 +300,18 @@ function MeterReplacementsBody({ user }: { user: User }) {
           </div>
         )}
       </div>
+
+      {isManager && (
+        <WithdrawDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          title={`Rút lại phiếu thay công tơ ${withdrawTarget ? `${METER_LABELS[withdrawTarget.meterType].toLowerCase()} phòng ${withdrawTarget.roomCode}` : ""}?`}
+          description="Phiếu chuyển sang Đã rút. Kỳ đó ghi chỉ số và lập hóa đơn lại như bình thường; nếu công tơ thật sự đã thay thì lập phiếu mới."
+          isPending={withdrawMutation.isPending}
+          error={withdrawMutation.error}
+          onConfirm={confirmWithdraw}
+        />
+      )}
 
       {canDecide && (
         <ReplacementDecisionDialog

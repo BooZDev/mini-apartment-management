@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { errorStatus } from "@/lib/api"
-import { createAdjustment, decideAdjustment, getAdjustments } from "@/lib/api/adjustments"
+import { createAdjustment, decideAdjustment, getAdjustments, withdrawAdjustment } from "@/lib/api/adjustments"
 import type { AdjustmentsQueryParams, CreateAdjustmentPayload } from "@/lib/types/adjustments"
 import { invoiceKeys } from "./use-invoices"
 import { paymentKeys } from "./use-payments"
@@ -51,6 +51,17 @@ export function useCreateAdjustment() {
   return useMutation({
     mutationFn: ({ invoiceId, payload }: { invoiceId: string; payload: CreateAdjustmentPayload }) =>
       createAdjustment(invoiceId, payload),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
+  })
+}
+
+/** Người lập rút lại phiếu điều chỉnh còn chờ duyệt. */
+export function useWithdrawAdjustment() {
+  const invalidate = useInvalidateAfterAdjustment()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: (adjustmentId: string) => withdrawAdjustment(adjustmentId),
     onSuccess: invalidate,
     onError: refreshOnConflict,
   })

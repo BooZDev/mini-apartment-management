@@ -208,7 +208,7 @@ export class MeterReadingsService {
       manager,
       `select id, room_id, meter_type, status, replaced_on, old_final_reading, new_start_reading
          from public.meter_replacements
-        where period = $1 and room_id = any($2::uuid[]) and status <> 'REJECTED'`,
+        where period = $1 and room_id = any($2::uuid[]) and status in ('PENDING', 'APPROVED')`,
       [period, roomIds],
     );
     const issuedRooms = new Set(issued.map((r) => r.room_id));

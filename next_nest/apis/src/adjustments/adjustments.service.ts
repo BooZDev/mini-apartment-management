@@ -68,6 +68,30 @@ export class AdjustmentsService {
     return this.decide(id, 'REJECTED', dto.note, ctx);
   }
 
+  // Người lập rút lại phiếu còn chờ duyệt
+  withdraw(id: string, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'invoice_adjustments', id))) throw new AppException('RESOURCE_NOT_FOUND');
+      const adjustment = await this.findOne(manager, id);
+      if (adjustment.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
+      if (adjustment.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+
+      await manager.query(
+        `update public.invoice_adjustments set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
+        [id, ctx.user.id],
+      );
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'ADJUSTMENT_WITHDRAWN',
+        entityType: 'INVOICE_ADJUSTMENT',
+        entityId: id,
+        summary: `Rút lại phiếu điều chỉnh ${formatMoney(adjustment.amount)} của ${adjustment.invoiceCode}`,
+        before: { status: 'PENDING' },
+        after: { status: 'WITHDRAWN' },
+      });
+      return this.findOne(manager, id);
+    });
+  }
+
   private decide(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'invoice_adjustments', id))) throw new AppException('RESOURCE_NOT_FOUND');

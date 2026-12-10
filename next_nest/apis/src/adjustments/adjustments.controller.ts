@@ -71,4 +71,17 @@ export class AdjustmentsController {
   ) {
     return this.adjustmentsService.reject(adjustmentId, dto, ctx);
   }
+
+  // Rút lại phiếu còn chờ duyệt
+  @Roles(Role.ACCOUNTANT)
+  @Post('adjustments/:adjustmentId/withdraw')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Rút lại phiếu điều chỉnh',
+    description: 'Cần quyền ACCOUNTANT; chỉ người lập rút được phiếu còn chờ duyệt',
+  })
+  @ApiParam({ name: 'adjustmentId', description: 'ID phiếu điều chỉnh' })
+  withdraw(@Param('adjustmentId', ParseIdPipe) adjustmentId: string, @ReqCtx() ctx: RequestContext) {
+    return this.adjustmentsService.withdraw(adjustmentId, ctx);
+  }
 }

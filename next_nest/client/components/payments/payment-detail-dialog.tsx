@@ -3,6 +3,7 @@
 import { AlertCircle, Check, Copy, ReceiptText } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { WithdrawDialog } from "@/components/approvals/withdraw-dialog"
 import { PaymentMethodBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -18,7 +19,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { useCurrentUser } from "@/hooks/use-auth"
-import { usePayment } from "@/hooks/use-payments"
+import { usePayment, useWithdrawCancellationRequest } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
 import { canDecidePaymentCancellations, canRecordPayments } from "@/lib/types/auth"
@@ -61,6 +62,23 @@ export function PaymentDetailDialog({
     setDecision(next)
     setDecisionRequest(cancellation)
     setDecisionOpen(true)
+  }
+  // Kế toán rút lại yêu cầu hủy của mình khi còn chờ duyệt
+  const canWithdraw = canRecordPayments(user?.roles) && isOwnRequest
+  const withdrawMutation = useWithdrawCancellationRequest()
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const openWithdraw = () => {
+    withdrawMutation.reset()
+    setWithdrawOpen(true)
+  }
+  const confirmWithdraw = () => {
+    if (!cancellation) return
+    withdrawMutation.mutate(cancellation.id, {
+      onSuccess: () => {
+        toast.success(`Đã rút lại yêu cầu hủy ${cancellation.receiptNumber}`)
+        setWithdrawOpen(false)
+      },
+    })
   }
 
   const handleCopyReceipt = async (receiptNumber: string) => {
@@ -258,13 +276,22 @@ export function PaymentDetailDialog({
                     <span className="tabular-nums">{formatVnDateTime(cancellation.requestedAt)}</span>. Phiếu vẫn
                     được tính vào số đã trả cho đến khi được duyệt.
                   </p>
-                  {canDecide && (
+                  {(canDecide || canWithdraw) && (
                     <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                      {isOwnRequest && <p className="mr-auto text-xs text-muted-foreground">Cần người khác duyệt</p>}
-                      <Button type="button" variant="outline" size="sm" onClick={() => openDecision("reject")}>
-                        Từ chối
-                      </Button>
-                      {!isOwnRequest && (
+                      {canDecide && isOwnRequest && (
+                        <p className="mr-auto text-xs text-muted-foreground">Cần người khác duyệt</p>
+                      )}
+                      {canWithdraw && (
+                        <Button type="button" variant="outline" size="sm" onClick={openWithdraw}>
+                          Rút lại yêu cầu
+                        </Button>
+                      )}
+                      {canDecide && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => openDecision("reject")}>
+                          Từ chối
+                        </Button>
+                      )}
+                      {canDecide && !isOwnRequest && (
                         <Button type="button" size="sm" onClick={() => openDecision("approve")}>
                           Duyệt hủy
                         </Button>
@@ -319,6 +346,18 @@ export function PaymentDetailDialog({
           payment={payment}
           open={showCancelRequest}
           onOpenChange={setShowCancelRequest}
+        />
+      )}
+
+      {canWithdraw && (
+        <WithdrawDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          title={`Rút lại yêu cầu hủy ${cancellation?.receiptNumber ?? ""}?`}
+          description="Yêu cầu chuyển sang Đã rút, phiếu thu trở lại Hợp lệ và vẫn được tính vào số đã trả. Muốn hủy lại thì gửi yêu cầu mới."
+          isPending={withdrawMutation.isPending}
+          error={withdrawMutation.error}
+          onConfirm={confirmWithdraw}
         />
       )}
 

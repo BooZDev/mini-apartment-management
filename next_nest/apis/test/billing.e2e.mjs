@@ -237,6 +237,26 @@ async function main() {
   r = await owner.get(`/adjustments?invoiceId=${inv2.id}`);
   check('ADJ-02 danh sách theo hóa đơn', r.status === 200 && r.body.data.length === 2, r.body);
 
+  console.log('== Rút lại phiếu điều chỉnh');
+  r = await accountant.post(`/invoices/${inv2.id}/adjustments`, { amount: -100000, reason: 'Giảm nhầm, sẽ rút lại' });
+  const adj3 = r.body.data;
+  r = await dual.post(`/adjustments/${adj3.id}/withdraw`);
+  check('Rút phiếu điều chỉnh của người khác: 403 NOT_REQUESTER', r.status === 403 && code(r) === 'NOT_REQUESTER', r.body);
+  r = await manager.post(`/adjustments/${adj3.id}/withdraw`);
+  check('Quản lý gọi rút phiếu điều chỉnh: 403 FORBIDDEN', r.status === 403 && code(r) === 'FORBIDDEN', r.body);
+  r = await accountant.post(`/adjustments/${adj3.id}/withdraw`);
+  check('Người lập rút phiếu: 200 WITHDRAWN, người đóng là người lập', r.status === 200 && r.body.data.status === 'WITHDRAWN' && r.body.data.decidedBy?.id === adj3.requestedBy.id, r.body);
+  r = await manager.post(`/adjustments/${adj3.id}/approve`, {});
+  check('Duyệt phiếu đã rút: 409 REQUEST_ALREADY_PROCESSED', r.status === 409 && code(r) === 'REQUEST_ALREADY_PROCESSED', r.body);
+  r = await accountant.post(`/adjustments/${adj3.id}/withdraw`);
+  check('Rút lại lần nữa: 409 REQUEST_ALREADY_PROCESSED', r.status === 409 && code(r) === 'REQUEST_ALREADY_PROCESSED', r.body);
+  r = await accountant.get(`/invoices/${inv2.id}`);
+  check('Phiếu đã rút không đổi số phải trả', r.body.data.adjustmentTotal === -200000, r.body);
+  r = await owner.get('/adjustments?status=WITHDRAWN');
+  check('ADJ-02 lọc trạng thái WITHDRAWN', r.status === 200 && r.body.data.some((a) => a.id === adj3.id) && r.body.data.every((a) => a.status === 'WITHDRAWN'), r.body);
+  r = await owner.get(`/audit-logs?action=ADJUSTMENT_WITHDRAWN&entityId=${adj3.id}`);
+  check('Nhật ký ADJUSTMENT_WITHDRAWN', r.status === 200 && r.body.data?.length === 1, r.body);
+
   console.log('== PAY-05..08 Hủy thanh toán');
   r = await accountant.post(`/payments/${pay1.id}/cancellation-requests`, { reason: 'Ghi nhầm hóa đơn' });
   check('PAY-05 yêu cầu hủy: PENDING, thanh toán chờ hủy vẫn được tính', r.status === 201 && r.body.data.status === 'PENDING', r.body);
@@ -262,6 +282,28 @@ async function main() {
   check('Thanh toán VALID, kèm yêu cầu bị từ chối và lý do', r.body.data.status === 'VALID' && r.body.data.cancellationRequest?.status === 'REJECTED' && r.body.data.cancellationRequest.decisionNote === 'Thanh toán đúng', r.body);
   r = await owner.get('/cancellation-requests?status=APPROVED');
   check('PAY-06 danh sách yêu cầu hủy', r.status === 200 && r.body.data.some((c) => c.id === cr1.id), r.body);
+
+  console.log('== Rút lại yêu cầu hủy thanh toán');
+  r = await accountant.post(`/payments/${pay2.id}/cancellation-requests`, { reason: 'Gửi nhầm, sẽ rút lại' });
+  const cr3 = r.body.data;
+  r = await dual.post(`/cancellation-requests/${cr3.id}/withdraw`);
+  check('Rút yêu cầu hủy của người khác: 403 NOT_REQUESTER', r.status === 403 && code(r) === 'NOT_REQUESTER', r.body);
+  r = await owner.post(`/cancellation-requests/${cr3.id}/withdraw`);
+  check('Chủ nhà gọi rút yêu cầu hủy: 403 FORBIDDEN', r.status === 403 && code(r) === 'FORBIDDEN', r.body);
+  r = await accountant.post(`/cancellation-requests/${cr3.id}/withdraw`);
+  check('Người gửi rút yêu cầu hủy: 200 WITHDRAWN', r.status === 200 && r.body.data.status === 'WITHDRAWN', r.body);
+  r = await accountant.get(`/payments/${pay2.id}`);
+  check('Thanh toán trở về VALID, chi tiết kèm yêu cầu đã rút', r.body.data.status === 'VALID' && r.body.data.cancellationRequest?.status === 'WITHDRAWN', r.body);
+  r = await owner.post(`/cancellation-requests/${cr3.id}/approve`, {});
+  check('Duyệt yêu cầu đã rút: 409 REQUEST_ALREADY_PROCESSED', r.status === 409 && code(r) === 'REQUEST_ALREADY_PROCESSED', r.body);
+  r = await accountant.post(`/payments/${pay2.id}/cancellation-requests`, { reason: 'Gửi lại sau khi rút' });
+  check('Gửi lại yêu cầu hủy sau khi rút: 201', r.status === 201 && r.body.data.status === 'PENDING', r.body);
+  r = await accountant.post(`/cancellation-requests/${r.body.data.id}/withdraw`);
+  check('Rút lần hai: thanh toán VALID như ban đầu', r.status === 200 && r.body.data.status === 'WITHDRAWN', r.body);
+  r = await owner.get('/cancellation-requests?status=WITHDRAWN');
+  check('PAY-06 lọc trạng thái WITHDRAWN', r.status === 200 && r.body.data.length === 2 && r.body.data.every((c) => c.status === 'WITHDRAWN'), r.body);
+  r = await owner.get(`/audit-logs?action=PAYMENT_CANCELLATION_WITHDRAWN&entityId=${pay2.id}`);
+  check('Nhật ký PAYMENT_CANCELLATION_WITHDRAWN', r.status === 200 && r.body.data?.length === 2, r.body);
 
   console.log('== EXP, RPT Báo cáo');
   r = await owner.post('/expense-categories', { name: 'Sửa chữa' });
@@ -674,6 +716,21 @@ async function main() {
   const w102 = cur102.find((x) => x.meterType === 'WATER');
   check('MTR-01 dòng nước B102: chưa có chỉ số mới, kèm phiếu đã duyệt', w102?.currentReading === null && w102.replacement?.status === 'APPROVED' && w102.replacement.oldFinalReading === prevW + 3, w102);
 
+  // Rút lại phiếu điện chờ duyệt: phiếu đã rút không giữ chỗ, các bước sau chạy với một phiếu WITHDRAWN cùng kỳ
+  r = await manager.post('/meter-replacements', repl('ELECTRICITY', { oldFinalReading: prevE + 1, reason: 'Lập nhầm, sẽ rút lại' }));
+  const elecDraft = r.body?.data;
+  check('MTR-03 lập phiếu điện để rút: 201', r.status === 201 && elecDraft.status === 'PENDING', r.body);
+  r = await dual.post(`/meter-replacements/${elecDraft?.id}/withdraw`);
+  check('Rút phiếu thay công tơ của người khác: 403 NOT_REQUESTER', r.status === 403 && code(r) === 'NOT_REQUESTER', r.body);
+  r = await owner.post(`/meter-replacements/${elecDraft?.id}/withdraw`);
+  check('Chủ nhà gọi rút phiếu thay công tơ: 403 FORBIDDEN', r.status === 403 && code(r) === 'FORBIDDEN', r.body);
+  r = await manager.post(`/meter-replacements/${elecDraft?.id}/withdraw`);
+  check('Người lập rút phiếu thay công tơ: 200 WITHDRAWN', r.status === 200 && r.body.data.status === 'WITHDRAWN' && r.body.data.decidedBy?.fullName === 'Quản lý', r.body);
+  r = await owner.post(`/meter-replacements/${elecDraft?.id}/approve`, {});
+  check('Duyệt phiếu đã rút: 409 REQUEST_ALREADY_PROCESSED', r.status === 409 && code(r) === 'REQUEST_ALREADY_PROCESSED', r.body);
+  cur102 = await rowsB102();
+  check('MTR-01 dòng điện B102 không gắn phiếu đã rút', cur102.find((x) => x.meterType === 'ELECTRICITY')?.replacement === null, cur102);
+
   // Điện: lập phiếu trước khi ghi chỉ số; công tơ mới bắt đầu từ 5
   r = await manager.post('/meter-replacements', repl('ELECTRICITY', { oldFinalReading: prevE + 30, newStartReading: 5, reason: 'Công tơ quay vòng, thay mới' }));
   const elecRepl = r.body?.data;
@@ -686,7 +743,7 @@ async function main() {
   r = await owner.get('/meter-replacements?status=PENDING');
   check('MTR-04 danh sách chờ duyệt', r.status === 200 && r.body.data.some((x) => x.id === elecRepl?.id) && r.body.data.every((x) => x.status === 'PENDING'), r.body);
   r = await accountant.get(`/meter-replacements?roomId=${b102}&period=${CUR}`);
-  check('MTR-04 lọc theo phòng, kỳ (Kế toán xem được)', r.status === 200 && r.body.data.length === 3 && r.body.meta.totalItems === 3, r.body);
+  check('MTR-04 lọc theo phòng, kỳ (Kế toán xem được)', r.status === 200 && r.body.data.length === 4 && r.body.meta.totalItems === 4, r.body);
   r = await owner.post(`/meter-replacements/${elecRepl?.id}/approve`, {});
   check('MTR-05 duyệt phiếu điện: chưa có chỉ số kỳ này nên không xóa gì', r.status === 200 && r.body.data.readingCleared === false, r.body);
   r = await owner.get('/audit-logs?action=METER_REPLACEMENT_APPROVED');

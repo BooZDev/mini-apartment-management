@@ -357,7 +357,7 @@ export class BillingCalculatorService {
         manager,
         `select status, period, replaced_on, old_final_reading, new_start_reading
            from public.meter_replacements
-          where room_id = $1 and meter_type = $2 and status <> 'REJECTED' and period >= $3
+          where room_id = $1 and meter_type = $2 and status in ('PENDING', 'APPROVED') and period >= $3
             and replaced_on between $4::date and $5::date
           order by replaced_on`,
         [

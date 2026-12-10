@@ -71,4 +71,17 @@ export class MeterReplacementsController {
   ) {
     return this.meterReplacementsService.reject(replacementId, dto, ctx);
   }
+
+  // Rút lại phiếu thay công tơ còn chờ duyệt
+  @Roles(Role.MANAGER)
+  @Post(':replacementId/withdraw')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Rút lại phiếu thay công tơ',
+    description: 'Cần quyền MANAGER; chỉ người lập rút được phiếu còn chờ duyệt',
+  })
+  @ApiParam({ name: 'replacementId', description: 'ID phiếu thay công tơ' })
+  withdraw(@Param('replacementId', ParseIdPipe) replacementId: string, @ReqCtx() ctx: RequestContext) {
+    return this.meterReplacementsService.withdraw(replacementId, ctx);
+  }
 }
