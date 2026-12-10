@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, CalendarRange, Plus, ReceiptText, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
@@ -27,6 +27,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -250,7 +251,7 @@ function ExtraChargesBody() {
                     </Label>
                     <Input
                       id="extra-desc"
-                      placeholder="VD: Sửa vòi nước, thay khóa cửa..."
+                      placeholder="Ví dụ: Sửa vòi nước, thay khóa cửa..."
                       aria-invalid={Boolean(form.formState.errors.description)}
                       {...form.register("description")}
                     />
@@ -265,13 +266,20 @@ function ExtraChargesBody() {
                     <Label htmlFor="extra-amount">
                       Số tiền (đồng) <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      id="extra-amount"
-                      inputMode="numeric"
-                      className="font-mono"
-                      placeholder="VD: 150000"
-                      aria-invalid={Boolean(form.formState.errors.amount)}
-                      {...form.register("amount")}
+                    <Controller
+                      control={form.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <MoneyInput
+                          id="extra-amount"
+                          ref={field.ref}
+                          value={field.value}
+                          onBlur={field.onBlur}
+                          onValueChange={field.onChange}
+                          placeholder="Ví dụ: 150.000"
+                          aria-invalid={Boolean(form.formState.errors.amount)}
+                        />
+                      )}
                     />
                     {form.formState.errors.amount && (
                       <p className="text-xs text-destructive">

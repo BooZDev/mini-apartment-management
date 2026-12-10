@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -133,12 +133,11 @@ function AuditLogsContent() {
               <Label htmlFor="audit-from" className="text-xs font-semibold">
                 Từ ngày
               </Label>
-              <Input
+              <DateInput
                 id="audit-from"
-                type="date"
                 value={fromDate}
                 max={toDate || undefined}
-                onChange={(e) => change(setFromDate)(e.target.value)}
+                onValueChange={change(setFromDate)}
                 aria-invalid={rangeError ? true : undefined}
                 aria-describedby={rangeError ? RANGE_ERROR_ID : undefined}
               />
@@ -147,12 +146,11 @@ function AuditLogsContent() {
               <Label htmlFor="audit-to" className="text-xs font-semibold">
                 Đến ngày (tính cả ngày này)
               </Label>
-              <Input
+              <DateInput
                 id="audit-to"
-                type="date"
                 value={toDate}
                 min={fromDate || undefined}
-                onChange={(e) => change(setToDate)(e.target.value)}
+                onValueChange={change(setToDate)}
                 aria-invalid={rangeError ? true : undefined}
                 aria-describedby={rangeError ? RANGE_ERROR_ID : undefined}
               />

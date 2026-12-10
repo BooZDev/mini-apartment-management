@@ -44,6 +44,21 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - Thêm dịch vụ bên ngoài (font, ảnh, script, API khác) thì khai báo thêm nguồn trong `contentSecurityPolicy` của `next.config.ts`, nếu không trình duyệt sẽ chặn và báo trong console.
 - Không dùng `eval`, `new Function`. Zod được đặt `jitless` ở `app/providers.tsx` vì lý do này.
 
+## Ô nhập ngày, tháng, tiền
+
+Không dùng `<Input type="date">`, `type="month"` hay `type="number"` cho ngày và tiền: ô gốc của trình duyệt hiện theo ngôn ngữ của trình duyệt (Chrome tiếng Anh hiện 12/05/2026 cho ngày 5 tháng 12). Dùng các ô chung trong `components/ui`:
+
+| Ô | Hiện | Giá trị trả về |
+|---|---|---|
+| `DateInput` | `dd/mm/yyyy`, gõ số tự chèn dấu gạch chéo, nút mở lịch tiếng Việt | `YYYY-MM-DD`, chuỗi rỗng khi gõ dở hoặc ngày không có thật |
+| `MonthInput` | `Tháng MM/YYYY`, bảng chọn 12 tháng | `YYYY-MM` |
+| `MoneyInput` | `3.500.000` kèm chữ "đ"; `allowNegative` cho số âm | Chuỗi chữ số, ví dụ `"3500000"`, `"-200000"` |
+
+- Có `value` thì ô do nơi dùng điều khiển, nhận giá trị mới qua `onValueChange`. Với react-hook-form, bọc bằng `Controller` và truyền `field.ref`, `field.value`, `field.onBlur`, `field.onChange`.
+- Không có `value` thì dùng `defaultValue`; có `name` thì ô kèm một ô ẩn mang giá trị trên để form đọc bằng `FormData`.
+- `min`, `max` khóa ngày ngoài khoảng trên lịch, và với form không có `noValidate` thì trình duyệt chặn gửi kèm thông báo tiếng Việt.
+- Nhãn ô tiền ghi đơn vị "(đồng)", số tiền hiển thị dùng `formatVnd`, ngày hiển thị dùng `formatVnDate` (`lib/format.ts`).
+
 ## Kiểm tra gia hạn và thanh lý hợp đồng (US-09)
 
 Dùng dữ liệu thử và đăng nhập bằng vai trò Quản lý. Vào **Hợp đồng thuê**, mở một hợp đồng rồi kiểm tra:

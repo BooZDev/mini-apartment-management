@@ -5,7 +5,9 @@ import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { billingKeys } from "@/hooks/use-billing"
@@ -111,12 +113,12 @@ export function EndContractDialog({ contract, onClose }: { contract: Contract; o
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="endedOn">{upcoming ? "Ngày hủy" : "Ngày kết thúc thực tế"}</Label>
-                <Input id="endedOn" type="date" value={endedOn} onChange={(event) => setEndedOn(event.target.value)}
+                <DateInput id="endedOn" value={endedOn} onValueChange={setEndedOn}
                   min={upcoming ? today : contract.startDate} max={today} required readOnly={upcoming} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="dueDate">Hạn thanh toán</Label>
-                <Input id="dueDate" name="dueDate" type="date" min={endedOn} />
+                <DateInput id="dueDate" name="dueDate" min={endedOn || undefined} />
               </div>
               {!upcoming && meterTypes.map((type) => (
                 <div key={type} className="space-y-2">
@@ -141,7 +143,7 @@ export function EndContractDialog({ contract, onClose }: { contract: Contract; o
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`amount-${id}`}>Số tiền (đồng)</Label>
-                    <Input id={`amount-${id}`} name={`amount-${id}`} type="number" min={1} max={1000000000} step={1} required />
+                    <MoneyInput id={`amount-${id}`} name={`amount-${id}`} min={1} max={1_000_000_000} required />
                   </div>
                   <Button type="button" variant="outline" aria-label={`Bỏ khoản ${index + 1}`} onClick={() => setCharges(charges.filter((charge) => charge !== id))}>Bỏ</Button>
                 </div>

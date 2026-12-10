@@ -13,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
@@ -180,29 +182,19 @@ export function ChargeTypeDialog({ open, onOpenChange, chargeType }: ChargeTypeD
 
           <div className="space-y-2">
             <Label htmlFor="unit-price">Đơn giá (đồng)</Label>
-            <Input
+            <MoneyInput
               id="unit-price"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={1_000_000_000}
-              step={1}
               value={unitPrice}
-              onChange={(event) => setUnitPrice(event.target.value)}
+              onValueChange={setUnitPrice}
+              placeholder="Ví dụ: 3.456"
               required
             />
-            <p className="text-xs text-muted-foreground">Số nguyên từ 0 đến 1.000.000.000 đồng.</p>
+            <p className="text-xs text-muted-foreground">Từ 0 đến 1.000.000.000 đồng.</p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="effective-from">Ngày hiệu lực</Label>
-            <Input
-              id="effective-from"
-              type="date"
-              value={effectiveFrom}
-              onChange={(event) => setEffectiveFrom(event.target.value)}
-              required
-            />
+            <DateInput id="effective-from" value={effectiveFrom} onValueChange={setEffectiveFrom} required />
           </div>
 
           <DialogFooter>

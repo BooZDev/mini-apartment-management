@@ -6,7 +6,7 @@ import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -101,13 +101,13 @@ function ExpensesContent({ user }: { user: User }) {
           <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
             <div className="space-y-2">
               <Label htmlFor="expenses-from-date">Từ ngày</Label>
-              <Input id="expenses-from-date" type="date" value={draft.fromDate ?? ""}
-                onChange={(event) => setDraft({ ...draft, fromDate: event.target.value || undefined })} />
+              <DateInput id="expenses-from-date" className="w-40" value={draft.fromDate ?? ""}
+                onValueChange={(value) => setDraft((current) => ({ ...current, fromDate: value || undefined }))} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="expenses-to-date">Đến ngày</Label>
-              <Input id="expenses-to-date" type="date" value={draft.toDate ?? ""} min={draft.fromDate}
-                onChange={(event) => setDraft({ ...draft, toDate: event.target.value || undefined })} />
+              <DateInput id="expenses-to-date" className="w-40" value={draft.toDate ?? ""} min={draft.fromDate}
+                onValueChange={(value) => setDraft((current) => ({ ...current, toDate: value || undefined }))} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="expenses-filter-category">Loại chi</Label>

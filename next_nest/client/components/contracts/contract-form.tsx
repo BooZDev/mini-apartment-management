@@ -8,13 +8,15 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { invoiceKeys } from "@/hooks/use-invoices"
 import { occupantKeys } from "@/hooks/use-occupants"
 import { roomKeys } from "@/hooks/use-rooms"
 import { api, errorCode, errorMessage, fieldErrors, type ApiData } from "@/lib/api"
-import { formatDateRange } from "@/lib/format"
+import { formatDateRange, todayIsoDate } from "@/lib/format"
 import type { InvoiceSummary } from "@/lib/types/billing"
 import type { Room } from "@/lib/types/room"
 
@@ -198,11 +200,11 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
             <CardHeader><CardTitle>Thông tin hợp đồng</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Field name="contractNumber" label="Số hợp đồng giấy" maxLength={50} defaultValue={contract?.contractNumber ?? ""} error={errors.contractNumber} />
-              <Field name="signedOn" label="Ngày ký" type="date" required defaultValue={contract?.signedOn} error={errors.signedOn} />
-              <Field name="startDate" label="Ngày bắt đầu thuê" type="date" required defaultValue={contract?.startDate} error={errors.startDate} />
-              <Field name="endDate" label="Ngày kết thúc thuê" type="date" required defaultValue={contract?.endDate} error={errors.endDate} />
-              <Field name="monthlyRent" label="Giá thuê hàng tháng (đồng)" type="number" min={1} max={1_000_000_000} required defaultValue={contract?.monthlyRent ?? (room.listedPrice || undefined)} error={errors.monthlyRent} />
-              <Field name="deposit" label="Tiền đặt cọc (đồng)" type="number" min={0} max={1_000_000_000} required defaultValue={contract?.deposit} error={errors.deposit} />
+              <DateField name="signedOn" label="Ngày ký" required defaultValue={contract?.signedOn} error={errors.signedOn} />
+              <DateField name="startDate" label="Ngày bắt đầu thuê" required defaultValue={contract?.startDate} error={errors.startDate} />
+              <DateField name="endDate" label="Ngày kết thúc thuê" required defaultValue={contract?.endDate} error={errors.endDate} />
+              <MoneyField name="monthlyRent" label="Giá thuê hàng tháng (đồng)" required defaultValue={contract?.monthlyRent ?? (room.listedPrice || undefined)} error={errors.monthlyRent} />
+              <MoneyField name="deposit" label="Tiền đặt cọc (đồng)" required defaultValue={contract?.deposit} error={errors.deposit} />
               <Field name="rentCycleMonths" label="Chu kỳ thu tiền phòng (tháng)" type="number" min={1} max={12} step={1} required defaultValue={contract?.rentCycleMonths ?? 1} error={errors.rentCycleMonths} />
               <p className="self-center text-sm text-muted-foreground">Từ 2 tháng, tiền phòng được lập hóa đơn riêng đầu chu kỳ. Điện, nước và dịch vụ vẫn thu hàng tháng.</p>
               {meters.map(({ meterType, label }, index) => (
@@ -218,7 +220,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
               <CardHeader><CardTitle>Người đứng tên hợp đồng</CardTitle></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <Field name="fullName" label="Họ và tên" required maxLength={100} error={errors["primaryTenant.fullName"]} />
-                <Field name="dateOfBirth" label="Ngày sinh" type="date" required error={errors["primaryTenant.dateOfBirth"]} />
+                <DateField name="dateOfBirth" label="Ngày sinh" required max={todayIsoDate()} error={errors["primaryTenant.dateOfBirth"]} />
                 <Field name="idNumber" label="Số căn cước công dân" inputMode="numeric" pattern="[0-9]{12}" required error={errors["primaryTenant.idNumber"]} />
                 <Field name="phone" label="Số điện thoại" type="tel" pattern="0[0-9]{9}" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={suggesting} error={errors["primaryTenant.phone"]} />
                 <Field name="hometown" label="Quê quán" required maxLength={200} error={errors["primaryTenant.hometown"]} />
@@ -289,6 +291,34 @@ function Field({ name, label, error, ...props }: React.ComponentProps<typeof Inp
     <div className="space-y-2">
       <Label htmlFor={name}>{label}{props.required ? " *" : ""}</Label>
       <Input id={name} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...props} />
+      {error && <p id={`${name}-error`} className="text-sm text-destructive">{error}</p>}
+    </div>
+  )
+}
+
+function DateField({ name, label, error, ...props }: React.ComponentProps<typeof DateInput> & {
+  name: string
+  label: string
+  error?: string
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}{props.required ? " *" : ""}</Label>
+      <DateInput id={name} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...props} />
+      {error && <p id={`${name}-error`} className="text-sm text-destructive">{error}</p>}
+    </div>
+  )
+}
+
+function MoneyField({ name, label, error, ...props }: React.ComponentProps<typeof MoneyInput> & {
+  name: string
+  label: string
+  error?: string
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}{props.required ? " *" : ""}</Label>
+      <MoneyInput id={name} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...props} />
       {error && <p id={`${name}-error`} className="text-sm text-destructive">{error}</p>}
     </div>
   )

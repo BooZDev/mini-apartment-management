@@ -10,8 +10,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MonthInput } from "@/components/ui/month-input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useExportRevenueReport, useRevenueReport } from "@/hooks/use-revenue-report"
@@ -154,8 +154,7 @@ function RevenueReportContent() {
     const err = validateRange(fromMonth, toMonth)
     if (err) {
       setRangeError(err)
-      const field = form.elements.namedItem(err.field)
-      if (field instanceof HTMLInputElement) field.focus()
+      form.querySelector<HTMLButtonElement>(`#${err.field}`)?.focus()
       return
     }
     setRangeError(null)
@@ -210,22 +209,20 @@ function RevenueReportContent() {
           >
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="fromMonth">Từ tháng</Label>
-              <Input
+              <MonthInput
                 id="fromMonth"
                 name="fromMonth"
-                type="month"
-                autoComplete="off"
+                aria-label="Từ tháng"
                 defaultValue={appliedRange.fromMonth}
                 {...fieldProps("fromMonth")}
               />
             </div>
             <div className="grid gap-1.5 sm:w-48">
               <Label htmlFor="toMonth">Đến tháng</Label>
-              <Input
+              <MonthInput
                 id="toMonth"
                 name="toMonth"
-                type="month"
-                autoComplete="off"
+                aria-label="Đến tháng"
                 defaultValue={appliedRange.toMonth}
                 {...fieldProps("toMonth")}
               />
