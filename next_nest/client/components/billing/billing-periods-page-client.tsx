@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  AlertCircle,
   CalendarClock,
   CalendarPlus,
   ChevronLeft,
@@ -10,11 +11,23 @@ import {
   Pencil,
   ReceiptText,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
+import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -22,7 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useBillingPeriods, useBillingSettings } from "@/hooks/use-billing"
+import { useBillingPeriods, useBillingSettings, useDeleteBillingPeriod } from "@/hooks/use-billing"
 import { errorMessage } from "@/lib/api"
 import { STATUS_TONE } from "@/lib/status-tone"
 import { formatVnDate, formatVnDateTime } from "@/lib/format"
@@ -91,6 +104,9 @@ function BillingPeriodsContent({ user }: { user: User }) {
   const [periodDialogOpen, setPeriodDialogOpen] = useState(false)
   const [editingPeriod, setEditingPeriod] = useState<BillingPeriod | null>(null)
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<BillingPeriod | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const deleteMutation = useDeleteBillingPeriod()
 
   const periodsQuery = useBillingPeriods({ page, pageSize })
   const settingsQuery = useBillingSettings()
@@ -107,6 +123,24 @@ function BillingPeriodsContent({ user }: { user: User }) {
   const openEditDialog = (period: BillingPeriod) => {
     setEditingPeriod(period)
     setPeriodDialogOpen(true)
+  }
+
+  const openDeleteDialog = (period: BillingPeriod) => {
+    setDeleteError(null)
+    setDeleteTarget(period)
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    setDeleteError(null)
+    deleteMutation.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        toast.success(`Đã xóa kỳ thu tháng ${formatBillingPeriod(deleteTarget.period)}`)
+        setDeleteTarget(null)
+      },
+      // PERIOD_IN_USE, PERIOD_ALREADY_ISSUED: API đã có thông báo tiếng Việt, giữ hộp thoại để người dùng đọc
+      onError: (error) => setDeleteError(errorMessage(error, "Không xóa được kỳ thu. Hãy tải lại trang rồi thử lại.")),
+    })
   }
 
   return (
@@ -298,6 +332,19 @@ function BillingPeriodsContent({ user }: { user: User }) {
                             </Tooltip>
                           </TooltipProvider>
                         )}
+
+                        {canEditThisPeriod && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => openDeleteDialog(period)}
+                          >
+                            <Trash2 className="mr-1 size-3.5" />
+                            Xóa kỳ
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -372,6 +419,42 @@ function BillingPeriodsContent({ user }: { user: User }) {
         onOpenChange={setSettingsDialogOpen}
         settings={settings}
       />
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && !deleteMutation.isPending && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa kỳ thu tháng {formatBillingPeriod(deleteTarget?.period)}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Kỳ có ngày thu {formatVnDate(deleteTarget?.billingDate)}, hạn thanh toán{" "}
+              {formatVnDate(deleteTarget?.dueDate)} sẽ bị xóa. Chỉ xóa được kỳ chưa ghi chỉ số công tơ, chưa có
+              khoản phát sinh và chưa phát hành hóa đơn. Sau khi xóa có thể lên lịch lại tháng này.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                // Giữ hộp thoại tới khi xóa xong để khóa nút và hiện lỗi nếu có
+                event.preventDefault()
+                confirmDelete()
+              }}
+            >
+              {deleteMutation.isPending ? "Đang xóa..." : "Xóa kỳ thu"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

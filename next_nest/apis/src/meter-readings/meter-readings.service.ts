@@ -75,9 +75,13 @@ export class MeterReadingsService {
   // MTR-02 Ghi chỉ số nhiều phòng: lưu tất cả hoặc không lưu dòng nào
   async save(dto: SaveMeterReadingsDto, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      const period = await selectOne<{ id: string }>(manager, `select id from public.billing_periods where period = $1`, [
-        dto.period,
-      ]);
+      // Khóa chia sẻ kỳ đến hết giao dịch: Kế toán xóa kỳ (BIL-09) cùng lúc thì một bên phải chờ bên kia,
+      // không còn cảnh xóa kỳ xong mà chỉ số vẫn được ghi vào tháng đó
+      const period = await selectOne<{ id: string }>(
+        manager,
+        `select id from public.billing_periods where period = $1 for share`,
+        [dto.period],
+      );
       if (!period) throw new AppException('PERIOD_NOT_FOUND');
 
       const rows = await this.buildRows(manager, dto.period);

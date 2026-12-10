@@ -124,6 +124,10 @@ export const ERROR_CODES = {
     status: 409,
     message: 'Đã có hóa đơn phát hành trong kỳ này',
   },
+  PERIOD_IN_USE: {
+    status: 409,
+    message: 'Kỳ đã có chỉ số công tơ hoặc khoản phát sinh nên không xóa được',
+  },
   INVOICE_ALREADY_PAID: { status: 409, message: 'Hóa đơn đã được thanh toán đủ' },
   AMOUNT_EXCEEDS_BALANCE: { status: 409, message: 'Số tiền vượt quá số còn nợ' },
   IDEMPOTENCY_KEY_REUSED: {

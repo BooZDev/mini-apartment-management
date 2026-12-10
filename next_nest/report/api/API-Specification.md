@@ -258,6 +258,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | BIL-06 | POST | `/billing-periods/{periodId}/extra-charges` | Thêm khoản phát sinh | MANAGER |
 | BIL-07 | DELETE | `/billing-periods/{periodId}/extra-charges/{extraChargeId}` | Xóa khoản phát sinh chưa phát hành | MANAGER |
 | BIL-08 | PATCH | `/billing-periods/{periodId}` | Sửa lịch thu của kỳ | ACCOUNTANT |
+| BIL-09 | DELETE | `/billing-periods/{periodId}` | Xóa kỳ thu chưa dùng | ACCOUNTANT |
 | SET-01 | GET | `/billing-settings` | Xem thiết lập lịch thu mặc định của tòa | ACCOUNTANT, MANAGER, OWNER |
 | SET-02 | PUT | `/billing-settings` | Cập nhật thiết lập lịch thu mặc định | ACCOUNTANT |
 | INV-01 | GET | `/invoices` | Danh sách hóa đơn | MANAGER, OWNER, ACCOUNTANT |
@@ -784,6 +785,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `ADJUSTMENT_CREATED`, `ADJUSTMENT_APPROVED`, `ADJUSTMENT_REJECTED` | ADJ-01, ADJ-03, ADJ-04 |
 | `CHARGE_TYPE_CREATED`, `CHARGE_TYPE_UPDATED`, `PRICE_CREATED`, `PRICE_DELETED` | CHG-02, CHG-03, CHG-05, CHG-06 |
 | `EXTRA_CHARGE_CREATED`, `EXTRA_CHARGE_DELETED` | BIL-06, BIL-07 |
+| `BILLING_PERIOD_DELETED` | BIL-09 |
 | `EXPENSE_CREATED` | EXP-04 |
 | `PERSONAL_DATA_VIEWED`, `PERSONAL_DATA_EXPORTED` | OCC-03, OCC-06 |
 | `PERSONAL_DATA_ANONYMIZED` | Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân (mục 5.5; người thực hiện là hệ thống) |
@@ -1663,6 +1665,26 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Lỗi**: `PERIOD_ALREADY_ISSUED` (409: kỳ đã có hóa đơn phát hành), `VALIDATION_ERROR` (400), `PERIOD_NOT_FOUND` (404).
 
+#### BIL-09 Xóa kỳ thu chưa dùng
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `DELETE /api/v1/billing-periods/{periodId}` |
+| Vai trò | ACCOUNTANT |
+
+Dùng khi Kế toán lên lịch nhầm tháng: BIL-08 không đổi được `period`, nên xóa kỳ nhầm rồi lên lịch lại kỳ đúng bằng BIL-02.
+
+**Phản hồi**: `204`, không có nội dung.
+
+**Lỗi**: `PERIOD_NOT_FOUND` (404), `PERIOD_ALREADY_ISSUED` (409: kỳ đã có hóa đơn phát hành), `PERIOD_IN_USE` (409: kỳ đã có chỉ số công tơ hoặc khoản phát sinh), `FORBIDDEN` (403).
+
+**Quy tắc xử lý** (một giao dịch):
+
+1. Khóa kỳ để không có thao tác ghi chỉ số (MTR-02), thêm khoản phát sinh (BIL-06) hay phát hành (BIL-05) chen vào giữa lúc kiểm tra và lúc xóa.
+2. Kỳ đã có hóa đơn: `PERIOD_ALREADY_ISSUED`. Hóa đơn là chứng từ, không xóa (BR-25).
+3. Kỳ đã có chỉ số công tơ (MTR-02) hoặc khoản phát sinh (BIL-06): `PERIOD_IN_USE`. Khoản phát sinh do Quản lý xóa trước bằng BIL-07; chỉ số đã ghi là số liệu thật của tháng nên kỳ đó giữ lại.
+4. Xóa kỳ, ghi nhật ký `BILLING_PERIOD_DELETED` kèm tháng thu, ngày thu, hạn thanh toán của kỳ đã xóa. Tháng đó lên lịch lại được bằng BIL-02.
+
 #### SET-01 Xem, SET-02 Cập nhật thiết lập lịch thu mặc định
 
 | Mục | Nội dung |
@@ -2149,7 +2171,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `SELF_APPROVAL_NOT_ALLOWED` | 403 | "Bạn không thể tự duyệt yêu cầu do chính mình gửi" | ADJ-03, PAY-07, MTR-05 |
 | `TENANT_READ_ONLY` | 403 | "Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem" | TEN-07, USR-09 |
 | `RESOURCE_NOT_FOUND` | 404 | "Không tìm thấy dữ liệu" | Mọi endpoint có `{id}` |
-| `PERIOD_NOT_FOUND` | 404 | "Kỳ hóa đơn không tồn tại" | MTR-02, BIL-04, BIL-05 |
+| `PERIOD_NOT_FOUND` | 404 | "Kỳ hóa đơn không tồn tại" | MTR-02, BIL-04, BIL-05, BIL-09 |
 | `USERNAME_TAKEN` | 409 | "Tên đăng nhập đã tồn tại" | USR-02, CTR-02 |
 | `LAST_SYSTEM_ADMIN` | 409 | "Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động" | USR-05, USR-06 |
 | `CANNOT_LOCK_SELF` | 409 | "Bạn không thể tự khóa tài khoản của mình" | USR-06 |
@@ -2180,7 +2202,8 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `METER_READING_LOCKED` | 409 | "Hóa đơn kỳ này đã phát hành, hãy dùng phiếu điều chỉnh" | MTR-02, MTR-03, MTR-05 |
 | `METER_REPLACEMENT_EXISTS` | 409 | "Kỳ này đã có phiếu thay công tơ chờ duyệt hoặc đã duyệt cho công tơ này" | MTR-03 |
 | `PERIOD_ALREADY_EXISTS` | 409 | "Kỳ hóa đơn đã tồn tại" | BIL-02 |
-| `PERIOD_ALREADY_ISSUED` | 409 | "Đã có hóa đơn phát hành trong kỳ này" | BIL-06, BIL-07, BIL-08, CTR-05 |
+| `PERIOD_ALREADY_ISSUED` | 409 | "Đã có hóa đơn phát hành trong kỳ này" | BIL-06, BIL-07, BIL-08, BIL-09, CTR-05 |
+| `PERIOD_IN_USE` | 409 | "Kỳ đã có chỉ số công tơ hoặc khoản phát sinh nên không xóa được" | BIL-09 |
 | `INVOICE_ALREADY_PAID` | 409 | "Hóa đơn đã được thanh toán đủ" | PAY-01 |
 | `AMOUNT_EXCEEDS_BALANCE` | 409 | "Số tiền vượt quá số còn nợ" (kèm số còn nợ) | PAY-01, REF-01 |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | "Yêu cầu trùng mã nhưng khác nội dung" | PAY-01, CTR-02, BIL-05, REF-01 |

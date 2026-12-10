@@ -56,6 +56,11 @@ export async function updateBillingPeriod(
   return res.data.data
 }
 
+// BIL-09: Kế toán xóa kỳ lên lịch nhầm (chưa có hóa đơn, chỉ số, khoản phát sinh)
+export async function deleteBillingPeriod(periodId: string): Promise<void> {
+  await api.delete(`/billing-periods/${periodId}`)
+}
+
 // SET-01: Xem thiết lập lịch thu mặc định của tòa
 export async function getBillingSettings(): Promise<BillingSettings> {
   const res = await api.get<ApiData<BillingSettings>>("/billing-settings")

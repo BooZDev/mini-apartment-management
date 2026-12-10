@@ -35,6 +35,15 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Header bảo mật
+
+`next.config.ts` gắn cho mọi trang các header: `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+
+- Trang không nhúng được vào iframe của trang khác (chống clickjacking).
+- Trình duyệt chỉ được gọi tới chính trang và địa chỉ API lấy từ `NEXT_PUBLIC_API_URL` **lúc build**. Đổi địa chỉ API thì phải build lại (Vercel, Docker đều vậy).
+- Thêm dịch vụ bên ngoài (font, ảnh, script, API khác) thì khai báo thêm nguồn trong `contentSecurityPolicy` của `next.config.ts`, nếu không trình duyệt sẽ chặn và báo trong console.
+- Không dùng `eval`, `new Function`. Zod được đặt `jitless` ở `app/providers.tsx` vì lý do này.
+
 ## Kiểm tra gia hạn và thanh lý hợp đồng (US-09)
 
 Dùng dữ liệu thử và đăng nhập bằng vai trò Quản lý. Vào **Hợp đồng thuê**, mở một hợp đồng rồi kiểm tra:

@@ -5,9 +5,14 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 import axios from "axios"
 import { ThemeProvider } from "next-themes"
 import { useState } from "react"
+import { z } from "zod"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { authKeys } from "@/hooks/use-auth"
+
+// CSP không cho chạy eval (next.config.ts). Không có dòng này, Zod vẫn thử new Function một lần,
+// trình duyệt chặn và ghi thành vi phạm CSP dù Zod tự chuyển sang cách kiểm thường
+z.config({ jitless: true })
 
 // Lỗi 4xx là lỗi nghiệp vụ, thử lại không có ích
 function shouldRetry(failureCount: number, error: unknown) {
