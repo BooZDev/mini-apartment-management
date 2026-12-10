@@ -184,34 +184,33 @@ export class MeterReadingsService {
         where calculation_method = 'METER' and is_active order by meter_type`,
     );
     const roomIds = contracts.map((c) => c.room_id);
-    const [current, previous, issued, replacements] = await Promise.all([
-      selectRows<ReadingRow>(
-        manager,
-        `select m.*, u.full_name as recorded_by_name from public.meter_readings m
-           join public.users u on u.id = m.recorded_by
-          where m.period = $1 and m.room_id = any($2::uuid[])`,
-        [period, roomIds],
-      ),
-      selectRows<ReadingRow>(
-        manager,
-        `select room_id, meter_type, current_reading from public.meter_readings
-          where period = $1 and room_id = any($2::uuid[])`,
-        [previousPeriod(period), roomIds],
-      ),
-      selectRows<{ room_id: string }>(
-        manager,
-        `select i.room_id from public.invoices i join public.billing_periods bp on bp.id = i.period_id
-          where bp.period = $1 and i.invoice_type = 'MONTHLY'`,
-        [period],
-      ),
-      selectRows<ReplacementRow>(
-        manager,
-        `select id, room_id, meter_type, status, replaced_on, old_final_reading, new_start_reading
-           from public.meter_replacements
-          where period = $1 and room_id = any($2::uuid[]) and status <> 'REJECTED'`,
-        [period, roomIds],
-      ),
-    ]);
+    // Chạy lần lượt: MTR-02 gọi hàm này trong giao dịch, manager chỉ có một kết nối, gửi chồng truy vấn thì pg 9 báo lỗi
+    const current = await selectRows<ReadingRow>(
+      manager,
+      `select m.*, u.full_name as recorded_by_name from public.meter_readings m
+         join public.users u on u.id = m.recorded_by
+        where m.period = $1 and m.room_id = any($2::uuid[])`,
+      [period, roomIds],
+    );
+    const previous = await selectRows<ReadingRow>(
+      manager,
+      `select room_id, meter_type, current_reading from public.meter_readings
+        where period = $1 and room_id = any($2::uuid[])`,
+      [previousPeriod(period), roomIds],
+    );
+    const issued = await selectRows<{ room_id: string }>(
+      manager,
+      `select i.room_id from public.invoices i join public.billing_periods bp on bp.id = i.period_id
+        where bp.period = $1 and i.invoice_type = 'MONTHLY'`,
+      [period],
+    );
+    const replacements = await selectRows<ReplacementRow>(
+      manager,
+      `select id, room_id, meter_type, status, replaced_on, old_final_reading, new_start_reading
+         from public.meter_replacements
+        where period = $1 and room_id = any($2::uuid[]) and status <> 'REJECTED'`,
+      [period, roomIds],
+    );
     const issuedRooms = new Set(issued.map((r) => r.room_id));
 
     return contracts.flatMap((contract) =>

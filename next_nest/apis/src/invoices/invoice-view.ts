@@ -98,16 +98,24 @@ export async function loadInvoice(
   );
   if (!row) throw new AppException('RESOURCE_NOT_FOUND');
 
-  const [lines, adjustments, payments, refunds] = await Promise.all([
-    invoiceLines(manager, invoiceId),
-    selectRows<AdjustmentRow>(
-      manager,
-      `${ADJUSTMENT_SELECT} where a.invoice_id = $1 ${tenant ? `and a.status = 'APPROVED'` : ''} order by a.requested_at`,
-      [invoiceId],
-    ),
-    selectRows<PaymentRow>(manager, `${PAYMENT_SELECT} where p.invoice_id = $1 order by p.recorded_at`, [invoiceId]),
-    selectRows<RefundRow>(manager, `${REFUND_SELECT} where f.invoice_id = $1 order by f.recorded_at`, [invoiceId]),
-  ]);
+  // Chạy lần lượt: thanh lý hợp đồng gọi hàm này trong giao dịch, manager chỉ có một kết nối,
+  // gửi chồng truy vấn thì pg 9 báo lỗi
+  const lines = await invoiceLines(manager, invoiceId);
+  const adjustments = await selectRows<AdjustmentRow>(
+    manager,
+    `${ADJUSTMENT_SELECT} where a.invoice_id = $1 ${tenant ? `and a.status = 'APPROVED'` : ''} order by a.requested_at`,
+    [invoiceId],
+  );
+  const payments = await selectRows<PaymentRow>(
+    manager,
+    `${PAYMENT_SELECT} where p.invoice_id = $1 order by p.recorded_at`,
+    [invoiceId],
+  );
+  const refunds = await selectRows<RefundRow>(
+    manager,
+    `${REFUND_SELECT} where f.invoice_id = $1 order by f.recorded_at`,
+    [invoiceId],
+  );
 
   return {
     ...toInvoiceSummary(row),
