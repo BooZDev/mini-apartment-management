@@ -977,7 +977,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 
 **Phản hồi**: `200`, `data.temporaryPassword` (chỉ trả một lần). Tài khoản có `mustChangePassword = true`; mọi phiên của tài khoản bị hủy.
 
-**Lỗi**: `FORBIDDEN` (403) khi MANAGER đặt lại mật khẩu cho tài khoản không phải người thuê (tài khoản nhân viên do SYSTEM_ADMIN đặt lại); `CANNOT_RESET_SELF` (409).
+**Lỗi**: `FORBIDDEN` (403) khi MANAGER đặt lại mật khẩu cho tài khoản không phải người thuê (tài khoản nhân viên do SYSTEM_ADMIN đặt lại); `CANNOT_RESET_SELF` (409); `CANNOT_RESET_LOCKED` (409) khi tài khoản đang bị khóa, gồm khóa tay (USR-06) và người thuê có hợp đồng đã kết thúc quá 30 ngày. Tài khoản người thuê đang chỉ xem (`READ_ONLY`) vẫn đặt lại được.
 
 #### USR-09 Cập nhật thông tin cá nhân
 
@@ -2154,6 +2154,7 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `LAST_SYSTEM_ADMIN` | 409 | "Hệ thống phải còn ít nhất một Quản trị hệ thống đang hoạt động" | USR-05, USR-06 |
 | `CANNOT_LOCK_SELF` | 409 | "Bạn không thể tự khóa tài khoản của mình" | USR-06 |
 | `CANNOT_RESET_SELF` | 409 | "Hãy dùng chức năng đổi mật khẩu" | USR-08 |
+| `CANNOT_RESET_LOCKED` | 409 | "Tài khoản đang bị khóa. Hãy mở khóa trước khi đặt lại mật khẩu" | USR-08 |
 | `TENANT_ACCOUNT_NOT_EDITABLE` | 409 | "Không đổi vai trò của tài khoản người thuê" | USR-05 |
 | `TENANT_ACCESS_EXPIRED` | 409 | "Hợp đồng đã kết thúc quá 30 ngày, không mở khóa được" | USR-07 |
 | `ROOM_CODE_TAKEN` | 409 | "Mã phòng đã tồn tại" | ROOM-02, ROOM-04 |

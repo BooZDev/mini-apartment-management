@@ -39,6 +39,10 @@ export const ERROR_CODES = {
   },
   CANNOT_LOCK_SELF: { status: 409, message: 'Bạn không thể tự khóa tài khoản của mình' },
   CANNOT_RESET_SELF: { status: 409, message: 'Hãy dùng chức năng đổi mật khẩu' },
+  CANNOT_RESET_LOCKED: {
+    status: 409,
+    message: 'Tài khoản đang bị khóa. Hãy mở khóa trước khi đặt lại mật khẩu',
+  },
   TENANT_ACCOUNT_NOT_EDITABLE: {
     status: 409,
     message: 'Không đổi vai trò của tài khoản người thuê',
