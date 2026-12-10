@@ -10,6 +10,7 @@ import {
   ClipboardList,
   FileDiff,
   FileText,
+  Gauge,
   HandCoins,
   KeyRound,
   LogOut,
@@ -158,6 +159,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         icon: Zap,
         ready: true,
         visible: (u) => u.roles.includes("MANAGER"),
+      },
+      {
+        label: "Phiếu thay công tơ",
+        href: "/meter-replacements",
+        icon: Gauge,
+        ready: true,
+        visible: (u) => hasAnyRole(u.roles, ["MANAGER", "OWNER", "ACCOUNTANT"]),
       },
       {
         label: "Bảng giá khoản thu",
