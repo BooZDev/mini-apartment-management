@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, CalendarPlus, KeyRound, Pencil, Users } from "lucide-react"
+import { ArrowLeft, CalendarPlus, KeyRound, Layers, Pencil, Users } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
@@ -15,6 +15,7 @@ import { ResetPasswordDialog, type ResetPasswordTarget } from "@/components/user
 import { ContractDetailView } from "./contract-detail-view"
 import { EndContractDialog } from "./end-contract-dialog"
 import { RenewContractDialog } from "./renew-contract-dialog"
+import { UpdateServicesDialog } from "./update-services-dialog"
 
 const BREADCRUMBS = [
   { label: "Quản lý vận hành" },
@@ -44,7 +45,7 @@ function BackLink() {
 function ContractDetailContent({ user, contractId }: { user: User; contractId: string }) {
   const contractQuery = useContract(contractId)
   const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null)
-  const [lifecycleAction, setLifecycleAction] = useState<"renew" | "end" | null>(null)
+  const [lifecycleAction, setLifecycleAction] = useState<"renew" | "end" | "services" | null>(null)
   const canManage = canManageRooms(user.roles)
   const visibility = getOccupantVisibility(user.roles)
   const canViewOccupants = visibility === "FULL" || visibility === "BASIC"
@@ -92,6 +93,14 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
       <ContractDetailView
         contract={contract}
         title={title}
+        servicesAction={
+          canManage && contract.status !== "ENDED" ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setLifecycleAction("services")}>
+              <Layers className="size-4" />
+              Cập nhật dịch vụ
+            </Button>
+          ) : undefined
+        }
         actions={
           <>
             {canViewOccupants && contract.status !== "ENDED" && (
@@ -142,6 +151,7 @@ function ContractDetailContent({ user, contractId }: { user: User; contractId: s
       />
       {canManage && lifecycleAction === "renew" && <RenewContractDialog contract={contract} onClose={() => setLifecycleAction(null)} />}
       {canManage && lifecycleAction === "end" && <EndContractDialog contract={contract} onClose={() => setLifecycleAction(null)} />}
+      {canManage && lifecycleAction === "services" && <UpdateServicesDialog contract={contract} onClose={() => setLifecycleAction(null)} />}
       {canManage && <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} />}
     </div>
   )
