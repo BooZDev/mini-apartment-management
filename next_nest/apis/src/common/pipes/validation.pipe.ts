@@ -21,6 +21,9 @@ const CONSTRAINT_CODES: Record<string, DetailCode> = {
 
 // Lỗi giới hạn (khoảng giá trị, độ dài) chỉ có nghĩa khi giá trị đúng kiểu
 const LIMIT_CODES = new Set<DetailCode>([DetailCode.OUT_OF_RANGE, DetailCode.TOO_SHORT, DetailCode.TOO_LONG]);
+// @Length cũng là giới hạn độ dài nhưng không có mã riêng ở CONSTRAINT_CODES (giữ mã INVALID_FORMAT)
+const LIMIT_CONSTRAINTS = new Set(['isLength']);
+const isLimit = (name: string) => LIMIT_CONSTRAINTS.has(name) || LIMIT_CODES.has(CONSTRAINT_CODES[name]);
 
 type Context = { code?: string; message?: string };
 
@@ -39,7 +42,7 @@ export function validationDetails(errors: ValidationError[], parent = ''): Error
       // (class-validator ghi lỗi theo thứ tự ngược với thứ tự khai báo nên @Max đứng trước @IsInt)
       const name =
         names.find((n) => CONSTRAINT_CODES[n] === DetailCode.REQUIRED) ??
-        names.find((n) => !LIMIT_CODES.has(CONSTRAINT_CODES[n])) ??
+        names.find((n) => !isLimit(n)) ??
         names[0];
       const context = (error.contexts?.[name] ?? {}) as Context;
       const unknownField = name === 'whitelistValidation';

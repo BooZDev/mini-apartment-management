@@ -469,6 +469,8 @@ const VALUE_LABELS: Record<string, string> = {
   ELECTRICITY: "Điện",
   WATER: "Nước",
 }
+// Chữ người dùng gõ (mã phòng, tên, ghi chú...) giữ nguyên, không dịch dù trùng một mã giá trị như CASH
+const FREE_TEXT_FIELDS = new Set(["addendumNumber", "category", "code", "contractNumber", "description", "email", "endNote", "fullName", "hometown", "invoiceCode", "name", "note", "phone", "reason", "receiptNumber", "refundNumber", "relationshipToPrimary", "roomCode", "targetInvoiceCode", "tenantUsername", "unit", "username"])
 
 function formatAuditValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return EMPTY
@@ -488,6 +490,7 @@ function formatAuditValue(key: string, value: unknown): string {
   const text = String(value)
   if (DATE_FIELDS.has(key)) return formatVnDate(text)
   if (key === "period") return formatBillingPeriod(text)
+  if (FREE_TEXT_FIELDS.has(key)) return text
   return VALUE_LABELS[text] ?? text
 }
 

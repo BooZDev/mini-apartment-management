@@ -841,7 +841,8 @@ function RecordPaymentDialogBody({
                   {form.formState.errors.payerSelection.message}
                 </p>
               ) : (
-                !activeInvoice && (
+                !activeInvoice &&
+                payerSelection !== OTHER_PAYER_VALUE && (
                   <p className="text-xs text-muted-foreground">
                     Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác để nhập tên.
                   </p>
