@@ -450,7 +450,8 @@ function RecordPaymentDialogBody({
         </DialogDescription>
       </DialogHeader>
 
-      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-5" noValidate>
+      {/* min-w-0: không để nội dung không xuống dòng kéo rộng cột lưới của hộp thoại trên màn hẹp */}
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="min-w-0 space-y-5" noValidate>
         {serverError && (
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
@@ -667,7 +668,7 @@ function RecordPaymentDialogBody({
         <div className="space-y-4">
           <p className="text-sm font-semibold">2. Thông tin khoản nộp</p>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Số tiền nộp */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -797,7 +798,7 @@ function RecordPaymentDialogBody({
           )}
 
           {/* Người nộp (BR-28, AC-18-01, AC-18-03, AC-18-04) */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className={cn("space-y-1.5", payerSelection !== OTHER_PAYER_VALUE && "sm:col-span-2")}>
               <Label htmlFor="payment-payer">
                 Người nộp <span className="text-destructive">*</span>
@@ -820,11 +821,7 @@ function RecordPaymentDialogBody({
                 >
                   <SelectValue
                     placeholder={
-                      !activeInvoice
-                        ? "Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác"
-                        : payersQuery.isPending
-                          ? "Đang tải danh sách người ở…"
-                          : "Chọn người nộp tiền"
+                      activeInvoice && payersQuery.isPending ? "Đang tải danh sách người ở…" : "Chọn người nộp tiền"
                     }
                   />
                 </SelectTrigger>
@@ -839,10 +836,16 @@ function RecordPaymentDialogBody({
                   <SelectItem value={OTHER_PAYER_VALUE}>Khác (nhập tên người nộp)</SelectItem>
                 </SelectContent>
               </Select>
-              {form.formState.errors.payerSelection && (
+              {form.formState.errors.payerSelection ? (
                 <p className="text-xs font-medium text-destructive">
                   {form.formState.errors.payerSelection.message}
                 </p>
+              ) : (
+                !activeInvoice && (
+                  <p className="text-xs text-muted-foreground">
+                    Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác để nhập tên.
+                  </p>
+                )
               )}
               {activeInvoice && payersQuery.isError && (
                 <p className="text-xs text-muted-foreground">
