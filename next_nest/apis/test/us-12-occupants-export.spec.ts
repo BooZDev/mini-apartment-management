@@ -135,9 +135,12 @@ describe('US-12: Xuất danh sách người ở ra Excel', () => {
     );
   });
 
-  it('vẫn xuất file Excel hợp lệ và ghi nhật ký count = 0 khi không có người ở', async () => {
+  it('vẫn xuất file Excel hợp lệ và ghi nhật ký count = 0, kèm mã phòng, khi không có người ở', async () => {
     const { service, query, auditLogsService } = setup();
-    query.mockResolvedValueOnce([]);
+    // Không có dòng người ở nào; mã phòng phải lấy từ bảng phòng
+    query.mockImplementation((sql: string) =>
+      Promise.resolve(/^\s*select code from public\.rooms/.test(sql) ? [{ code: 'P103' }] : []),
+    );
 
     const file = await service.export({ roomId: 'room-empty' }, CTX);
 
@@ -147,6 +150,7 @@ describe('US-12: Xuất danh sách người ở ra Excel', () => {
       CTX,
       expect.objectContaining({
         action: 'PERSONAL_DATA_EXPORTED',
+        summary: 'Xuất danh sách 0 người ở của phòng P103',
         after: { roomId: 'room-empty', includeMovedOut: false, count: 0 },
       }),
     );

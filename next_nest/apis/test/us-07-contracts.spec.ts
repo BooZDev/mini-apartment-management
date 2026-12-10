@@ -9,6 +9,7 @@ import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { Request } from 'express';
+import { Client } from 'pg';
 import request from 'supertest';
 import { AuditLogsModule } from 'src/audit-logs/audit-logs.module';
 import { Role } from 'src/auth/enums/role.enum';
@@ -986,6 +987,37 @@ describe('US-07: nhập hợp đồng đã ký giấy và cấp tài khoản ng�
       expect(ended.body.error).toMatchObject({ code: 'CONTRACT_ALREADY_ENDED', message: 'Hợp đồng đã kết thúc' });
       const missing = await updateContract(UNKNOWN_ID, { note: 'Thử sửa' }).expect(404);
       expect(missing.body.error.code).toBe('RESOURCE_NOT_FOUND');
+    });
+  });
+
+  describe('Truy vấn trong một giao dịch chạy lần lượt', () => {
+    // pg 8 tự xếp hàng truy vấn gửi chồng trên một kết nối và chỉ cảnh báo; pg 9 sẽ báo lỗi
+    it('sửa hợp đồng rồi trả chi tiết trong giao dịch không gửi truy vấn khi kết nối còn truy vấn chưa xong', async () => {
+      type Query = (this: Client, ...args: unknown[]) => unknown;
+      const original = Object.getOwnPropertyDescriptor(Client.prototype, 'query')?.value as Query;
+      const running = new WeakMap<Client, number>();
+      let overlaps = 0;
+      const watched: Query = function (this: Client, ...args: unknown[]) {
+        const count = running.get(this) ?? 0;
+        if (count > 0) overlaps++;
+        running.set(this, count + 1);
+        const settle = () => running.set(this, (running.get(this) ?? 1) - 1);
+        const result = original.apply(this, args);
+        if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') {
+          (result as PromiseLike<unknown>).then(settle, settle);
+        } else {
+          settle();
+        }
+        return result;
+      };
+      Object.defineProperty(Client.prototype, 'query', { value: watched, configurable: true, writable: true });
+      try {
+        const res = await updateContract(IDS.contract101, { note: 'Kiểm tra truy vấn chạy lần lượt' }).expect(200);
+        expect(res.body.data.occupants.length).toBeGreaterThan(0);
+      } finally {
+        Object.defineProperty(Client.prototype, 'query', { value: original, configurable: true, writable: true });
+      }
+      expect(overlaps).toBe(0);
     });
   });
 });

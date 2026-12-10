@@ -1,7 +1,8 @@
 // next_nest/apis/test/us-28-export-excel.spec.ts
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, StreamableFile } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import ExcelJS from 'exceljs';
 import { DataSource } from 'typeorm';
 import { Role } from 'src/auth/enums/role.enum';
 import { RoleGuard } from 'src/auth/guards/role/role.guard';
@@ -33,11 +34,40 @@ function makeRoleContext(roles?: Role[]): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
+// Bắt lỗi để kiểm đúng mã lỗi và mã HTTP, không chỉ kiểm "có lỗi"
+async function errorOf(promise: Promise<unknown>): Promise<AppException> {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(AppException);
+  return error as AppException;
+}
+
+function thrownBy(fn: () => unknown): AppException {
+  try {
+    fn();
+  } catch (e) {
+    expect(e).toBeInstanceOf(AppException);
+    return e as AppException;
+  }
+  throw new Error('Không có lỗi nào được ném ra');
+}
+
+async function readWorkbook(file: StreamableFile) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of file.getStream()) chunks.push(Buffer.from(chunk as Uint8Array));
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.concat(chunks) as unknown as ArrayBuffer);
+  return workbook;
+}
+
 describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
   let service: ReportsService;
   let controller: ReportsController;
   let guard: RoleGuard;
   let workbookSpy: jest.SpyInstance;
+  let vnTodaySpy: jest.SpyInstance;
 
   const owner = makeUser([Role.OWNER]);
   const accountant = makeUser([Role.ACCOUNTANT]);
@@ -120,7 +150,7 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
   ];
 
   beforeEach(async () => {
-    jest.spyOn(dateUtil, 'vnToday').mockReturnValue('2026-11-11');
+    vnTodaySpy = jest.spyOn(dateUtil, 'vnToday').mockReturnValue('2026-11-11');
     workbookSpy = jest
       .spyOn(excelUtil, 'buildWorkbook')
       .mockResolvedValue(Buffer.from('mock-xlsx-binary'));
@@ -316,17 +346,19 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
       .spyOn(service, 'occupancy')
       .mockResolvedValue({ expiringContracts: [] } as never);
 
+    const forbidden = async (type: string, user: CurrentUser) => {
+      const error = await errorOf(controller.export(type, {}, user));
+      expect(error.code).toBe('FORBIDDEN');
+      expect(error.getStatus()).toBe(403);
+    };
+
     // KT: chỉ debts
     await expect(controller.export('debts', {}, accountant)).resolves.toBeDefined();
-    await expect(controller.export('revenue', {}, accountant)).rejects.toThrow(AppException);
-    await expect(controller.export('profit', {}, accountant)).rejects.toThrow(AppException);
-    await expect(controller.export('occupancy', {}, accountant)).rejects.toThrow(AppException);
+    for (const type of ['revenue', 'profit', 'occupancy']) await forbidden(type, accountant);
 
     // QL: chỉ occupancy
     await expect(controller.export('occupancy', {}, manager)).resolves.toBeDefined();
-    await expect(controller.export('debts', {}, manager)).rejects.toThrow(AppException);
-    await expect(controller.export('revenue', {}, manager)).rejects.toThrow(AppException);
-    await expect(controller.export('profit', {}, manager)).rejects.toThrow(AppException);
+    for (const type of ['debts', 'revenue', 'profit']) await forbidden(type, manager);
 
     // CN: cả 4
     await expect(controller.export('debts', {}, owner)).resolves.toBeDefined();
@@ -337,15 +369,24 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
       controller.export('profit', { fromMonth: '2026-10', toMonth: '2026-10' }, owner),
     ).resolves.toBeDefined();
     await expect(controller.export('occupancy', {}, owner)).resolves.toBeDefined();
+
+    // Bị 403 thì không tạo file: chỉ 6 lần xuất hợp lệ (KT 1, QL 1, CN 4) gọi buildWorkbook
+    expect(workbookSpy).toHaveBeenCalledTimes(6);
   });
 
   // AC-28-07
-  it('AC-28-07: RoleGuard lớp ngoài cho ACCOUNTANT/OWNER/MANAGER, chặn TENANT và ADMIN', () => {
+  it('AC-28-07: RoleGuard lớp ngoài cho ACCOUNTANT/OWNER/MANAGER; TENANT, ADMIN bị 403; chưa đăng nhập bị 401', () => {
     expect(guard.canActivate(makeRoleContext([Role.ACCOUNTANT]))).toBe(true);
     expect(guard.canActivate(makeRoleContext([Role.OWNER]))).toBe(true);
     expect(guard.canActivate(makeRoleContext([Role.MANAGER]))).toBe(true);
-    expect(() => guard.canActivate(makeRoleContext([Role.TENANT]))).toThrow(AppException);
-    expect(() => guard.canActivate(makeRoleContext([Role.SYSTEM_ADMIN]))).toThrow(AppException);
+    for (const roles of [[Role.TENANT], [Role.SYSTEM_ADMIN]]) {
+      const error = thrownBy(() => guard.canActivate(makeRoleContext(roles)));
+      expect(error.code).toBe('FORBIDDEN');
+      expect(error.getStatus()).toBe(403);
+    }
+    const anonymous = thrownBy(() => guard.canActivate(makeRoleContext()));
+    expect(anonymous.code).toBe('UNAUTHENTICATED');
+    expect(anonymous.getStatus()).toBe(401);
   });
 
   // AC-28-08
@@ -361,34 +402,78 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
 
   // AC-28-09
   it('AC-28-09: tham số sai hoặc tham số lạ bị 400 VALIDATION_ERROR và không tạo file', async () => {
-    const invalidCalls: Array<[string, Record<string, unknown>, CurrentUser]> = [
-      ['revenue', { fromMonth: '2026-10' }, owner],
-      ['revenue', { fromMonth: '2026-13', toMonth: '2026-12' }, owner],
-      ['revenue', { fromMonth: '2026-11', toMonth: '2026-10' }, owner],
-      ['revenue', { fromMonth: '2026-01', toMonth: '2027-02' }, owner],
-      ['occupancy', { expiringWithinDays: '366' }, owner],
-      ['occupancy', { expiringWithinDays: '-1' }, owner],
-      ['debts', { pageSize: '101' }, accountant],
-      ['debts', { overdueOnly: 'abc' }, accountant],
-      ['debts', { sort: 'invalidField' }, accountant],
-      ['debts', { unknownParam: '123' }, accountant],
+    // Mỗi ca: loại báo cáo, tham số, người gọi, trường phải được chỉ ra trong chi tiết lỗi
+    const invalidCalls: Array<[string, Record<string, unknown>, CurrentUser, string]> = [
+      ['revenue', { fromMonth: '2026-10' }, owner, 'toMonth'],
+      ['revenue', { toMonth: '2026-10' }, owner, 'fromMonth'],
+      ['revenue', { fromMonth: '2026-13', toMonth: '2026-12' }, owner, 'fromMonth'],
+      ['revenue', { fromMonth: '2026-11', toMonth: '2026-10' }, owner, 'toMonth'],
+      ['revenue', { fromMonth: '2026-01', toMonth: '2027-02' }, owner, 'toMonth'],
+      ['revenue', { fromMonth: '2026-10', toMonth: '2026-10', foo: '1' }, owner, 'foo'],
+      ['occupancy', { expiringWithinDays: '366' }, owner, 'expiringWithinDays'],
+      ['occupancy', { expiringWithinDays: '-1' }, owner, 'expiringWithinDays'],
+      ['occupancy', { foo: '1' }, owner, 'foo'],
+      ['debts', { pageSize: '101' }, accountant, 'pageSize'],
+      ['debts', { overdueOnly: 'abc' }, accountant, 'overdueOnly'],
+      ['debts', { sort: 'invalidField' }, accountant, 'sort'],
+      ['debts', { unknownParam: '123' }, accountant, 'unknownParam'],
     ];
 
-    for (const [type, query, user] of invalidCalls) {
-      await expect(controller.export(type, query, user)).rejects.toThrow(AppException);
+    for (const [type, query, user, field] of invalidCalls) {
+      const error = await errorOf(controller.export(type, query, user));
+      expect({ type, query, code: error.code, status: error.getStatus() }).toEqual({
+        type,
+        query,
+        code: 'VALIDATION_ERROR',
+        status: 400,
+      });
+      expect(error.details).toEqual(expect.arrayContaining([expect.objectContaining({ field })]));
     }
     expect(workbookSpy).not.toHaveBeenCalled();
   });
 
   // AC-28-10
-  it('AC-28-10: tên file lấy ngày theo giờ Việt Nam từ vnToday (bao-cao-debts-20261111.xlsx)', async () => {
-    jest.spyOn(service, 'debts').mockResolvedValue({ data: [], meta: {} } as never);
-    jest.spyOn(dateUtil, 'vnToday').mockReturnValue('2026-11-11');
-
-    const file = await controller.export('debts', {}, accountant);
-    expect(file.getHeaders()).toMatchObject({
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      disposition: 'attachment; filename="bao-cao-debts-20261111.xlsx"',
+  it('AC-28-10: 23:30 UTC ngày 10/11/2026 tên file ghi ngày 11/11 giờ Việt Nam; file Excel thật có tiêu đề in đậm, cố định, cột số là số', async () => {
+    // Dùng vnToday và buildWorkbook thật; chỉ giả lập đồng hồ
+    vnTodaySpy.mockRestore();
+    workbookSpy.mockRestore();
+    jest.spyOn(service, 'debts').mockResolvedValue({ data: sampleDebts, meta: {} } as never);
+    jest.useFakeTimers({
+      now: new Date('2026-11-10T23:30:00Z'),
+      doNotFake: [
+        'hrtime', 'nextTick', 'performance', 'queueMicrotask', 'setImmediate', 'clearImmediate',
+        'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
+      ],
     });
+    try {
+      const file = await controller.export('debts', {}, accountant);
+      expect(file.getHeaders()).toMatchObject({
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        disposition: 'attachment; filename="bao-cao-debts-20261111.xlsx"',
+      });
+
+      // Biên: 16:59 UTC ngày 10/11 vẫn là 23:59 ngày 10/11 giờ Việt Nam; 17:00 UTC đã sang ngày 11/11
+      jest.setSystemTime(new Date('2026-11-10T16:59:00Z'));
+      expect((await controller.export('debts', {}, accountant)).getHeaders().disposition).toBe(
+        'attachment; filename="bao-cao-debts-20261110.xlsx"',
+      );
+      jest.setSystemTime(new Date('2026-11-10T17:00:00Z'));
+      expect((await controller.export('debts', {}, accountant)).getHeaders().disposition).toBe(
+        'attachment; filename="bao-cao-debts-20261111.xlsx"',
+      );
+
+      const sheet = (await readWorkbook(file)).getWorksheet('Công nợ');
+      expect(sheet).toBeDefined();
+      expect(sheet?.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+      expect(sheet?.getRow(1).font?.bold).toBe(true);
+      expect(sheet?.getRow(1).getCell(1).value).toBe('Phòng');
+      expect(sheet?.rowCount).toBe(5);
+      // Dòng P103: cột số hóa đơn, tổng còn nợ, nợ quá hạn là số, không phải chuỗi
+      const p103 = sheet?.getRow(2);
+      expect(p103?.getCell(1).value).toBe('P103');
+      expect([4, 5, 6].map((col) => p103?.getCell(col).value)).toEqual([2, 6_100_000, 2_500_000]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

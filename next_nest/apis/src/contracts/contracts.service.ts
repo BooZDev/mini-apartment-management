@@ -652,28 +652,27 @@ export class ContractsService {
   ) {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [services, renewals, occupants] = await Promise.all([
-      selectRows<ServiceRow>(
-        manager,
-        `select cs.contract_id, cs.charge_type_id, ct.name as charge_type_name, cs.quantity,
-                cs.from_period, cs.to_period
-           from public.contract_services cs
-           join public.charge_types ct on ct.id = cs.charge_type_id
-          where cs.contract_id = any($1::uuid[])
-          order by cs.from_period, ct.name`,
-        [ids],
-      ),
-      selectRows<RenewalRow>(
-        manager,
-        `select contract_id, addendum_number, signed_on, previous_end_date, new_end_date,
-                monthly_rent, rent_cycle_months, effective_from
-           from public.contract_renewals
-          where contract_id = any($1::uuid[])
-          order by effective_from`,
-        [ids],
-      ),
-      includeOccupants ? findOccupantsOfContracts(manager, ids, true) : Promise.resolve([]),
-    ]);
+    // Chạy lần lượt: trong giao dịch, manager chỉ có một kết nối, gửi chồng truy vấn thì pg 9 báo lỗi
+    const services = await selectRows<ServiceRow>(
+      manager,
+      `select cs.contract_id, cs.charge_type_id, ct.name as charge_type_name, cs.quantity,
+              cs.from_period, cs.to_period
+         from public.contract_services cs
+         join public.charge_types ct on ct.id = cs.charge_type_id
+        where cs.contract_id = any($1::uuid[])
+        order by cs.from_period, ct.name`,
+      [ids],
+    );
+    const renewals = await selectRows<RenewalRow>(
+      manager,
+      `select contract_id, addendum_number, signed_on, previous_end_date, new_end_date,
+              monthly_rent, rent_cycle_months, effective_from
+         from public.contract_renewals
+        where contract_id = any($1::uuid[])
+        order by effective_from`,
+      [ids],
+    );
+    const occupants = includeOccupants ? await findOccupantsOfContracts(manager, ids, true) : [];
 
     return rows.map((r) => ({
       id: r.id,
