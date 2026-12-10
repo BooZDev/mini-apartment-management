@@ -16,6 +16,8 @@ import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { CreateAdjustmentDialog } from "@/components/billing/create-adjustment-dialog"
 import { InvoiceLinesTable } from "@/components/billing/invoice-lines-table"
+import { CreateRefundDialog } from "@/components/refunds/create-refund-dialog"
+import { RefundDetailDialog } from "@/components/refunds/refund-detail-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -25,7 +27,7 @@ import { useInvoice } from "@/hooks/use-invoices"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatSignedVnd, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
 import { canViewBilling, hasAnyRole, type User } from "@/lib/types/auth"
-import { formatBillingPeriod, PAYMENT_METHOD_LABELS, REFUND_METHOD_LABELS } from "@/lib/types/billing"
+import { formatBillingPeriod, PAYMENT_METHOD_LABELS, REFUND_METHOD_LABELS, type Refund } from "@/lib/types/billing"
 import {
   ApprovalStatusBadge,
   InvoiceStatusBadge,
@@ -52,6 +54,11 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
   // ADJ-01: Kế toán lập phiếu điều chỉnh ngay trên hóa đơn đang xem
   const canCreateAdjustment = hasAnyRole(user.roles, ["ACCOUNTANT"])
   const [adjustmentOpen, setAdjustmentOpen] = useState(false)
+  // REF-01: Kế toán xử lý tiền trả thừa; REF-03: xem, in phiếu hoàn tiền đã lập
+  const canCreateRefund = hasAnyRole(user.roles, ["ACCOUNTANT"])
+  const [refundOpen, setRefundOpen] = useState(false)
+  const [viewingRefund, setViewingRefund] = useState<Refund | null>(null)
+  const [refundViewOpen, setRefundViewOpen] = useState(false)
 
   if (invoiceQuery.isPending) {
     return (
@@ -362,7 +369,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </CardContent>
       </Card>
 
-      {/* Phiếu hoàn tiền trả thừa (REF-01, chỉ xem theo dữ liệu INV-02) */}
+      {/* Phiếu hoàn tiền trả thừa theo dữ liệu INV-02; Kế toán lập phiếu mới (REF-01) */}
       {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
         <Card className="gap-4 rounded-2xl shadow-xs">
           <CardHeader>
@@ -375,6 +382,14 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                 ? `Còn ${formatVnd(invoice.refundDue)} trả thừa chưa hoàn: trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng.`
                 : "Phần trả thừa của hóa đơn này đã được xử lý xong."}
             </CardDescription>
+            {canCreateRefund && invoice.refundDue > 0 && (
+              <CardAction>
+                <Button type="button" variant="outline" size="sm" onClick={() => setRefundOpen(true)}>
+                  <Plus className="mr-1.5 size-4" />
+                  Lập phiếu hoàn tiền
+                </Button>
+              </CardAction>
+            )}
           </CardHeader>
           {invoice.refunds.length > 0 && (
             <CardContent>
@@ -392,7 +407,20 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                   <TableBody>
                     {invoice.refunds.map((refund) => (
                       <TableRow key={refund.id}>
-                        <TableCell className="font-medium tabular-nums">{refund.refundNumber}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto px-0 font-medium tabular-nums"
+                            aria-label={`Xem phiếu ${refund.refundNumber}`}
+                            onClick={() => {
+                              setViewingRefund(refund)
+                              setRefundViewOpen(true)
+                            }}
+                          >
+                            {refund.refundNumber}
+                          </Button>
+                        </TableCell>
                         <TableCell className="tabular-nums">{formatVnDate(refund.refundedOn)}</TableCell>
                         <TableCell>
                           <div>{REFUND_METHOD_LABELS[refund.method] ?? refund.method}</div>
@@ -437,6 +465,9 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
       {canCreateAdjustment && (
         <CreateAdjustmentDialog open={adjustmentOpen} onOpenChange={setAdjustmentOpen} invoice={invoice} />
       )}
+      {canCreateRefund && <CreateRefundDialog open={refundOpen} onOpenChange={setRefundOpen} invoice={invoice} />}
+      <RefundDetailDialog refund={viewingRefund} open={refundViewOpen} onOpenChange={setRefundViewOpen} />
+
     </div>
   )
 }

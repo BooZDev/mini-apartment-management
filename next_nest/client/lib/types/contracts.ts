@@ -15,6 +15,12 @@ export type ContractService = {
   toPeriod: string | null
 }
 
+/** Một dịch vụ đăng ký gửi lên khi lập hợp đồng (CTR-02) hoặc cập nhật từ một kỳ (CTR-05). */
+export type ContractServiceInput = {
+  chargeTypeId: string
+  quantity: number
+}
+
 /** Phụ lục gia hạn. */
 export type ContractRenewal = {
   addendumNumber: string | null

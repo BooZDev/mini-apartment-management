@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
@@ -19,6 +19,7 @@ import { api, errorCode, errorMessage, fieldErrors, type ApiData } from "@/lib/a
 import { formatDateRange, todayIsoDate } from "@/lib/format"
 import type { InvoiceSummary } from "@/lib/types/billing"
 import type { Room } from "@/lib/types/room"
+import { ServicesPicker, toServiceInputs, type ServiceSelection } from "./services-picker"
 
 const meters = [
   { meterType: "ELECTRICITY", label: "Chỉ số điện bàn giao" },
@@ -65,6 +66,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
   const [account, setAccount] = useState<TenantAccount | null>(null)
   const [cycleInvoice, setCycleInvoice] = useState<InvoiceSummary | null>(null)
   const [copied, setCopied] = useState(false)
+  const [services, setServices] = useState<ServiceSelection>({})
 
   async function suggestUsername() {
     setSuggesting(true)
@@ -112,6 +114,8 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
       invalid.rentCycleMonths = "Chu kỳ thu tiền phòng phải từ 1 đến 12 tháng"
     }
     meters.forEach(({ meterType }, index) => need(`initialReadings[${index}].reading`, read(meterType)))
+    const serviceResult = contractId ? null : toServiceInputs(services)
+    if (serviceResult && "error" in serviceResult) invalid.services = serviceResult.error
     if (!contractId) {
       need("primaryTenant.fullName", read("fullName"))
       need("primaryTenant.dateOfBirth", read("dateOfBirth"))
@@ -158,6 +162,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
             phone: phone.trim() || null,
           },
           tenantUsername: username.trim(),
+          services: serviceResult && "services" in serviceResult ? serviceResult.services : [],
         }
         const serialized = JSON.stringify(payload)
         if (attempt.current?.payload !== serialized) {
@@ -179,6 +184,8 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
       if (contractId) router.push("/rooms")
     } catch (error) {
       const fields = Object.fromEntries(fieldErrors(error).map(({ field, message }) => [field, message]))
+      const serviceError = fieldErrors(error).find(({ field }) => field.startsWith("services"))
+      if (serviceError) fields.services = serviceError.message
       const code = errorCode(error)
       if (code === "ID_NUMBER_TAKEN") fields["primaryTenant.idNumber"] = errorMessage(error)
       if (code === "USERNAME_TAKEN") fields.tenantUsername = errorMessage(error)
@@ -231,6 +238,20 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
                     {suggesting ? "Đang lấy tên…" : "Gợi ý từ số điện thoại"}
                   </Button>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+          {!contractId && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Dịch vụ đăng ký</CardTitle>
+                <CardDescription>
+                  Khoản thu tùy chọn như gửi xe, internet; tính vào hóa đơn tháng từ kỳ bắt đầu thuê. Đổi sau ở trang chi tiết hợp đồng.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ServicesPicker idPrefix="contract-service" value={services} onChange={setServices}
+                  disabled={busy || Boolean(account)} error={errors.services} />
               </CardContent>
             </Card>
           )}

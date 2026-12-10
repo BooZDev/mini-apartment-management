@@ -1,11 +1,12 @@
 import { api, type ApiData, type Paginated } from "@/lib/api"
 import type {
-  CreateOccupantChangePayload,
+  CreateTenantRequestPayload,
+  MaintenanceTargetStatus,
   TenantRequest,
   TenantRequestsQueryParams,
 } from "@/lib/types/tenant-requests"
 
-export async function createTenantRequest(payload: CreateOccupantChangePayload): Promise<TenantRequest> {
+export async function createTenantRequest(payload: CreateTenantRequestPayload): Promise<TenantRequest> {
   const res = await api.post<ApiData<TenantRequest>>("/me/requests", payload)
   return res.data.data
 }
@@ -45,6 +46,18 @@ export async function approveTenantRequest(requestId: string, responseNote?: str
 export async function rejectTenantRequest(requestId: string, responseNote: string): Promise<TenantRequest> {
   const res = await api.post<ApiData<TenantRequest>>(`/requests/${requestId}/reject`, {
     responseNote: responseNote.trim(),
+  })
+  return res.data.data
+}
+
+export async function updateMaintenanceStatus(
+  requestId: string,
+  status: MaintenanceTargetStatus,
+  responseNote?: string,
+): Promise<TenantRequest> {
+  const res = await api.patch<ApiData<TenantRequest>>(`/requests/${requestId}/status`, {
+    status,
+    responseNote: responseNote?.trim() || undefined,
   })
   return res.data.data
 }

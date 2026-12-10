@@ -9,8 +9,9 @@ import {
   getTenantRequest,
   getTenantRequests,
   rejectTenantRequest,
+  updateMaintenanceStatus,
 } from "@/lib/api/tenant-requests"
-import type { TenantRequestsQueryParams } from "@/lib/types/tenant-requests"
+import type { MaintenanceTargetStatus, TenantRequestsQueryParams } from "@/lib/types/tenant-requests"
 
 export const tenantRequestKeys = {
   all: ["tenant-requests"] as const,
@@ -79,6 +80,22 @@ export function useApproveTenantRequest() {
     onSuccess: async (request) => {
       queryClient.setQueryData(tenantRequestKeys.detail(request.id), request)
       await invalidate()
+    },
+    onError: (error) => {
+      if (errorStatus(error) === 409) void queryClient.invalidateQueries({ queryKey: tenantRequestKeys.all })
+    },
+  })
+}
+
+/** Yêu cầu sửa chữa chỉ đổi trạng thái, không đụng người ở hay hợp đồng nên chỉ làm mới danh sách yêu cầu. */
+export function useUpdateMaintenanceStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ requestId, status, responseNote }: { requestId: string; status: MaintenanceTargetStatus; responseNote?: string }) =>
+      updateMaintenanceStatus(requestId, status, responseNote),
+    onSuccess: async (request) => {
+      queryClient.setQueryData(tenantRequestKeys.detail(request.id), request)
+      await queryClient.invalidateQueries({ queryKey: tenantRequestKeys.all })
     },
     onError: (error) => {
       if (errorStatus(error) === 409) void queryClient.invalidateQueries({ queryKey: tenantRequestKeys.all })

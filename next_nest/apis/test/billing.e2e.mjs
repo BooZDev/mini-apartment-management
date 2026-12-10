@@ -577,7 +577,9 @@ async function main() {
   const k4 = r.body?.data?.contract;
   const tp = r.body?.data?.rentCycleInvoice;
   check('CTR-02 chu kỳ 3 tháng: lập ngay hóa đơn tiền phòng chu kỳ đầu', r.status === 201 && k4.rentCycleMonths === 3 && tp?.invoiceType === 'RENT_CYCLE' && tp.code === `TP-${cycleStart.replaceAll('-', '')}-B103` && tp.periodId === null, r.body);
-  check('Chu kỳ đầu: từ ngày vào ở đến hết tháng thứ 3, hạn là ngày bắt đầu, tháng lẻ tính theo ngày', tp?.coverageFrom === cycleStart && tp.coverageTo === cycleEnd && tp.dueDate === cycleStart && tp.billingDate === cycleStart && tp.totalAmount === roundTotal(cycleSubtotal), { tp, cycleEnd, cycleSubtotal });
+  // Hạn như hóa đơn tháng: ngày bắt đầu chu kỳ cộng số ngày đến hạn mặc định của tòa (SET-01)
+  const termDays = (await accountant.get('/billing-settings')).body.data.defaultPaymentTermDays;
+  check('Chu kỳ đầu: từ ngày vào ở đến hết tháng thứ 3, hạn là ngày bắt đầu cộng số ngày đến hạn mặc định, tháng lẻ tính theo ngày', tp?.coverageFrom === cycleStart && tp.coverageTo === cycleEnd && tp.dueDate === addDays(cycleStart, termDays) && tp.billingDate === cycleStart && tp.totalAmount === roundTotal(cycleSubtotal), { tp, cycleEnd, cycleSubtotal });
   r = await accountant.get(`/invoices/${tp?.id}`);
   check('Hóa đơn chu kỳ: mỗi tháng một dòng tiền phòng', r.status === 200 && r.body.data.lines.length === 3 && r.body.data.lines.every((l) => l.calculationMethod === 'CONTRACT_RENT') && r.body.data.lines[0].daysCharged === d1 && r.body.data.lines[1].daysCharged === null, r.body.data?.lines);
   r = await accountant.get('/invoices?invoiceType=RENT_CYCLE');

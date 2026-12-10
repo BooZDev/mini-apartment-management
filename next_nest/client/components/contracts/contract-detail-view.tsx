@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EMPTY, formatDateRange, formatVnd, formatVnDate, formatVnDateTime, todayIsoDate } from "@/lib/format"
 import {
@@ -31,11 +31,13 @@ function SectionCard({
   icon: Icon,
   title,
   description,
+  action,
   children,
 }: {
   icon: LucideIcon
   title: string
   description?: string
+  action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -46,6 +48,7 @@ function SectionCard({
           {title}
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
+        {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -101,10 +104,13 @@ export function ContractDetailView({
   contract,
   title,
   actions,
+  servicesAction,
 }: {
   contract: Contract
   title: string
   actions?: React.ReactNode
+  /** Nút thao tác trên thẻ dịch vụ đăng ký (Quản lý cập nhật dịch vụ). */
+  servicesAction?: React.ReactNode
 }) {
   const today = todayIsoDate()
   const daysLeft = daysUntil(contract.endDate, today)
@@ -132,7 +138,8 @@ export function ContractDetailView({
             {" · "}Ký ngày {formatVnDate(contract.signedOn)}
           </p>
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+        {/* Nút được xuống dòng trong phần còn lại của hàng, không đẩy trang rộng ra ở màn hình vừa */}
+        {actions && <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">{actions}</div>}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -289,7 +296,7 @@ export function ContractDetailView({
             <Readings readings={contract.initialReadings} empty="Chưa ghi chỉ số bàn giao." />
           </SectionCard>
 
-          <SectionCard icon={Layers} title="Dịch vụ đăng ký">
+          <SectionCard icon={Layers} title="Dịch vụ đăng ký" action={servicesAction}>
             {contract.services.length === 0 ? (
               <p className="text-sm text-muted-foreground">Không đăng ký dịch vụ nào.</p>
             ) : (

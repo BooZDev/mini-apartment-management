@@ -221,6 +221,43 @@ export type InvoiceRefund = {
   recordedAt: string | null
 }
 
+/** Phiếu hoàn tiền (REF-02, REF-03): cùng dạng với phiếu trong chi tiết hóa đơn. */
+export type Refund = InvoiceRefund
+
+export type RefundsQueryParams = {
+  invoiceId?: string
+  contractId?: string
+  roomId?: string
+  method?: RefundMethod
+  fromDate?: string
+  toDate?: string
+  page?: number
+  pageSize?: number
+  sort?: string
+}
+
+/** REF-01: `targetInvoiceId` chỉ gửi khi OFFSET, `recipientName` và `referenceCode` chỉ khi trả lại người thuê. */
+export type CreateRefundPayload = {
+  amount: number
+  method: RefundMethod
+  targetInvoiceId?: string
+  recipientName?: string
+  referenceCode?: string
+  refundedOn: string
+  note?: string
+}
+
+type InvoiceAmounts = Pick<
+  InvoiceSummary,
+  "id" | "code" | "amountDue" | "paidAmount" | "refundedAmount" | "balance" | "refundDue" | "status"
+>
+
+export type CreateRefundResult = {
+  refund: Refund
+  invoice: InvoiceAmounts
+  targetInvoice: InvoiceAmounts | null
+}
+
 export type Invoice = InvoiceSummary & {
   lines: InvoiceLine[]
   subtotal: number

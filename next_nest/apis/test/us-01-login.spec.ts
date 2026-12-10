@@ -122,6 +122,16 @@ describe('US-01: đăng nhập', () => {
       expect(attempts.recordFailure).toHaveBeenCalledWith('khongtontai', IP);
     });
 
+    it('mật khẩu đúng nhưng tài khoản vừa bị xóa thì báo lỗi chung, không lộ lý do', async () => {
+      const { service, attempts, findAccount } = setup();
+      findAccount.mockResolvedValue(null);
+
+      await expect(service.validateUser('quanly01', PASSWORD, IP)).rejects.toMatchObject({
+        code: 'INVALID_CREDENTIALS',
+      });
+      expect(attempts.clear).toHaveBeenCalledWith('quanly01', IP);
+    });
+
     it('AC-01-10: máy đang bị chặn thì từ chối trước khi đọc mật khẩu', async () => {
       const { service, attempts, findCredentials } = setup();
       attempts.assertNotLocked.mockRejectedValue(Object.assign(new Error('chặn'), { code: 'TOO_MANY_LOGIN_ATTEMPTS' }));

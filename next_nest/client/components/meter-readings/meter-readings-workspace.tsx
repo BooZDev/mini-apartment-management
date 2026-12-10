@@ -4,6 +4,7 @@ import { RefreshCw, RotateCcw, Save } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
+import { CreateReplacementDialog, canReplaceInPeriod } from "@/components/meter-readings/create-replacement-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -78,6 +79,8 @@ function MeterReadingsContent() {
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState("")
   const [pendingSave, setPendingSave] = useState<PendingMeterReadingSave | null>(null)
+  // Dòng điện hoặc nước đang lập phiếu thay công tơ (MTR-03)
+  const [replacementRow, setReplacementRow] = useState<MeterReadingRow | null>(null)
 
   const selectedPeriod = selectedPeriodValue || periodsQuery.data?.[0]?.period || ""
 
@@ -415,6 +418,19 @@ function MeterReadingsContent() {
                           <TableCell className="min-w-28">
                             <div className="font-medium">{meterLabel(row.meterType)}</div>
                             <div className="text-xs text-muted-foreground">{meterUnit(row.meterType)}</div>
+                            {!row.isLocked && !row.replacement && canReplaceInPeriod(row.period) && (
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                className="h-auto px-0 text-xs"
+                                aria-label={`Thay công tơ ${meterLabel(row.meterType)}`}
+                                disabled={isSaving || Boolean(pendingSave)}
+                                onClick={() => { setFormError(""); setReplacementRow(row) }}
+                              >
+                                Thay công tơ
+                              </Button>
+                            )}
                           </TableCell>
                           <TableCell className="tabular-nums">
                             {row.previousReading === null ? EMPTY : row.previousReading}
@@ -496,6 +512,9 @@ function MeterReadingsContent() {
           </Card>
         </div>
       ) : null}
+      {replacementRow && (
+        <CreateReplacementDialog row={replacementRow} onClose={() => setReplacementRow(null)} onConflict={setFormError} />
+      )}
       <AlertDialog
         open={Boolean(pendingSave)}
         onOpenChange={(open) => {
