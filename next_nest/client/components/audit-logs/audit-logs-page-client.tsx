@@ -454,7 +454,7 @@ function AuditDetailDialog({ log, onClose }: { log: AuditLog | null; onClose: ()
 
 // Mã định danh nội bộ không có ý nghĩa với người xem nhật ký
 const HIDDEN_FIELD = /Id$/
-const MONEY_FIELDS = new Set(["amount", "applied", "deposit", "depositApplied", "depositRefund", "monthlyRent", "settlementTotal", "totalAmount", "unitPrice"])
+const MONEY_FIELDS = new Set(["amount", "applied", "deposit", "depositApplied", "depositRefund", "listedPrice", "monthlyRent", "settlementTotal", "totalAmount", "unitPrice"])
 const DATE_FIELDS = new Set(["paidOn", "spentOn", "startDate", "endDate", "endedOn", "effectiveFrom", "coverageFrom", "coverageTo", "moveInDate", "moveOutDate", "lastMoveOutDate", "replacedOn", "refundedOn", "dateOfBirth", "billingDate", "dueDate"])
 // Mã giá trị (trạng thái, hình thức, vai trò...) sang nhãn tiếng Việt
 const VALUE_LABELS: Record<string, string> = {
@@ -469,6 +469,8 @@ const VALUE_LABELS: Record<string, string> = {
   ELECTRICITY: "Điện",
   WATER: "Nước",
 }
+// Chữ người dùng gõ (mã phòng, tên, ghi chú...) giữ nguyên, không dịch dù trùng một mã giá trị như CASH
+const FREE_TEXT_FIELDS = new Set(["addendumNumber", "category", "code", "contractNumber", "description", "email", "endNote", "fullName", "hometown", "invoiceCode", "name", "note", "phone", "reason", "receiptNumber", "refundNumber", "relationshipToPrimary", "roomCode", "targetInvoiceCode", "tenantUsername", "unit", "username"])
 
 function formatAuditValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return EMPTY
@@ -488,6 +490,7 @@ function formatAuditValue(key: string, value: unknown): string {
   const text = String(value)
   if (DATE_FIELDS.has(key)) return formatVnDate(text)
   if (key === "period") return formatBillingPeriod(text)
+  if (FREE_TEXT_FIELDS.has(key)) return text
   return VALUE_LABELS[text] ?? text
 }
 

@@ -60,3 +60,25 @@ Kỳ `11/2026` mới được Quản lý **xem trước**, chưa phát hành, n�
 ## 3. Chú giải và điểm cần xác nhận
 
 Xem mục 1 và mục 3 của [`us-29-tenant-billing.md`](../detailed/us-29-tenant-billing.md) và mục 4 của [`us-29.md`](../detailed/us-29.md).
+
+---
+
+## 4. Kết quả kiểm thử Unit Test ngày 10/12/2026
+
+- **File unit test:** `next_nest/apis/test/tenant-billing.spec.ts` (gọi API qua HTTP với TenantPortalModule, pipe kiểm tra dữ liệu thật, chạy câu SQL thật trên PGlite).
+- **Lệnh chạy:** `pnpm test -- test/tenant-billing.spec.ts`
+- **Kết quả:** **PASS (8/8 test cases)**, theo đúng số TC của tài liệu này:
+  - TC-29-01: `TEN-02` chỉ trả hóa đơn của phòng `P101`, mới nhất trước, số dư đúng.
+  - TC-29-02: `TEN-03` trả chi tiết dòng hóa đơn, chỉ có điều chỉnh đã duyệt, ẩn người ghi nhận.
+  - TC-29-03: `TEN-04` trả lịch sử thanh toán (kèm giao dịch đã hủy, ẩn người ghi nhận); `TEN-05` trả biên lai.
+  - TC-29-04: hóa đơn, biên lai của phòng khác nhận 404.
+  - TC-29-06: người thuê không gọi được thao tác sửa, xóa hóa đơn.
+  - TC-29-07: phòng chưa có hóa đơn trả danh sách rỗng.
+  - TC-29-08: chưa đăng nhập nhận 401, vai trò khác người thuê nhận 403.
+  - TC-29-09: lọc trạng thái `PAID` chỉ trả `HD-202609-P101`.
+- **File unit test thứ hai:** `next_nest/apis/test/us-29-tenant-privacy.spec.ts`. Dùng `test/support/auth-app.ts` (đăng nhập, phiên, `RoleGuard` thật) thêm `TenantPortalModule`, chạy câu SQL thật trên PGlite. Phòng `P101` có hóa đơn kỳ 10 còn nợ 1.800.000; kỳ 11 đã lên lịch, chưa phát hành; người ở cùng phòng `Lê Văn C` có CCCD, ngày sinh, SĐT, quê quán.
+- **Lệnh chạy:** `pnpm test -- test/us-29-tenant-privacy.spec.ts`
+- **Kết quả:** **PASS (2/2 test cases)**:
+  - TC-29-05: Quản lý xem trước kỳ 11 (`P101` sẵn sàng) nhưng không phát hành; người thuê chỉ thấy `HD-202610-P101`, tổng còn nợ vẫn 1.800.000; CSDL không có hóa đơn kỳ 11.
+  - Thông tin người cùng phòng (TC-29-07 của `tc-29.md`): `GET /api/v1/me/room` trả 2 người ở, mỗi người chỉ có `fullName`, `isPrimary`; phản hồi không chứa CCCD, ngày sinh, SĐT, quê quán của `Lê Văn C`.
+- **Kiểm tra độ nhạy (file thứ hai):** trả đủ thông tin người ở ở `GET /api/v1/me/room` thì test báo lỗi; đã khôi phục mã nguồn.

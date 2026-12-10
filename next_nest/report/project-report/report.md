@@ -1238,7 +1238,7 @@ Hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (BR-26). M�
 | Quy tắc | Nội dung |
 |---|---|
 | Chia chu kỳ | Theo tháng dương lịch: chu kỳ đầu từ ngày bắt đầu đoạn đến hết tháng thứ N (tính cả tháng bắt đầu); các chu kỳ sau bắt đầu ngày 1, mỗi chu kỳ N tháng; chu kỳ cuối dừng ở ngày kết thúc đoạn |
-| Hóa đơn | Mỗi chu kỳ một hóa đơn `RENT_CYCLE`, không thuộc kỳ tháng; mỗi tháng một dòng tiền phòng, tháng lẻ tính theo ngày; hạn thanh toán là ngày bắt đầu chu kỳ |
+| Hóa đơn | Mỗi chu kỳ một hóa đơn `RENT_CYCLE`, không thuộc kỳ tháng; mỗi tháng một dòng tiền phòng, tháng lẻ tính theo ngày; ngày lập là ngày bắt đầu chu kỳ, hạn thanh toán là ngày đó cộng số ngày đến hạn mặc định (như hóa đơn tháng) |
 | Thời điểm lập | Chu kỳ đầu lập ngay khi nhập hợp đồng; các chu kỳ sau do tác vụ hằng ngày lập trước 5 ngày, chạy lại không lập trùng |
 | Không tính trùng | Hóa đơn tháng và hóa đơn thanh lý bỏ tiền phòng của những ngày đã thu trước; những ngày ở quá hạn chưa thanh lý thì tính ở hóa đơn tháng |
 | Kết thúc trước hạn | Tôn trọng hợp đồng: không tự hoàn. Hợp đồng quy định hoàn thì Kế toán lập phiếu điều chỉnh giảm hóa đơn chu kỳ, được duyệt rồi xử lý phần trả thừa như mục 3.7.6 |
