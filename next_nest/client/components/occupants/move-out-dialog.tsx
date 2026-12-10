@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, Check, Info, UserMinus, UserX } from "lucide-react"
 import { useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useMoveOutOccupant } from "@/hooks/use-occupants"
@@ -72,7 +73,6 @@ function MoveOutContent({
   const moveOut = useMoveOutOccupant()
 
   const {
-    register,
     control,
     handleSubmit,
     setError,
@@ -168,14 +168,22 @@ function MoveOutContent({
             </Label>
             <span className="text-[11px] text-muted-foreground">Không sau hôm nay</span>
           </div>
-          <Input
-            id="moveOutDate"
-            type="date"
-            disabled={isBlocked}
-            min={occupant.moveInDate}
-            max={todayIsoDate()}
-            aria-invalid={Boolean(errors.moveOutDate)}
-            {...register("moveOutDate")}
+          <Controller
+            control={control}
+            name="moveOutDate"
+            render={({ field }) => (
+              <DateInput
+                id="moveOutDate"
+                ref={field.ref}
+                value={field.value}
+                onBlur={field.onBlur}
+                onValueChange={field.onChange}
+                disabled={isBlocked}
+                min={occupant.moveInDate}
+                max={todayIsoDate()}
+                aria-invalid={Boolean(errors.moveOutDate)}
+              />
+            )}
           />
           {errors.moveOutDate && <p className="text-xs text-destructive">{errors.moveOutDate.message}</p>}
         </div>

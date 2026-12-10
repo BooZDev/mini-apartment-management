@@ -5,7 +5,9 @@ import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { contractKeys } from "@/hooks/use-contracts"
@@ -64,11 +66,11 @@ export function RenewContractDialog({ contract, onClose }: { contract: Contract;
           <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="newEndDate">Ngày kết thúc mới</Label>
-              <Input id="newEndDate" name="newEndDate" type="date" required />
+              <DateInput id="newEndDate" name="newEndDate" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="renewSignedOn">Ngày ký phụ lục</Label>
-              <Input id="renewSignedOn" name="signedOn" type="date" defaultValue={today} max={today} required />
+              <DateInput id="renewSignedOn" name="signedOn" defaultValue={today} max={today} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="addendumNumber">Số phụ lục</Label>
@@ -76,7 +78,7 @@ export function RenewContractDialog({ contract, onClose }: { contract: Contract;
             </div>
             <div className="space-y-2">
               <Label htmlFor="newMonthlyRent">Giá thuê mới (đồng/tháng)</Label>
-              <Input id="newMonthlyRent" name="newMonthlyRent" type="number" min={1} max={1000000000} step={1} />
+              <MoneyInput id="newMonthlyRent" name="newMonthlyRent" min={1} max={1_000_000_000} />
             </div>
             <p className="text-sm text-muted-foreground sm:col-span-2">
               Giá mới áp dụng từ ngày sau ngày kết thúc hiện tại. Để trống để giữ giá cũ.

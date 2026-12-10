@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, Search } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { InvoiceStatusBadge, InvoiceTypeBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -238,13 +239,22 @@ function CreateAdjustmentDialogBody({
           <Label htmlFor="adjustment-amount">
             Số tiền điều chỉnh (đồng) <span className="text-destructive">*</span>
           </Label>
-          <Input
-            id="adjustment-amount"
-            className="font-mono"
-            placeholder="VD: -200000 hoặc 150000"
-            aria-invalid={Boolean(errors.amount)}
-            aria-describedby={errors.amount ? "adjustment-amount-error" : undefined}
-            {...form.register("amount")}
+          <Controller
+            control={form.control}
+            name="amount"
+            render={({ field }) => (
+              <MoneyInput
+                id="adjustment-amount"
+                ref={field.ref}
+                value={field.value}
+                onBlur={field.onBlur}
+                onValueChange={field.onChange}
+                allowNegative
+                placeholder="Ví dụ: -200.000 hoặc 150.000"
+                aria-invalid={Boolean(errors.amount)}
+                aria-describedby={errors.amount ? "adjustment-amount-error" : undefined}
+              />
+            )}
           />
           {errors.amount && (
             <p id="adjustment-amount-error" className="text-xs font-medium text-destructive">
@@ -260,7 +270,7 @@ function CreateAdjustmentDialogBody({
           <Textarea
             id="adjustment-reason"
             rows={3}
-            placeholder="VD: Ghi nhầm chỉ số điện thừa 50 số"
+            placeholder="Ví dụ: Ghi nhầm chỉ số điện thừa 50 số"
             aria-invalid={Boolean(errors.reason)}
             aria-describedby={errors.reason ? "adjustment-reason-error" : undefined}
             {...form.register("reason")}

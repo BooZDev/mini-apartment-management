@@ -24,7 +24,7 @@ export const adjustmentSchema = z.object({
     .min(1, "Số tiền không được để trống")
     .refine((v) => /^-?\d+$/.test(v), "Số tiền phải là số nguyên (đồng)")
     .refine((v) => Number(v) !== 0, "Số tiền phải khác 0")
-    .refine((v) => Math.abs(Number(v)) <= 1_000_000_000, "Số tiền tối đa 1.000.000.000 ₫"),
+    .refine((v) => Math.abs(Number(v)) <= 1_000_000_000, "Số tiền tối đa 1.000.000.000 đồng"),
   reason: z
     .string()
     .trim()

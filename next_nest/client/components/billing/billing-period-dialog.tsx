@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, CalendarClock, Sparkles } from "lucide-react"
 import { useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -15,8 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MonthInput } from "@/components/ui/month-input"
 import { useCreateBillingPeriod, useUpdateBillingPeriod } from "@/hooks/use-billing"
 import { errorMessage, fieldErrors } from "@/lib/api"
 import { formatVnDate } from "@/lib/format"
@@ -83,7 +85,6 @@ function CreateBillingPeriodContent({
   const createMutation = useCreateBillingPeriod()
 
   const {
-    register,
     control,
     setValue,
     setError,
@@ -144,21 +145,10 @@ function CreateBillingPeriodContent({
     }
   }
 
-  const periodField = register("period", {
-    onChange: (event) => handlePeriodChange(event.target.value),
-  })
-  const billingDateField = register("billingDate", {
-    onChange: () => {
-      setDatesTouched(true)
-      setServerError(null)
-    },
-  })
-  const dueDateField = register("dueDate", {
-    onChange: () => {
-      setDatesTouched(true)
-      setServerError(null)
-    },
-  })
+  const markDatesTouched = () => {
+    setDatesTouched(true)
+    setServerError(null)
+  }
 
   return (
     <DialogContent className="sm:max-w-lg">
@@ -184,25 +174,67 @@ function CreateBillingPeriodContent({
           <Label htmlFor="billing-period">
             Tháng thu <span className="text-destructive">*</span>
           </Label>
-          <Input id="billing-period" type="month" aria-invalid={Boolean(errors.period)} {...periodField} />
+          <Controller
+            control={control}
+            name="period"
+            render={({ field }) => (
+              <MonthInput
+                id="billing-period"
+                aria-label="Tháng thu"
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value)
+                  handlePeriodChange(value)
+                }}
+                aria-invalid={Boolean(errors.period)}
+              />
+            )}
+          />
           {errors.period && <p className="text-xs text-destructive">{errors.period.message}</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="billing-date">Ngày thu</Label>
-            <Input
-              id="billing-date"
-              type="date"
-              aria-invalid={Boolean(errors.billingDate)}
-              {...billingDateField}
+            <Controller
+              control={control}
+              name="billingDate"
+              render={({ field }) => (
+                <DateInput
+                  id="billing-date"
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={(value) => {
+                    field.onChange(value)
+                    markDatesTouched()
+                  }}
+                  aria-invalid={Boolean(errors.billingDate)}
+                />
+              )}
             />
             {errors.billingDate && <p className="text-xs text-destructive">{errors.billingDate.message}</p>}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="due-date">Hạn thanh toán</Label>
-            <Input id="due-date" type="date" aria-invalid={Boolean(errors.dueDate)} {...dueDateField} />
+            <Controller
+              control={control}
+              name="dueDate"
+              render={({ field }) => (
+                <DateInput
+                  id="due-date"
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={(value) => {
+                    field.onChange(value)
+                    markDatesTouched()
+                  }}
+                  aria-invalid={Boolean(errors.dueDate)}
+                />
+              )}
+            />
             {errors.dueDate && <p className="text-xs text-destructive">{errors.dueDate.message}</p>}
           </div>
         </div>
@@ -244,7 +276,7 @@ function EditBillingPeriodContent({ period, onClose }: { period: BillingPeriod; 
   const updateMutation = useUpdateBillingPeriod()
 
   const {
-    register,
+    control,
     setError,
     handleSubmit,
     formState: { errors },
@@ -313,11 +345,19 @@ function EditBillingPeriodContent({ period, onClose }: { period: BillingPeriod; 
             <Label htmlFor="edit-billing-date">
               Ngày thu <span className="text-destructive">*</span>
             </Label>
-            <Input
-              id="edit-billing-date"
-              type="date"
-              aria-invalid={Boolean(errors.billingDate)}
-              {...register("billingDate")}
+            <Controller
+              control={control}
+              name="billingDate"
+              render={({ field }) => (
+                <DateInput
+                  id="edit-billing-date"
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={field.onChange}
+                  aria-invalid={Boolean(errors.billingDate)}
+                />
+              )}
             />
             {errors.billingDate && <p className="text-xs text-destructive">{errors.billingDate.message}</p>}
           </div>
@@ -326,7 +366,20 @@ function EditBillingPeriodContent({ period, onClose }: { period: BillingPeriod; 
             <Label htmlFor="edit-due-date">
               Hạn thanh toán <span className="text-destructive">*</span>
             </Label>
-            <Input id="edit-due-date" type="date" aria-invalid={Boolean(errors.dueDate)} {...register("dueDate")} />
+            <Controller
+              control={control}
+              name="dueDate"
+              render={({ field }) => (
+                <DateInput
+                  id="edit-due-date"
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={field.onChange}
+                  aria-invalid={Boolean(errors.dueDate)}
+                />
+              )}
+            />
             {errors.dueDate && <p className="text-xs text-destructive">{errors.dueDate.message}</p>}
           </div>
         </div>

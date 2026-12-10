@@ -5,7 +5,8 @@ import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCreateExpense } from "@/hooks/use-expenses"
@@ -64,8 +65,8 @@ export function CreateExpenseDialog({
           )}
           <div className="space-y-2">
             <Label htmlFor="expense-spent-on">Ngày chi</Label>
-            <Input id="expense-spent-on" type="date" required max={todayIsoDate()} value={spentOn}
-              onChange={(event) => setSpentOn(event.target.value)} disabled={mutation.isPending}
+            <DateInput id="expense-spent-on" required max={todayIsoDate()} value={spentOn}
+              onValueChange={setSpentOn} disabled={mutation.isPending}
               aria-invalid={Boolean(errors.spentOn)} aria-describedby={errors.spentOn ? "expense-date-error" : undefined} />
             {errors.spentOn && <p id="expense-date-error" role="alert" className="text-sm text-destructive">{errors.spentOn}</p>}
           </div>
@@ -84,8 +85,8 @@ export function CreateExpenseDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="expense-amount">Số tiền (đồng)</Label>
-            <Input id="expense-amount" type="number" required min={1} max={MAX_EXPENSE_AMOUNT} step={1} value={amount}
-              onChange={(event) => setAmount(event.target.value)} disabled={mutation.isPending}
+            <MoneyInput id="expense-amount" required min={1} max={MAX_EXPENSE_AMOUNT} value={amount}
+              onValueChange={setAmount} disabled={mutation.isPending}
               aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "expense-amount-error" : undefined} />
             {errors.amount && <p id="expense-amount-error" role="alert" className="text-sm text-destructive">{errors.amount}</p>}
           </div>

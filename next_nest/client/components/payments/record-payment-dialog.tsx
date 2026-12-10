@@ -14,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -27,7 +27,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
@@ -670,7 +672,7 @@ function RecordPaymentDialogBody({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="payment-amount">
-                  Số tiền nộp (₫) <span className="text-destructive">*</span>
+                  Số tiền nộp (đồng) <span className="text-destructive">*</span>
                 </Label>
                 {activeInvoice && activeInvoice.balance > 0 && (
                   <button
@@ -682,16 +684,23 @@ function RecordPaymentDialogBody({
                   </button>
                 )}
               </div>
-              <Input
-                id="payment-amount"
-                inputMode="numeric"
-                placeholder="Ví dụ: 2000000"
-                {...form.register("amount", {
-                  onChange: () => {
-                    if (serverError) setServerError(null)
-                  },
-                })}
-                aria-invalid={Boolean(form.formState.errors.amount) || exceedsBalance}
+              <Controller
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="payment-amount"
+                    ref={field.ref}
+                    value={field.value}
+                    onBlur={field.onBlur}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (serverError) setServerError(null)
+                    }}
+                    placeholder="Ví dụ: 2.000.000"
+                    aria-invalid={Boolean(form.formState.errors.amount) || exceedsBalance}
+                  />
+                )}
               />
               {form.formState.errors.amount ? (
                 <p className="text-xs font-medium text-destructive">{form.formState.errors.amount.message}</p>
@@ -705,8 +714,6 @@ function RecordPaymentDialogBody({
                     ? "Trả đủ: hóa đơn sẽ chuyển sang Đã thanh toán."
                     : `Thanh toán một phần, còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
                 </p>
-              ) : hasValidAmount ? (
-                <p className="text-xs text-muted-foreground tabular-nums">{formatVnd(parsedAmount)}</p>
               ) : null}
             </div>
 
@@ -715,12 +722,20 @@ function RecordPaymentDialogBody({
               <Label htmlFor="payment-paid-on">
                 Ngày nộp <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="payment-paid-on"
-                type="date"
-                max={todayIsoDate()}
-                {...form.register("paidOn")}
-                aria-invalid={Boolean(form.formState.errors.paidOn)}
+              <Controller
+                control={form.control}
+                name="paidOn"
+                render={({ field }) => (
+                  <DateInput
+                    id="payment-paid-on"
+                    ref={field.ref}
+                    value={field.value}
+                    onBlur={field.onBlur}
+                    onValueChange={field.onChange}
+                    max={todayIsoDate()}
+                    aria-invalid={Boolean(form.formState.errors.paidOn)}
+                  />
+                )}
               />
               {form.formState.errors.paidOn ? (
                 <p className="text-xs font-medium text-destructive">{form.formState.errors.paidOn.message}</p>

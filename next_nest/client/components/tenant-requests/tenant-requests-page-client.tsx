@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -297,7 +298,7 @@ function TenantRequestsContent({ user }: { user: User }) {
                     {action === "MOVE_OUT" ? (
                       <div className="space-y-1.5">
                         <Label htmlFor="move-out-date">Ngày rời đi *</Label>
-                        <Input id="move-out-date" type="date" value={moveOutDate} onChange={(e) => setMoveOutDate(e.target.value)} />
+                        <DateInput id="move-out-date" value={moveOutDate} onValueChange={setMoveOutDate} />
                         {fieldError(errors, "occupantChange.moveOutDate") && <p className="text-xs text-destructive">{fieldError(errors, "occupantChange.moveOutDate")}</p>}
                       </div>
                     ) : (

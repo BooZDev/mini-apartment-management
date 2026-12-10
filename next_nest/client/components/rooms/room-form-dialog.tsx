@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import axios from "axios"
 import { AlertCircle, Info, Wrench } from "lucide-react"
 import { useState } from "react"
-import { Controller, useForm, useWatch } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -17,12 +17,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useCreateRoom, useUpdateRoom } from "@/hooks/use-rooms"
 import { errorCode, errorMessage, type ApiErrorBody } from "@/lib/api"
-import { formatVnd } from "@/lib/format"
 import type { Room, UpdateRoomPayload } from "@/lib/types/room"
 import {
   ROOM_VALIDATION_SUMMARY,
@@ -103,14 +103,6 @@ function RoomFormDialogContent({
     defaultValues: buildDefaultValues(room),
   })
 
-  const watchedPrice = useWatch({ control, name: "listedPrice" })
-  const parsedPricePreview = (() => {
-    const trimmed = watchedPrice?.trim() ?? ""
-    if (!trimmed) return null
-    const n = Number(trimmed)
-    if (!Number.isInteger(n) || n < 0) return null
-    return formatVnd(n)
-  })()
 
   const hasOpenContract = Boolean(room?.activeContract || room?.upcomingContract)
 
@@ -255,7 +247,7 @@ function RoomFormDialogContent({
               </Label>
               <Input
                 id="room-code"
-                placeholder="VD: P201"
+                placeholder="Ví dụ: P201"
                 aria-invalid={Boolean(errors.code)}
                 {...register("code")}
               />
@@ -277,7 +269,7 @@ function RoomFormDialogContent({
               <Input
                 id="room-floor"
                 inputMode="numeric"
-                placeholder="VD: 2 (từ 0 đến 100)"
+                placeholder="Ví dụ: 2 (từ 0 đến 100)"
                 aria-invalid={Boolean(errors.floor)}
                 {...register("floor")}
               />
@@ -291,7 +283,7 @@ function RoomFormDialogContent({
               <Input
                 id="room-area"
                 inputMode="decimal"
-                placeholder="VD: 30"
+                placeholder="Ví dụ: 30"
                 aria-invalid={Boolean(errors.areaM2)}
                 {...register("areaM2")}
               />
@@ -300,20 +292,24 @@ function RoomFormDialogContent({
 
             <div className="space-y-1.5">
               <Label htmlFor="room-price">
-                Giá niêm yết (đ/tháng) <span className="text-destructive">*</span>
+                Giá niêm yết (đồng/tháng) <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="room-price"
-                inputMode="numeric"
-                placeholder="VD: 3500000"
-                aria-invalid={Boolean(errors.listedPrice)}
-                {...register("listedPrice")}
+              <Controller
+                control={control}
+                name="listedPrice"
+                render={({ field }) => (
+                  <MoneyInput
+                    id="room-price"
+                    ref={field.ref}
+                    value={field.value}
+                    onBlur={field.onBlur}
+                    onValueChange={field.onChange}
+                    placeholder="Ví dụ: 3.500.000"
+                    aria-invalid={Boolean(errors.listedPrice)}
+                  />
+                )}
               />
-              {errors.listedPrice ? (
-                <p className="text-xs text-destructive">{errors.listedPrice.message}</p>
-              ) : parsedPricePreview ? (
-                <p className="text-[11px] font-medium text-primary">{parsedPricePreview} / tháng</p>
-              ) : null}
+              {errors.listedPrice && <p className="text-xs text-destructive">{errors.listedPrice.message}</p>}
             </div>
           </div>
 

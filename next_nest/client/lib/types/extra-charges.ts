@@ -25,7 +25,7 @@ export const extraChargeSchema = z.object({
     .trim()
     .min(1, "Số tiền không được để trống")
     .refine((v) => /^\d+$/.test(v), "Số tiền phải là số nguyên dương (đồng)")
-    .refine((v) => Number(v) >= 1 && Number(v) <= 1_000_000_000, "Số tiền từ 1 đến 1.000.000.000 đ"),
+    .refine((v) => Number(v) >= 1 && Number(v) <= 1_000_000_000, "Số tiền từ 1 đến 1.000.000.000 đồng"),
 })
 
 export type ExtraChargeFormValues = z.infer<typeof extraChargeSchema>

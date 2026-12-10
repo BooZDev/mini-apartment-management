@@ -17,7 +17,7 @@ import { PaymentMethodBadge, PaymentStatusBadge } from "@/components/invoices/in
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -252,12 +252,11 @@ function PaymentsContent({ user }: { user: User }) {
                 <Label htmlFor="filter-from-date" className="text-xs text-muted-foreground">
                   Từ ngày nộp
                 </Label>
-                <Input
+                <DateInput
                   id="filter-from-date"
-                  type="date"
                   value={fromDate}
-                  onChange={(e) => {
-                    setFromDate(e.target.value)
+                  onValueChange={(value) => {
+                    setFromDate(value)
                     setPage(1)
                   }}
                 />
@@ -267,12 +266,11 @@ function PaymentsContent({ user }: { user: User }) {
                 <Label htmlFor="filter-to-date" className="text-xs text-muted-foreground">
                   Đến ngày nộp
                 </Label>
-                <Input
+                <DateInput
                   id="filter-to-date"
-                  type="date"
                   value={toDate}
-                  onChange={(e) => {
-                    setToDate(e.target.value)
+                  onValueChange={(value) => {
+                    setToDate(value)
                     setPage(1)
                   }}
                   aria-invalid={invalidDateRange}

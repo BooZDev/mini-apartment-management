@@ -159,7 +159,7 @@ function UserFormDialogContent({
             </Label>
             <Input
               id="user-username"
-              placeholder="VD: ketoan02"
+              placeholder="Ví dụ: ketoan02"
               autoComplete="off"
               aria-invalid={Boolean(errors.username)}
               {...register("username")}
@@ -177,7 +177,7 @@ function UserFormDialogContent({
             </Label>
             <Input
               id="user-fullname"
-              placeholder="VD: Lê Thị Thu"
+              placeholder="Ví dụ: Lê Thị Thu"
               aria-invalid={Boolean(errors.fullName)}
               {...register("fullName")}
             />
@@ -189,7 +189,7 @@ function UserFormDialogContent({
             <Input
               id="user-phone"
               inputMode="numeric"
-              placeholder="VD: 0912345678"
+              placeholder="Ví dụ: 0912345678"
               aria-invalid={Boolean(errors.phone)}
               {...register("phone")}
             />
@@ -201,7 +201,7 @@ function UserFormDialogContent({
             <Input
               id="user-email"
               type="email"
-              placeholder="VD: thu.le@example.com"
+              placeholder="Ví dụ: thu.le@example.com"
               aria-invalid={Boolean(errors.email)}
               {...register("email")}
             />

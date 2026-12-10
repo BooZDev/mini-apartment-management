@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, Building2, FileText, Save, User, UserPlus } from "lucide-react"
 import { useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -297,7 +298,7 @@ function OccupantForm({
               </Label>
               <Input
                 id="fullName"
-                placeholder="VD: Nguyễn Văn A"
+                placeholder="Ví dụ: Nguyễn Văn A"
                 aria-invalid={Boolean(errors.fullName)}
                 {...register("fullName")}
               />
@@ -311,12 +312,20 @@ function OccupantForm({
                 <Label htmlFor="dateOfBirth">
                   Ngày sinh <span className="text-destructive">*</span>
                 </Label>
-                <Input
-                  id="dateOfBirth"
-                  type="date"
-                  max={todayIsoDate()}
-                  aria-invalid={Boolean(errors.dateOfBirth)}
-                  {...register("dateOfBirth")}
+                <Controller
+                  control={control}
+                  name="dateOfBirth"
+                  render={({ field }) => (
+                    <DateInput
+                      id="dateOfBirth"
+                      ref={field.ref}
+                      value={field.value}
+                      onBlur={field.onBlur}
+                      onValueChange={field.onChange}
+                      max={todayIsoDate()}
+                      aria-invalid={Boolean(errors.dateOfBirth)}
+                    />
+                  )}
                 />
                 {errors.dateOfBirth && (
                   <p className="text-xs text-destructive">{errors.dateOfBirth.message}</p>
@@ -355,7 +364,7 @@ function OccupantForm({
                 id="idNumber"
                 inputMode="numeric"
                 maxLength={12}
-                placeholder="VD: 034200001234"
+                placeholder="Ví dụ: 034200001234"
                 className="font-mono"
                 aria-invalid={Boolean(errors.idNumber)}
                 {...register("idNumber")}
@@ -402,7 +411,7 @@ function OccupantForm({
               </Label>
               <Input
                 id="hometown"
-                placeholder="VD: Xã An Bình, Huyện Nam Sách, Hải Dương"
+                placeholder="Ví dụ: Xã An Bình, Huyện Nam Sách, Hải Dương"
                 aria-invalid={Boolean(errors.hometown)}
                 {...register("hometown")}
               />
@@ -427,7 +436,7 @@ function OccupantForm({
                 id="relationshipToPrimary"
                 disabled={isPrimaryEdit}
                 placeholder={
-                  isPrimaryEdit ? "Bản thân (Chủ hợp đồng)" : "VD: Bạn cùng phòng, Em trai..."
+                  isPrimaryEdit ? "Bản thân (Chủ hợp đồng)" : "Ví dụ: Bạn cùng phòng, Em trai..."
                 }
                 {...register("relationshipToPrimary")}
               />
@@ -440,14 +449,22 @@ function OccupantForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="moveInDate">Ngày bắt đầu vào ở</Label>
-              <Input
-                id="moveInDate"
-                type="date"
-                disabled={mode === "edit"}
-                min={contract?.startDate ?? undefined}
-                max={contract?.endDate ?? undefined}
-                aria-invalid={Boolean(errors.moveInDate)}
-                {...register("moveInDate")}
+              <Controller
+                control={control}
+                name="moveInDate"
+                render={({ field }) => (
+                  <DateInput
+                    id="moveInDate"
+                    ref={field.ref}
+                    value={field.value}
+                    onBlur={field.onBlur}
+                    onValueChange={field.onChange}
+                    disabled={mode === "edit"}
+                    min={contract?.startDate ?? undefined}
+                    max={contract?.endDate ?? undefined}
+                    aria-invalid={Boolean(errors.moveInDate)}
+                  />
+                )}
               />
               <p className="text-[11px] text-muted-foreground">
                 {mode === "edit"
@@ -513,7 +530,7 @@ function OccupantForm({
               <Textarea
                 id="note"
                 rows={3}
-                placeholder="VD: Bàn giao chìa khóa, thẻ từ, biển số xe..."
+                placeholder="Ví dụ: Bàn giao chìa khóa, thẻ từ, biển số xe..."
                 {...register("note")}
               />
               {errors.note && (
