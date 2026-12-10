@@ -31,7 +31,7 @@
 | **E16** | Thanh toán, yêu cầu hủy, phiếu hoàn tiền | `payments`, `payment_cancellation_requests`, `invoice_refunds` | Lần nộp tiền và biên lai (`BL-YYYYMM-xxxx`), cấn trừ tiền cọc, cấn trừ tiền trả thừa; hủy phải được duyệt; phiếu hoàn tiền trả thừa (`PH-YYYYMM-xxxx`) |
 | **E17** | Yêu cầu người thuê | `tenant_requests` | Yêu cầu thay đổi người ở (chờ duyệt) hoặc sửa chữa |
 | **E18** | Loại chi, khoản chi | `expense_categories`, `expenses` | Chi phí vận hành để tính lợi nhuận |
-| **E19** | Thông báo | `notifications` | Thông báo trong ứng dụng cho người thuê |
+| **E19** | Thông báo | `notifications`, `notification_email_captures` | Thông báo trong ứng dụng cho người thuê; thư email chép từ thông báo để gửi qua dịch vụ email |
 | **E20** | Nhật ký | `audit_logs` | Thao tác về tiền, hợp đồng, tài khoản, xem và xuất CCCD; chỉ thêm |
 
 Bảng kỹ thuật: `idempotency_keys` (chống gửi lặp), `login_attempts` (đăng nhập sai).
@@ -77,6 +77,7 @@ erDiagram
     users ||--o{ tenant_requests : "submits / handles (E01-E17)"
     expense_categories ||--o{ expenses : "categorizes (E18)"
     users ||--o{ notifications : "receives (E01-E19)"
+    notifications ||--o| notification_email_captures : "sent by email (E19)"
     users |o--o{ audit_logs : "performs (E01-E20)"
 
     users {
@@ -428,6 +429,19 @@ erDiagram
         boolean is_read
         timestamptz read_at
         timestamptz created_at
+    }
+
+    notification_email_captures {
+        uuid notification_id PK, FK
+        varchar recipient_email
+        varchar subject
+        text body
+        timestamptz captured_at
+        varchar delivery_status "MOCK | PENDING | SENT | FAILED"
+        smallint attempts
+        varchar provider_message_id
+        varchar last_error
+        timestamptz sent_at
     }
 
     audit_logs {
@@ -925,6 +939,26 @@ Lưu thông báo gửi tới người thuê và nhân viên.
 | `is_read` | `BOOLEAN` | Có | `FALSE` | Trạng thái đã đọc |
 | `read_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm đánh dấu đã đọc |
 | `created_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm tạo thông báo |
+
+---
+
+### 21a. Bảng `notification_email_captures` (Thực thể E19: Thư email của thông báo)
+Mỗi thông báo của người thuê có email và tài khoản đang hoạt động được chép thành một thư. Tác vụ chạy mỗi phút chép và gửi tối đa 100 thư mỗi lượt. Biến môi trường `EMAIL_NOTIFICATIONS` chọn chế độ: `off` không chép; `mock` chép với trạng thái `MOCK`, không gửi; `resend` chép với trạng thái `PENDING` (chỉ thông báo trong 24 giờ gần nhất) rồi gửi qua dịch vụ Resend.
+
+| Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
+|---|---|---|---|---|
+| `notification_id` | `UUID` | Có | Không có | **PK**, **FK** tới `notifications(id) ON DELETE CASCADE`. Mỗi thông báo tối đa một thư, chạy lặp không tạo thêm thư |
+| `recipient_email` | `VARCHAR(150)` | Có | Không có | Email người nhận tại thời điểm chép |
+| `subject` | `VARCHAR(150)` | Có | Không có | Tiêu đề, lấy từ tiêu đề thông báo |
+| `body` | `TEXT` | Có | Không có | Nội dung dạng văn bản thường, lấy từ nội dung thông báo |
+| `captured_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm chép |
+| `delivery_status` | `VARCHAR(10)` | Có | `'MOCK'` | `MOCK` (chỉ chép, không bao giờ gửi), `PENDING` (chờ gửi), `SENT` (đã gửi), `FAILED` (thôi gửi) |
+| `attempts` | `SMALLINT` | Có | `0` | `>= 0`. Số lần gửi lỗi tạm thời; đến lần thứ 5 thì chuyển `FAILED` |
+| `provider_message_id` | `VARCHAR(100)` | Không | `NULL` | Mã thư do Resend trả về khi gửi được |
+| `last_error` | `VARCHAR(60)` | Không | `NULL` | Mã lỗi gần nhất, không chứa nội dung thư |
+| `sent_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm gửi được |
+
+Chỉ mục riêng phần `delivery_status = 'PENDING'` theo `captured_at` để tác vụ lấy thư chờ gửi theo thứ tự.
 
 ---
 

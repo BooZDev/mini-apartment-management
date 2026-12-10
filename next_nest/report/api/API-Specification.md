@@ -172,7 +172,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | Mã | Phương thức | Đường dẫn | Mô tả | Vai trò |
 |---|---|---|---|---|
 | AUTH-01 | POST | `/auth/login` | Đăng nhập | Không cần đăng nhập |
-| AUTH-02 | POST | `/auth/logout` | Đăng xuất | Mọi vai trò |
+| AUTH-02 | POST | `/auth/logout` | Đăng xuất | Không bắt buộc đăng nhập |
 | AUTH-03 | GET | `/auth/me` | Thông tin người dùng hiện tại | Mọi vai trò |
 | AUTH-04 | POST | `/auth/change-password` | Đổi mật khẩu | Mọi vai trò |
 | AUTH-05 | POST | `/auth/refresh` | Làm mới phiên bằng refresh token | Không cần access token |
@@ -834,7 +834,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | Mục | Nội dung |
 |---|---|
 | Endpoint | `POST /api/v1/auth/logout` |
-| Vai trò | Mọi vai trò |
+| Vai trò | Không bắt buộc đăng nhập (phiên đã hết hạn vẫn đăng xuất được) |
 
 **Phản hồi**: `204`. Máy chủ hủy phiên (refresh token hết hiệu lực, access token của phiên bị từ chối ngay) và xóa hai cookie. Gọi khi phiên đã hết hạn vẫn trả `204`.
 
