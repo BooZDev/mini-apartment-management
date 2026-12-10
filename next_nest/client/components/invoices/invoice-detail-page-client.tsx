@@ -15,6 +15,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { CreateAdjustmentDialog } from "@/components/billing/create-adjustment-dialog"
+import { PaymentDetailDialog } from "@/components/payments/payment-detail-dialog"
 import { InvoiceLinesTable } from "@/components/billing/invoice-lines-table"
 import { CreateRefundDialog } from "@/components/refunds/create-refund-dialog"
 import { RefundDetailDialog } from "@/components/refunds/refund-detail-dialog"
@@ -59,6 +60,8 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
   const [refundOpen, setRefundOpen] = useState(false)
   const [viewingRefund, setViewingRefund] = useState<Refund | null>(null)
   const [refundViewOpen, setRefundViewOpen] = useState(false)
+  // PAY-03: mở phiếu thu ngay từ lịch sử thanh toán (xem biên lai, gửi hoặc duyệt yêu cầu hủy)
+  const [detailPaymentId, setDetailPaymentId] = useState<string | null>(null)
 
   if (invoiceQuery.isPending) {
     return (
@@ -345,7 +348,16 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                 <TableBody>
                   {invoice.payments.map((payment) => (
                     <TableRow key={payment.id}>
-                      <TableCell className="font-medium tabular-nums">{payment.receiptNumber}</TableCell>
+                      <TableCell>
+                        <button
+                          type="button"
+                          onClick={() => setDetailPaymentId(payment.id)}
+                          className="rounded-sm font-medium tabular-nums underline-offset-4 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          aria-label={`Xem phiếu thu ${payment.receiptNumber}`}
+                        >
+                          {payment.receiptNumber}
+                        </button>
+                      </TableCell>
                       <TableCell className="tabular-nums">{formatVnDate(payment.paidOn)}</TableCell>
                       <TableCell>
                         <div>{PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}</div>
@@ -467,6 +479,13 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
       )}
       {canCreateRefund && <CreateRefundDialog open={refundOpen} onOpenChange={setRefundOpen} invoice={invoice} />}
       <RefundDetailDialog refund={viewingRefund} open={refundViewOpen} onOpenChange={setRefundViewOpen} />
+
+      <PaymentDetailDialog
+        paymentId={detailPaymentId}
+        onOpenChange={(open) => {
+          if (!open) setDetailPaymentId(null)
+        }}
+      />
 
     </div>
   )

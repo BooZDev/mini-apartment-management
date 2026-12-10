@@ -243,19 +243,23 @@ async function main() {
   const cr1 = r.body.data;
   r = await accountant.get(`/invoices/${inv1.id}`);
   check('Hóa đơn vẫn PAID khi đang chờ hủy', r.body.data.status === 'PAID' && r.body.data.payments.find((p) => p.id === pay1.id).status === 'PENDING_CANCELLATION', r.body);
+  r = await manager.get(`/payments/${pay1.id}`);
+  check('PAY-03 kèm yêu cầu hủy đang chờ: lý do, người gửi', r.status === 200 && r.body.data.cancellationRequest?.id === cr1.id && r.body.data.cancellationRequest.status === 'PENDING' && r.body.data.cancellationRequest.reason === 'Ghi nhầm hóa đơn' && Boolean(r.body.data.cancellationRequest.requestedBy?.fullName), r.body);
   r = await accountant.post(`/payments/${pay1.id}/cancellation-requests`, { reason: 'Gửi lại lần nữa' });
   check('PAY-05 đang chờ hủy: 409 CANCELLATION_ALREADY_PENDING', r.status === 409 && code(r) === 'CANCELLATION_ALREADY_PENDING', r.body);
   r = await manager.post(`/cancellation-requests/${cr1.id}/approve`);
   check('PAY-07 duyệt hủy', r.status === 200 && r.body.data.status === 'APPROVED', r.body);
   r = await accountant.get(`/invoices/${inv1.id}`);
   check('Hóa đơn tính lại: còn nợ 2.000.000, PARTIALLY_PAID', r.body.data.balance === 2000000 && r.body.data.status === 'PARTIALLY_PAID', r.body);
+  r = await accountant.get(`/payments/${pay1.id}`);
+  check('PAY-03 phiếu đã hủy kèm người duyệt', r.body.data.status === 'CANCELLED' && r.body.data.cancellationRequest?.status === 'APPROVED' && Boolean(r.body.data.cancellationRequest.decidedBy?.fullName), r.body);
   r = await accountant.post(`/payments/${pay1.id}/cancellation-requests`, { reason: 'Hủy lần nữa' });
   check('PAY-05 thanh toán đã hủy: 409 PAYMENT_ALREADY_CANCELLED', r.status === 409 && code(r) === 'PAYMENT_ALREADY_CANCELLED', r.body);
   r = await accountant.post(`/payments/${pay2.id}/cancellation-requests`, { reason: 'Thử từ chối' });
   r = await owner.post(`/cancellation-requests/${r.body.data.id}/reject`, { note: 'Thanh toán đúng' });
   check('PAY-08 từ chối hủy: thanh toán trở về VALID', r.status === 200 && r.body.data.status === 'REJECTED', r.body);
   r = await accountant.get(`/payments/${pay2.id}`);
-  check('Thanh toán VALID', r.body.data.status === 'VALID', r.body);
+  check('Thanh toán VALID, kèm yêu cầu bị từ chối và lý do', r.body.data.status === 'VALID' && r.body.data.cancellationRequest?.status === 'REJECTED' && r.body.data.cancellationRequest.decisionNote === 'Thanh toán đúng', r.body);
   r = await owner.get('/cancellation-requests?status=APPROVED');
   check('PAY-06 danh sách yêu cầu hủy', r.status === 200 && r.body.data.some((c) => c.id === cr1.id), r.body);
 

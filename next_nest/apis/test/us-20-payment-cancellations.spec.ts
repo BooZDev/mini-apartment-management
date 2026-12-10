@@ -202,6 +202,37 @@ describe('US-20: Gửi và duyệt yêu cầu hủy thanh toán', () => {
     );
   });
 
+  it('chi tiết thanh toán (PAY-03) kèm yêu cầu hủy gần nhất: lý do, người gửi, người duyệt', async () => {
+    const { service, query } = setup();
+    query
+      .mockResolvedValueOnce([{ ...VALID_PAYMENT, status: 'PENDING_CANCELLATION' }]) // findOne payment
+      .mockResolvedValueOnce([PENDING_CANCELLATION_ROW]); // yêu cầu hủy gần nhất
+
+    const res = await service.findDetail('pay-1');
+
+    expect(res).toMatchObject({
+      id: 'pay-1',
+      status: 'PENDING_CANCELLATION',
+      cancellationRequest: {
+        id: 'cancel-1',
+        status: 'PENDING',
+        reason: 'Ghi nhầm số tiền chuyển khoản',
+        requestedBy: { id: 'acct-1', fullName: 'Kế toán' },
+        decidedBy: null,
+      },
+    });
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining('order by c.requested_at desc'), ['pay-1']);
+  });
+
+  it('chi tiết thanh toán chưa từng có yêu cầu hủy thì cancellationRequest là null', async () => {
+    const { service, query } = setup();
+    query.mockResolvedValueOnce([VALID_PAYMENT]).mockResolvedValueOnce([]);
+
+    const res = await service.findDetail('pay-1');
+
+    expect(res).toMatchObject({ id: 'pay-1', status: 'VALID', cancellationRequest: null });
+  });
+
   it('chặn tự duyệt yêu cầu hủy mình gửi (SELF_APPROVAL_NOT_ALLOWED, D-16) và xử lý lại yêu cầu đã đóng', async () => {
     const { service, query } = setup();
     query

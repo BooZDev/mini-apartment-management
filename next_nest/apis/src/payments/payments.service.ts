@@ -176,6 +176,17 @@ export class PaymentsService {
     return toPayment(row);
   }
 
+  // PAY-03 kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
+  async findDetail(id: string) {
+    const payment = await this.findOne(id);
+    const latest = await selectOne<CancellationRow>(
+      this.dataSource.manager,
+      `${CANCELLATION_SELECT} where c.payment_id = $1 order by c.requested_at desc, c.id desc limit 1`,
+      [id],
+    );
+    return { ...payment, cancellationRequest: latest ? toCancellation(latest) : null };
+  }
+
   // PAY-04 Biên lai
   receipt(id: string) {
     return loadReceipt(this.dataSource.manager, id);

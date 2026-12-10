@@ -33,6 +33,8 @@ export type Payment = {
   recordedAt: string
   cancelledAt: string | null
   cancelReason: string | null
+  /** Chỉ có ở PAY-03: yêu cầu hủy gần nhất của phiếu, null nếu chưa từng có. */
+  cancellationRequest?: CancellationRequest | null
 }
 
 /** Tóm tắt hóa đơn trả về từ INV-01 / INV-02 phục vụ chọn và đối chiếu công nợ khi thu tiền. */

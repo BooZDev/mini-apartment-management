@@ -45,7 +45,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Chi tiết thanh toán', description: 'PAY-03. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
   @ApiParam({ name: 'paymentId', description: 'ID thanh toán' })
   findOne(@Param('paymentId', ParseIdPipe) paymentId: string) {
-    return this.paymentsService.findOne(paymentId);
+    return this.paymentsService.findDetail(paymentId);
   }
 
   // PAY-04 Biên lai
