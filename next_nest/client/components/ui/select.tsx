@@ -59,8 +59,9 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  position = "item-aligned",
-  align = "center",
+  // Thả danh sách xuống dưới ô chọn, rộng bằng ô; kiểu "item-aligned" đặt danh sách đè lên ô và nhãn phía trên
+  position = "popper",
+  align = "start",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (

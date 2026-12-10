@@ -5,6 +5,8 @@ import {
   BarChart3,
   Building2,
   CalendarClock,
+  ChevronRight,
+  ChevronsUpDown,
   CircleDollarSign,
   ClipboardCheck,
   ClipboardList,
@@ -28,7 +30,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Fragment } from "react"
+import { Fragment, useState } from "react"
 import { toast } from "sonner"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -39,6 +41,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
@@ -52,8 +63,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { AshesMark } from "@/components/brand/ashes-mark"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -75,7 +90,7 @@ import { getOccupantVisibility } from "@/lib/types/occupants"
 
 export type Crumb = { label: string; href?: string }
 
-type NavItem = {
+type NavLink = {
   label: string
   href: string
   icon: LucideIcon
@@ -84,12 +99,24 @@ type NavItem = {
   visible?: (user: User) => boolean
 }
 
-const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+/** Mục cha thả xuống, gom các trang cùng việc; vai trò chỉ thấy một mục con thì hiện thẳng mục con đó. */
+type NavParent = {
+  label: string
+  icon: LucideIcon
+  children: NavLink[]
+}
+
+type NavEntry = NavLink | NavParent
+
+function isNavParent(entry: NavEntry): entry is NavParent {
+  return "children" in entry
+}
+
+// Thông tin tài khoản, Đổi mật khẩu, Đăng xuất nằm trong menu của người dùng ở chân thanh bên
+const NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
   {
     title: "Tài khoản & Hệ thống",
     items: [
-      { label: "Đổi mật khẩu", href: "/change-password", icon: KeyRound, ready: true },
-      { label: "Thông tin tài khoản", href: "/account", icon: UserCircle2, ready: true },
       {
         label: "Quản lý tài khoản",
         href: "/users",
@@ -132,20 +159,26 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         ready: true,
         visible: (u) => hasAnyRole(u.roles, ["MANAGER", "ACCOUNTANT"]),
       },
-      { label: "Căn hộ & Phòng trọ", href: "/rooms", icon: Building2, ready: true, visible: (u) => canViewRooms(u.roles) },
-      {
-        label: "Người ở",
-        href: "/occupants",
-        icon: Users,
-        ready: true,
-        visible: (u) => !["NONE", "NAME_ONLY"].includes(getOccupantVisibility(u.roles)),
-      },
       {
         label: "Yêu cầu cần xử lý",
         href: "/requests",
         icon: ClipboardCheck,
         ready: true,
         visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
+      },
+      {
+        label: "Phòng & người ở",
+        icon: Building2,
+        children: [
+          { label: "Căn hộ & Phòng trọ", href: "/rooms", icon: Building2, ready: true, visible: (u) => canViewRooms(u.roles) },
+          {
+            label: "Người ở",
+            href: "/occupants",
+            icon: Users,
+            ready: true,
+            visible: (u) => !["NONE", "NAME_ONLY"].includes(getOccupantVisibility(u.roles)),
+          },
+        ],
       },
       {
         label: "Hợp đồng thuê",
@@ -155,18 +188,24 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         visible: (u) => canViewContracts(u.roles),
       },
       {
-        label: "Dịch vụ & Điện nước",
-        href: "/utilities",
+        label: "Điện nước",
         icon: Zap,
-        ready: true,
-        visible: (u) => u.roles.includes("MANAGER"),
-      },
-      {
-        label: "Phiếu thay công tơ",
-        href: "/meter-replacements",
-        icon: Gauge,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["MANAGER", "OWNER", "ACCOUNTANT"]),
+        children: [
+          {
+            label: "Dịch vụ & Điện nước",
+            href: "/utilities",
+            icon: Zap,
+            ready: true,
+            visible: (u) => u.roles.includes("MANAGER"),
+          },
+          {
+            label: "Phiếu thay công tơ",
+            href: "/meter-replacements",
+            icon: Gauge,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["MANAGER", "OWNER", "ACCOUNTANT"]),
+          },
+        ],
       },
       {
         label: "Bảng giá khoản thu",
@@ -188,46 +227,58 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Hóa đơn & Thu phí",
     items: [
       {
-        label: "Kỳ thu & Lập hóa đơn",
-        href: "/billing-periods",
-        icon: CalendarClock,
-        ready: true,
-        visible: (u) => canViewBilling(u.roles),
-      },
-      {
-        label: "Hóa đơn",
-        href: "/invoices",
+        label: "Kỳ thu & hóa đơn",
         icon: ReceiptText,
-        ready: true,
-        visible: (u) => canViewBilling(u.roles),
+        children: [
+          {
+            label: "Kỳ thu & Lập hóa đơn",
+            href: "/billing-periods",
+            icon: CalendarClock,
+            ready: true,
+            visible: (u) => canViewBilling(u.roles),
+          },
+          {
+            label: "Hóa đơn",
+            href: "/invoices",
+            icon: ReceiptText,
+            ready: true,
+            visible: (u) => canViewBilling(u.roles),
+          },
+          {
+            label: "Khoản phát sinh",
+            href: "/billing/extra-charges",
+            icon: PlusCircle,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
+          },
+        ],
       },
       {
-        label: "Thanh toán",
-        href: "/payments",
+        label: "Thanh toán & phiếu",
         icon: Wallet,
-        ready: true,
-        visible: (u) => canViewPayments(u.roles),
-      },
-      {
-        label: "Khoản phát sinh",
-        href: "/billing/extra-charges",
-        icon: PlusCircle,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["MANAGER"]),
-      },
-      {
-        label: "Phiếu điều chỉnh",
-        href: "/adjustments",
-        icon: FileDiff,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"]),
-      },
-      {
-        label: "Phiếu hoàn tiền",
-        href: "/refunds",
-        icon: Undo2,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"]),
+        children: [
+          {
+            label: "Thanh toán",
+            href: "/payments",
+            icon: Wallet,
+            ready: true,
+            visible: (u) => canViewPayments(u.roles),
+          },
+          {
+            label: "Phiếu điều chỉnh",
+            href: "/adjustments",
+            icon: FileDiff,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"]),
+          },
+          {
+            label: "Phiếu hoàn tiền",
+            href: "/refunds",
+            icon: Undo2,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "MANAGER", "OWNER"]),
+          },
+        ],
       },
     ],
   },
@@ -235,36 +286,53 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Báo cáo & Thống kê",
     items: [
       {
-        label: "Công nợ theo phòng",
-        href: "/reports/debts",
-        icon: HandCoins,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
-      },
-      {
-        label: "Báo cáo lấp đầy",
-        href: "/reports/occupancy",
-        icon: Building2,
-        ready: true,
-        visible: (u) => canViewOccupancyReport(u.roles),
-      },
-      {
-        label: "Doanh thu theo tháng",
-        href: "/reports/revenue",
+        label: "Báo cáo",
         icon: BarChart3,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
-      },
-      {
-        label: "Thu, chi và lợi nhuận",
-        href: "/reports/profit",
-        icon: CircleDollarSign,
-        ready: true,
-        visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+        children: [
+          {
+            label: "Công nợ theo phòng",
+            href: "/reports/debts",
+            icon: HandCoins,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["ACCOUNTANT", "OWNER"]),
+          },
+          {
+            label: "Báo cáo lấp đầy",
+            href: "/reports/occupancy",
+            icon: Building2,
+            ready: true,
+            visible: (u) => canViewOccupancyReport(u.roles),
+          },
+          {
+            label: "Doanh thu theo tháng",
+            href: "/reports/revenue",
+            icon: BarChart3,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+          },
+          {
+            label: "Thu, chi và lợi nhuận",
+            href: "/reports/profit",
+            icon: CircleDollarSign,
+            ready: true,
+            visible: (u) => hasAnyRole(u.roles, ["OWNER"]),
+          },
+        ],
       },
     ],
   },
 ]
+
+/** Lọc theo vai trò; mục cha không còn mục con thì ẩn, còn đúng một mục con thì hiện thẳng mục con. */
+function visibleEntries(entries: NavEntry[], user: User): NavEntry[] {
+  return entries.flatMap<NavEntry>((entry) => {
+    if (!isNavParent(entry)) return !entry.visible || entry.visible(user) ? [entry] : []
+    const children = entry.children.filter((child) => !child.visible || child.visible(user))
+    if (children.length === 0) return []
+    if (children.length === 1) return [children[0]]
+    return [{ ...entry, children }]
+  })
+}
 
 function initialsOf(fullName: string) {
   return fullName
@@ -280,14 +348,214 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || (pathname.startsWith(`${href}/`) && !pathname.endsWith("/occupants"))
 }
 
-export function AppShell({ user, breadcrumbs, children }: { user: User; breadcrumbs: Crumb[]; children: React.ReactNode }) {
-  const pathname = usePathname()
-  const logout = useLogout()
-  const roleLabel = formatPrimaryRole(user.roles)
-  const initials = initialsOf(user.fullName)
+const ACTIVE_ITEM_CLASS = "data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground"
+
+function notReady(label: string) {
+  toast.info(`Chức năng "${label}" đang phát triển`)
+}
+
+function NavLinkButton({ item, pathname }: { item: NavLink; pathname: string }) {
+  const active = isActivePath(pathname, item.href)
+  return (
+    <SidebarMenuItem>
+      {item.ready ? (
+        <SidebarMenuButton asChild tooltip={item.label} isActive={active} className={ACTIVE_ITEM_CLASS}>
+          <Link href={item.href} aria-current={active ? "page" : undefined}>
+            <item.icon />
+            <span>{item.label}</span>
+          </Link>
+        </SidebarMenuButton>
+      ) : (
+        <SidebarMenuButton tooltip={item.label} className="text-muted-foreground" onClick={() => notReady(item.label)}>
+          <item.icon />
+          <span>{item.label}</span>
+        </SidebarMenuButton>
+      )}
+    </SidebarMenuItem>
+  )
+}
+
+function NavParentItem({ entry, pathname, iconOnly }: { entry: NavParent; pathname: string; iconOnly: boolean }) {
+  const hasActive = entry.children.some((child) => isActivePath(pathname, child.href))
+
+  // Thanh bên thu về dạng biểu tượng: bấm mục cha mở danh sách mục con bên phải
+  if (iconOnly) {
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton tooltip={entry.label} isActive={hasActive} className={ACTIVE_ITEM_CLASS}>
+              <entry.icon />
+              <span>{entry.label}</span>
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" className="w-auto min-w-52">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{entry.label}</DropdownMenuLabel>
+            {entry.children.map((child) => {
+              const active = isActivePath(pathname, child.href)
+              return child.ready ? (
+                <DropdownMenuItem key={child.href} asChild className={active ? "font-semibold" : undefined}>
+                  <Link href={child.href} aria-current={active ? "page" : undefined}>
+                    <child.icon />
+                    {child.label}
+                  </Link>
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem key={child.href} onSelect={() => notReady(child.label)}>
+                  <child.icon />
+                  {child.label}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    )
+  }
 
   return (
-    <SidebarProvider>
+    <Collapsible asChild defaultOpen={hasActive} className="group/collapsible">
+      <SidebarMenuItem>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton tooltip={entry.label}>
+            <entry.icon />
+            <span>{entry.label}</span>
+            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 motion-reduce:transition-none" />
+          </SidebarMenuButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {entry.children.map((child) => {
+              const active = isActivePath(pathname, child.href)
+              return (
+                <SidebarMenuSubItem key={child.href}>
+                  {child.ready ? (
+                    <SidebarMenuSubButton asChild isActive={active} className={`h-8 ${ACTIVE_ITEM_CLASS}`}>
+                      <Link href={child.href} aria-current={active ? "page" : undefined}>
+                        <span>{child.label}</span>
+                      </Link>
+                    </SidebarMenuSubButton>
+                  ) : (
+                    <SidebarMenuSubButton asChild className="h-8 text-muted-foreground">
+                      <button type="button" onClick={() => notReady(child.label)}>
+                        <span>{child.label}</span>
+                      </button>
+                    </SidebarMenuSubButton>
+                  )}
+                </SidebarMenuSubItem>
+              )
+            })}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
+  )
+}
+
+function SidebarNav({ user }: { user: User }) {
+  const pathname = usePathname()
+  const { state, isMobile } = useSidebar()
+  const iconOnly = state === "collapsed" && !isMobile
+
+  return (
+    <SidebarContent className="py-2">
+      {NAV_GROUPS.map((group) => {
+        const entries = visibleEntries(group.items, user)
+        if (entries.length === 0) return null
+        return (
+          <SidebarGroup key={group.title}>
+            <SidebarGroupLabel className="uppercase tracking-wider">{group.title}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {entries.map((entry) =>
+                  isNavParent(entry) ? (
+                    <NavParentItem key={entry.label} entry={entry} pathname={pathname} iconOnly={iconOnly} />
+                  ) : (
+                    <NavLinkButton key={entry.href} item={entry} pathname={pathname} />
+                  ),
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )
+      })}
+    </SidebarContent>
+  )
+}
+
+function UserMenu({ user, initials, roleLabel }: { user: User; initials: string; roleLabel: string }) {
+  const logout = useLogout()
+  const { state, isMobile } = useSidebar()
+  const iconOnly = state === "collapsed" && !isMobile
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" tooltip={`${user.fullName} (${roleLabel})`}>
+              <Avatar className="size-8 shrink-0">
+                <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">{initials}</AvatarFallback>
+              </Avatar>
+              <span className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate text-sm font-semibold">{user.fullName}</span>
+                <span className="truncate text-xs text-muted-foreground">{roleLabel}</span>
+              </span>
+              <ChevronsUpDown className="ml-auto" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side={iconOnly ? "right" : "top"} align={iconOnly ? "end" : "start"} className="min-w-56">
+            <DropdownMenuLabel className="font-normal">
+              <span className="block truncate text-sm font-semibold text-foreground">{user.fullName}</span>
+              <span className="block truncate text-xs text-muted-foreground">@{user.username}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/account">
+                <UserCircle2 />
+                Thông tin tài khoản
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/change-password">
+                <KeyRound />
+                Đổi mật khẩu
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={logout.isPending}
+              onSelect={(event) => {
+                // Giữ menu mở để thấy trạng thái đang đăng xuất
+                event.preventDefault()
+                logout.mutate()
+              }}
+            >
+              <LogOut />
+              {logout.isPending ? "Đang đăng xuất…" : "Đăng xuất"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
+/** SidebarProvider ghi trạng thái thu gọn vào cookie nhưng không tự đọc lại. */
+function readSidebarOpen() {
+  if (typeof document === "undefined") return true
+  return !document.cookie.split("; ").includes("sidebar_state=false")
+}
+
+export function AppShell({ user, breadcrumbs, children }: { user: User; breadcrumbs: Crumb[]; children: React.ReactNode }) {
+  const roleLabel = formatPrimaryRole(user.roles)
+  const initials = initialsOf(user.fullName)
+  // Mỗi trang dựng lại AppShell; giữ thanh bên thu gọn khi chuyển trang hoặc tải lại
+  const [sidebarOpen] = useState(readSidebarOpen)
+
+  return (
+    <SidebarProvider defaultOpen={sidebarOpen}>
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-14 justify-center border-b">
           <Link href="/" className="flex items-center gap-2.5 px-0.5">
@@ -299,71 +567,10 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
           </Link>
         </SidebarHeader>
 
-        <SidebarContent className="py-2">
-          {NAV_GROUPS.map((group) => {
-            const items = group.items.filter((item) => !item.visible || item.visible(user))
-            if (items.length === 0) return null
-            return (
-              <SidebarGroup key={group.title}>
-                <SidebarGroupLabel className="uppercase tracking-wider">{group.title}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {items.map((item) => (
-                      <SidebarMenuItem key={item.href}>
-                        {item.ready ? (
-                          <SidebarMenuButton
-                            asChild
-                            tooltip={item.label}
-                            isActive={isActivePath(pathname, item.href)}
-                            className="data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground"
-                          >
-                            <Link href={item.href}>
-                              <item.icon />
-                              <span>{item.label}</span>
-                            </Link>
-                          </SidebarMenuButton>
-                        ) : (
-                          <SidebarMenuButton
-                            tooltip={item.label}
-                            className="text-muted-foreground"
-                            onClick={() => toast.info(`Chức năng "${item.label}" đang phát triển`)}
-                          >
-                            <item.icon />
-                            <span>{item.label}</span>
-                          </SidebarMenuButton>
-                        )}
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            )
-          })}
-        </SidebarContent>
+        <SidebarNav user={user} />
 
         <SidebarFooter className="border-t">
-          <div className="flex items-center gap-2.5 px-1 py-1">
-            <Avatar className="size-8 shrink-0">
-              <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">{initials}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-              <p className="truncate text-sm font-semibold">{user.fullName}</p>
-              <p className="truncate text-xs text-muted-foreground">{roleLabel}</p>
-            </div>
-          </div>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="Đăng xuất"
-                disabled={logout.isPending}
-                onClick={() => logout.mutate()}
-                className="text-destructive hover:text-destructive"
-              >
-                <LogOut />
-                <span>{logout.isPending ? "Đang đăng xuất…" : "Đăng xuất"}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <UserMenu user={user} initials={initials} roleLabel={roleLabel} />
         </SidebarFooter>
       </Sidebar>
 
@@ -378,9 +585,8 @@ export function AppShell({ user, breadcrumbs, children }: { user: User; breadcru
                   const isLast = index === breadcrumbs.length - 1
                   return (
                     <Fragment key={`${crumb.label}-${index}`}>
-                      {index > 0 && (
-                        <BreadcrumbSeparator className={isLast ? "shrink-0" : "hidden shrink-0 lg:block"} />
-                      )}
+                      {/* Dưới lg chỉ còn tên trang hiện tại nên ẩn cả dấu phân cách */}
+                      {index > 0 && <BreadcrumbSeparator className="hidden shrink-0 lg:block" />}
                       <BreadcrumbItem className={isLast ? "min-w-0" : "hidden shrink-0 whitespace-nowrap lg:inline-flex"}>
                         {isLast ? (
                           <BreadcrumbPage className="truncate font-semibold" title={crumb.label}>
