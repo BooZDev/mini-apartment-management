@@ -303,15 +303,24 @@ function TenantRequestsContent({ user }: { user: User }) {
                       return (
                         <div className="space-y-1.5" key={field.key}>
                           <Label htmlFor={`request-${field.key}`}>{field.label}</Label>
-                          <Input
-                            id={`request-${field.key}`}
-                            type={field.type}
-                            maxLength={field.key === "idNumber" ? 12 : undefined}
-                            inputMode={field.key === "idNumber" ? "numeric" : undefined}
-                            value={field.value}
-                            onChange={(e) => field.set(e.target.value)}
-                            aria-invalid={Boolean(fieldError(errors, apiField))}
-                          />
+                          {field.type === "date" ? (
+                            <DateInput
+                              id={`request-${field.key}`}
+                              value={field.value}
+                              onValueChange={field.set}
+                              max={todayIsoDate()}
+                              aria-invalid={Boolean(fieldError(errors, apiField))}
+                            />
+                          ) : (
+                            <Input
+                              id={`request-${field.key}`}
+                              maxLength={field.key === "idNumber" ? 12 : undefined}
+                              inputMode={field.key === "idNumber" ? "numeric" : undefined}
+                              value={field.value}
+                              onChange={(e) => field.set(e.target.value)}
+                              aria-invalid={Boolean(fieldError(errors, apiField))}
+                            />
+                          )}
                           {fieldError(errors, apiField) && <p className="text-xs text-destructive">{fieldError(errors, apiField)}</p>}
                         </div>
                       )
