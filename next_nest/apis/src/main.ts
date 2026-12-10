@@ -8,7 +8,7 @@ import { AppModule } from './app.module';
 import { SessionService } from './auth/services/session.service';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
-import { bodyParserErrorHandler } from './common/middleware/body-parser-error.middleware';
+import { useJsonBody } from './common/middleware/body-parser-error.middleware';
 import { originCheck } from './common/middleware/origin-check.middleware';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { securityHeaders } from './common/middleware/security-headers.middleware';
@@ -28,8 +28,7 @@ async function bootstrap() {
 
   app.use(requestIdMiddleware);
   app.use(securityHeaders({ hsts: isProduction, apiPrefix: `/${API_PREFIX}` }));
-  app.useBodyParser('json', { limit: '1mb' });
-  app.use(bodyParserErrorHandler);
+  useJsonBody(app);
   app.use(cookieParser());
 
   const origins = config

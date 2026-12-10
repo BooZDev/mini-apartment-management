@@ -34,15 +34,15 @@ import {
 import { ROOM_STATUS_LABELS } from "@/lib/types/room"
 import { cn } from "@/lib/utils"
 
-const BREADCRUMBS = [
-  { label: "Quản lý vận hành" },
-  { label: "Căn hộ & Phòng trọ" },
-  { label: "Danh sách người ở theo phòng" },
-]
+// Người thuê mở trang này từ nhóm "Người thuê" trên thanh bên
+const breadcrumbsFor = (user: User) =>
+  getOccupantVisibility(user.roles) === "NAME_ONLY"
+    ? [{ label: "Người thuê" }, { label: "Người ở" }]
+    : [{ label: "Quản lý vận hành" }, { label: "Căn hộ & Phòng trọ" }, { label: "Danh sách người ở theo phòng" }]
 
 export function OccupantsWorkspace({ initialRoomId }: { initialRoomId?: string }) {
   return (
-    <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => getOccupantVisibility(user.roles) !== "NONE"}>
+    <AuthGate breadcrumbs={breadcrumbsFor} allow={(user) => getOccupantVisibility(user.roles) !== "NONE"}>
       {(user) => <OccupantsContent user={user} initialRoomId={initialRoomId} />}
     </AuthGate>
   )

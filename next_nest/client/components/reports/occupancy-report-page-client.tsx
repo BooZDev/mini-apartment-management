@@ -2,7 +2,8 @@
 
 import { Download } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useState } from "react"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,17 +22,32 @@ import { canViewOccupancyReport } from "@/lib/types/auth"
 const breadcrumbs = [{ label: "Báo cáo & Thống kê" }, { label: "Báo cáo lấp đầy" }]
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 })
 const count = new Intl.NumberFormat("vi-VN")
+const DEFAULT_DAYS = 30
+
+/** Số ngày hợp lệ là số nguyên từ 0 đến 365; sai thì trả null. */
+function parseDays(value: string): number | null {
+  return /^\d+$/.test(value) && Number(value) <= 365 ? Number(value) : null
+}
 
 export function OccupancyReportPageClient() {
   return (
     <AuthGate breadcrumbs={breadcrumbs} allow={(user) => canViewOccupancyReport(user.roles)}>
-      {(user) => <OccupancyReportContent userId={user.id} />}
+      {(user) => (
+        // Số ngày đọc từ URL (useSearchParams) nên cần Suspense
+        <Suspense fallback={null}>
+          <OccupancyReportContent userId={user.id} />
+        </Suspense>
+      )}
     </AuthGate>
   )
 }
 
 function OccupancyReportContent({ userId }: { userId: string }) {
-  const [days, setDays] = useState(30)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  // Số ngày nằm trên URL (?days=N) để quay lại, tải lại trang vẫn giữ; thiếu hoặc sai thì dùng 30
+  const days = parseDays(searchParams.get("days") ?? "") ?? DEFAULT_DAYS
   const [rangeError, setRangeError] = useState(false)
   const report = useOccupancyReport(days, userId)
   const exportMutation = useExportOccupancyReport()
@@ -56,16 +72,19 @@ function OccupancyReportContent({ userId }: { userId: string }) {
       </header>
       <form className="flex flex-wrap items-end gap-3" noValidate onSubmit={(event) => {
         event.preventDefault()
-        const value = String(new FormData(event.currentTarget).get("days") ?? "").trim()
-        const nextDays = Number(value)
-        const valid = /^\d+$/.test(value) && nextDays <= 365
-        setRangeError(!valid)
-        if (valid) setDays(nextDays)
+        const form = event.currentTarget
+        const nextDays = parseDays(String(new FormData(form).get("days") ?? "").trim())
+        setRangeError(nextDays === null)
+        if (nextDays === null) {
+          form.querySelector<HTMLInputElement>("#occupancy-days")?.focus()
+        } else {
+          router.replace(`${pathname}?${new URLSearchParams({ days: String(nextDays) })}`, { scroll: false })
+        }
       }}>
         <div className="space-y-2">
           <Label htmlFor="occupancy-days">Hết hạn trong số ngày tới</Label>
-          <Input id="occupancy-days" name="days" type="number" min={0} max={365} step={1}
-            className="w-32" defaultValue={30} aria-invalid={rangeError}
+          <Input id="occupancy-days" name="days" type="number" min={0} max={365} step={1} autoComplete="off"
+            key={days} className="w-32" defaultValue={days} aria-invalid={rangeError}
             aria-describedby={rangeError ? "occupancy-range-error" : undefined} />
         </div>
         <Button type="submit">Áp dụng</Button>

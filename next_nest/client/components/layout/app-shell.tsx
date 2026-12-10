@@ -109,6 +109,15 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Hóa đơn của tôi", href: "/me/invoices", icon: ReceiptText, ready: true, visible: (u) => isTenant(u.roles) },
       { label: "Yêu cầu của tôi", href: "/me/requests", icon: ClipboardList, ready: true, visible: (u) => isTenant(u.roles) },
+      // Cùng đường dẫn với mục của nhân viên; trang tự hiện phần của người thuê
+      { label: "Người ở", href: "/occupants", icon: Users, ready: true, visible: (u) => getOccupantVisibility(u.roles) === "NAME_ONLY" },
+      {
+        label: "Hợp đồng thuê",
+        href: "/contracts",
+        icon: FileText,
+        ready: true,
+        visible: (u) => isTenant(u.roles) && !canViewContracts(u.roles),
+      },
     ],
   },
   {
@@ -127,7 +136,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         href: "/occupants",
         icon: Users,
         ready: true,
-        visible: (u) => getOccupantVisibility(u.roles) !== "NONE",
+        visible: (u) => !["NONE", "NAME_ONLY"].includes(getOccupantVisibility(u.roles)),
       },
       {
         label: "Yêu cầu cần xử lý",
@@ -141,7 +150,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         href: "/contracts",
         icon: FileText,
         ready: true,
-        visible: (u) => canViewContracts(u.roles) || isTenant(u.roles),
+        visible: (u) => canViewContracts(u.roles),
       },
       {
         label: "Dịch vụ & Điện nước",

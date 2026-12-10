@@ -46,7 +46,11 @@ import { ContractStatusBadge, ExpiringBadge } from "./contract-status-badge"
 import { MyContract } from "./my-contract"
 import { PickRoomDialog } from "./pick-room-dialog"
 
-const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Hợp đồng thuê" }]
+// Người thuê mở trang này từ nhóm "Người thuê" trên thanh bên
+const breadcrumbsFor = (user: User) =>
+  canViewContracts(user.roles)
+    ? [{ label: "Quản lý vận hành" }, { label: "Hợp đồng thuê" }]
+    : [{ label: "Người thuê" }, { label: "Hợp đồng thuê" }]
 const DEFAULT_PAGE_SIZE = 10
 
 type StatusFilter = "ALL" | "ACTIVE" | "UPCOMING" | "EXPIRING" | "ENDED"
@@ -67,7 +71,7 @@ function filterParams(filter: StatusFilter): Pick<ContractsQueryParams, "status"
 
 export function ContractsPageClient() {
   return (
-    <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => canViewContracts(user.roles) || isTenant(user.roles)}>
+    <AuthGate breadcrumbs={breadcrumbsFor} allow={(user) => canViewContracts(user.roles) || isTenant(user.roles)}>
       {(user) => (canViewContracts(user.roles) ? <ContractsContent user={user} /> : <MyContract user={user} />)}
     </AuthGate>
   )
