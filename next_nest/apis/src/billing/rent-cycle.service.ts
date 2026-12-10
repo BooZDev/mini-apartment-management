@@ -116,6 +116,13 @@ export class RentCycleService {
       priceId: null,
     }));
 
+    // Hạn như hóa đơn tháng: ngày lập (ngày bắt đầu chu kỳ) cộng số ngày đến hạn mặc định của tòa (SET-01) lúc lập
+    const settings = await selectOne<{ default_payment_term_days: number }>(
+      manager,
+      `select default_payment_term_days from public.building_settings where id = 1`,
+    );
+    const dueDate = addDays(cycle.from, settings?.default_payment_term_days ?? 10);
+
     const code = await this.code(manager, cycle.from, contract.room_code);
     const { id, totalAmount } = await insertInvoice(manager, {
       code,
@@ -125,7 +132,7 @@ export class RentCycleService {
       contractId: contract.id,
       primaryTenantName: contract.primary_name,
       billingDate: cycle.from,
-      dueDate: cycle.from,
+      dueDate,
       coverageFrom: cycle.from,
       coverageTo: cycle.to,
       lines,
@@ -136,7 +143,7 @@ export class RentCycleService {
       userId: contract.tenant_user_id,
       type: NotificationType.INVOICE_ISSUED,
       title: `Hóa đơn tiền phòng ${code}`,
-      message: `Tiền phòng phòng ${contract.room_code} từ ${toVnDate(cycle.from)} đến ${toVnDate(cycle.to)}: ${formatMoney(totalAmount)}, hạn thanh toán ${toVnDate(cycle.from)}`,
+      message: `Tiền phòng phòng ${contract.room_code} từ ${toVnDate(cycle.from)} đến ${toVnDate(cycle.to)}: ${formatMoney(totalAmount)}, hạn thanh toán ${toVnDate(dueDate)}`,
       relatedType: 'INVOICE',
       relatedId: id,
     });

@@ -1104,7 +1104,7 @@ Hợp đồng được **ký giấy trước**; Quản lý nhập lên web **sau
 4. Lưu dịch vụ đăng ký, `fromPeriod` = kỳ chứa `startDate`; lưu chỉ số bàn giao làm chỉ số cũ của kỳ đầu tiên (kỳ chứa `startDate`), kể cả khi phòng đã có chỉ số của người thuê trước.
 5. Tạo tài khoản **mới** vai trò `TENANT` cho đúng hợp đồng này, kể cả người từng thuê trước đây; sinh mật khẩu tạm; `mustChangePassword = true`. Hợp đồng `UPCOMING` cũng được cấp tài khoản ngay.
 6. Trạng thái phòng thành `OCCUPIED` **từ `startDate`**. Nếu `startDate` trong tương lai, phòng vẫn `VACANT` đến ngày đó.
-7. `rentCycleMonths` từ 2: lập hóa đơn tiền phòng của **chu kỳ đầu** ngay trong giao dịch này theo mục 5.8 (hạn thanh toán là `startDate`), tạo thông báo `INVOICE_ISSUED`, ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED`. Các chu kỳ sau do tác vụ định kỳ lập.
+7. `rentCycleMonths` từ 2: lập hóa đơn tiền phòng của **chu kỳ đầu** ngay trong giao dịch này theo mục 5.8 (hạn thanh toán là `startDate` cộng `defaultPaymentTermDays` của SET-01), tạo thông báo `INVOICE_ISSUED`, ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED`. Các chu kỳ sau do tác vụ định kỳ lập.
 
 **Nhập muộn**: `startDate` ở quá khứ thì phòng `OCCUPIED` ngay. Nếu kỳ đó đã phát hành cho các phòng khác, phòng này vẫn hiện `READY` ở BIL-04 và phát hành được bằng BIL-05.
 
@@ -1721,23 +1721,23 @@ Dùng khi Kế toán lên lịch nhầm tháng: BIL-08 không đổi được `p
 
 **Không tính trùng**: mỗi ngày ở chỉ tính tiền phòng một lần. Tháng đã có tiền phòng trên một hóa đơn tháng đã phát hành (ví dụ gia hạn đổi chu kỳ sau khi hóa đơn tháng đó đã phát hành) thì hóa đơn chu kỳ không có dòng của tháng đó; mọi tháng đều đã có thì không lập hóa đơn chu kỳ. Những ngày sau ngày kết thúc hợp đồng mà chưa thanh lý (ở quá hạn chưa gia hạn) không thuộc chu kỳ nào, nên tiền phòng tính ở hóa đơn tháng như chu kỳ 1 tháng, theo giá của đoạn cuối.
 
-**Mã và ngày**: mã `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ; `billingDate` = `dueDate` = ngày bắt đầu chu kỳ; `coverageFrom`, `coverageTo` là ngày đầu và ngày cuối của chu kỳ; `periodId = null`; `status = UNPAID`. CSDL bảo đảm mỗi (hợp đồng, ngày bắt đầu chu kỳ) chỉ có một hóa đơn.
+**Mã và ngày**: mã `TP-YYYYMMDD-<mã phòng>` theo ngày bắt đầu chu kỳ; `billingDate` = ngày bắt đầu chu kỳ; `dueDate` = `billingDate` + `defaultPaymentTermDays` (SET-01, đọc tại lúc lập hóa đơn), giống hóa đơn tháng; `coverageFrom`, `coverageTo` là ngày đầu và ngày cuối của chu kỳ; `periodId = null`; `status = UNPAID`. CSDL bảo đảm mỗi (hợp đồng, ngày bắt đầu chu kỳ) chỉ có một hóa đơn.
 
 **Lập hóa đơn**
-- CTR-02 lập hóa đơn cho chu kỳ đầu chưa kết thúc tại ngày nhập hợp đồng: thường là chu kỳ đầu của hợp đồng, hạn thanh toán là `startDate`. Nhập muộn thì là chu kỳ đang diễn ra; các chu kỳ đã kết thúc trước ngày nhập coi như đã thu ngoài hệ thống.
+- CTR-02 lập hóa đơn cho chu kỳ đầu chưa kết thúc tại ngày nhập hợp đồng: thường là chu kỳ đầu của hợp đồng, hạn thanh toán là `startDate` cộng số ngày đến hạn mặc định. Nhập muộn thì là chu kỳ đang diễn ra; các chu kỳ đã kết thúc trước ngày nhập coi như đã thu ngoài hệ thống.
 - Tác vụ định kỳ hằng ngày (7 giờ, giờ Việt Nam) lập cho các chu kỳ chưa có hóa đơn, có ngày bắt đầu không sau hôm nay cộng 5 ngày và ngày kết thúc không trước ngày nhập hợp đồng, của hợp đồng chưa kết thúc. Gồm cả chu kỳ đầu của đoạn gia hạn, và chu kỳ bị lỡ khi máy chủ ngừng chạy.
 - Mỗi hợp đồng lập trong một giao dịch riêng, hợp đồng lỗi không làm hỏng hợp đồng khác; tạo thông báo `INVOICE_ISSUED` cho người thuê; ghi nhật ký `RENT_CYCLE_INVOICE_ISSUED`. Hóa đơn do tác vụ định kỳ lập không có người lập, nhật ký ghi người thực hiện là "Hệ thống". Chạy lại không lập trùng.
 - Tác vụ chạy trước bước gửi thông báo sắp đến hạn, nên hóa đơn vừa lập cũng được nhắc khi còn 3 ngày đến hạn.
 
-**Ví dụ**: phòng P102, hợp đồng từ 20/11/2026 đến 19/11/2027, giá thuê 3.000.000, chu kỳ 3 tháng, nhập ngày 15/11/2026.
+**Ví dụ**: phòng P102, hợp đồng từ 20/11/2026 đến 19/11/2027, giá thuê 3.000.000, chu kỳ 3 tháng, nhập ngày 15/11/2026, số ngày đến hạn mặc định 10.
 
 | Chu kỳ | Khoảng | Ngày lập | Hạn thanh toán | Số tiền |
 |---|---|---|---|---|
-| 1 | 20/11/2026 đến 31/01/2027 | 15/11/2026 (CTR-02) | 20/11/2026 | 3.000.000 × 11/30 + 3.000.000 + 3.000.000 = 7.100.000 |
-| 2 | 01/02/2027 đến 30/04/2027 | 27/01/2027 | 01/02/2027 | 9.000.000 |
-| 3 | 01/05/2027 đến 31/07/2027 | 26/04/2027 | 01/05/2027 | 9.000.000 |
-| 4 | 01/08/2027 đến 31/10/2027 | 27/07/2027 | 01/08/2027 | 9.000.000 |
-| 5 | 01/11/2027 đến 19/11/2027 | 27/10/2027 | 01/11/2027 | 3.000.000 × 19/30 = 1.900.000 |
+| 1 | 20/11/2026 đến 31/01/2027 | 15/11/2026 (CTR-02) | 30/11/2026 | 3.000.000 × 11/30 + 3.000.000 + 3.000.000 = 7.100.000 |
+| 2 | 01/02/2027 đến 30/04/2027 | 27/01/2027 | 11/02/2027 | 9.000.000 |
+| 3 | 01/05/2027 đến 31/07/2027 | 26/04/2027 | 11/05/2027 | 9.000.000 |
+| 4 | 01/08/2027 đến 31/10/2027 | 27/07/2027 | 11/08/2027 | 9.000.000 |
+| 5 | 01/11/2027 đến 19/11/2027 | 27/10/2027 | 11/11/2027 | 3.000.000 × 19/30 = 1.900.000 |
 
 Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 chỉ có điện nước, dịch vụ; kỳ 2026-11 tính các khoản cố định theo 11/30 như BIL-04.
 

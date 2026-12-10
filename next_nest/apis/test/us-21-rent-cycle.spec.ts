@@ -203,8 +203,16 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
     http().post('/api/v1/contracts').set(MANAGER).set('Idempotency-Key', randomUUID()).send(body);
   const rentInvoices = async (contractId: string) =>
     (
-      await db.query<{ id: string; code: string; coverage_from: string; coverage_to: string; total_amount: number }>(
-        `select id, code, coverage_from::text, coverage_to::text, total_amount::int
+      await db.query<{
+        id: string;
+        code: string;
+        coverage_from: string;
+        coverage_to: string;
+        billing_date: string;
+        due_date: string;
+        total_amount: number;
+      }>(
+        `select id, code, coverage_from::text, coverage_to::text, billing_date::text, due_date::text, total_amount::int
            from public.invoices where contract_id = $1 and invoice_type = 'RENT_CYCLE' order by coverage_from`,
         [contractId],
       )
@@ -266,7 +274,18 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
       coverageFrom: '2026-11-20',
       coverageTo: '2027-01-31',
       totalAmount: 7100000,
+      // Ngày lập là ngày bắt đầu chu kỳ; hạn cộng thêm số ngày đến hạn mặc định (10 ngày) như hóa đơn tháng
+      billingDate: '2026-11-20',
+      dueDate: '2026-11-30',
     });
+    const notice = (
+      await db.query<{ message: string }>(
+        `select message from public.notifications where related_id = $1 and type = 'INVOICE_ISSUED'`,
+        [rentCycleInvoice.id],
+      )
+    ).rows;
+    expect(notice).toHaveLength(1);
+    expect(notice[0].message).toContain('hạn thanh toán 30/11/2026');
     expect((invoice.body.data.lines as { amount: number; daysCharged: number | null }[]).map((l) => [l.amount, l.daysCharged])).toEqual([
       [1100000, 11],
       [3000000, null],
@@ -288,10 +307,24 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
     await rentCycles.issueDue('2027-01-26');
     expect(await rentInvoices(p102.contractId)).toHaveLength(1);
 
-    await rentCycles.issueDue('2027-01-27');
+    // Kế toán đổi số ngày đến hạn mặc định sang 7: hóa đơn lập sau đó dùng thiết lập mới
+    await db.query(`update public.building_settings set default_payment_term_days = 7 where id = 1`);
+    try {
+      await rentCycles.issueDue('2027-01-27');
+    } finally {
+      await db.query(`update public.building_settings set default_payment_term_days = 10 where id = 1`);
+    }
     const afterDue = await rentInvoices(p102.contractId);
     expect(afterDue).toHaveLength(2);
-    expect(afterDue[1]).toMatchObject({ coverage_from: '2027-02-01', coverage_to: '2027-04-30', total_amount: 9000000 });
+    expect(afterDue[1]).toMatchObject({
+      coverage_from: '2027-02-01',
+      coverage_to: '2027-04-30',
+      billing_date: '2027-02-01',
+      due_date: '2027-02-08',
+      total_amount: 9000000,
+    });
+    // Hóa đơn đã lập không đổi hạn theo thiết lập mới
+    expect(afterDue[0]).toMatchObject({ due_date: '2026-11-30' });
 
     await rentCycles.issueDue('2027-01-27');
     expect(await rentInvoices(p102.contractId)).toHaveLength(2);
@@ -340,8 +373,6 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
   });
 
   it('TC-21-06: Kế toán lọc hóa đơn kỳ thuê, ghi nhận 100.000; còn 7.000.000, thanh toán một phần; người thuê thấy khoảng ngày', async () => {
-    // Hạn thanh toán của hóa đơn kỳ thuê là ngày bắt đầu chu kỳ (20/11): ghi nhận đúng ngày đó
-    jest.setSystemTime(at('2026-11-20'));
     const list = await http()
       .get('/api/v1/invoices')
       .set(ACCOUNTANT)
@@ -354,7 +385,7 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
       .post('/api/v1/payments')
       .set(ACCOUNTANT)
       .set('Idempotency-Key', randomUUID())
-      .send({ invoiceId: p102.invoiceId, amount: 100000, method: 'CASH', payerName: 'Trần Thị B', paidOn: '2026-11-20' })
+      .send({ invoiceId: p102.invoiceId, amount: 100000, method: 'CASH', payerName: 'Trần Thị B', paidOn: TODAY })
       .expect(201);
     const invoice = await http().get(`/api/v1/invoices/${p102.invoiceId}`).set(ACCOUNTANT).expect(200);
     expect(invoice.body.data).toMatchObject({ balance: 7000000, status: 'PARTIALLY_PAID' });
@@ -371,8 +402,8 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
       .expect(200);
     expect(tenant.body.data).toMatchObject({ coverageFrom: '2026-11-20', coverageTo: '2027-01-31', balance: 7000000 });
 
-    // Qua ngày bắt đầu chu kỳ mà còn nợ thì quá hạn (đặc tả mục 4.3, 5.8)
-    jest.setSystemTime(at(TODAY));
+    // Qua hạn 30/11/2026 mà còn nợ thì quá hạn (đặc tả mục 4.3)
+    jest.setSystemTime(at('2026-12-01'));
     const later = await http().get(`/api/v1/invoices/${p102.invoiceId}`).set(ACCOUNTANT).expect(200);
     expect(later.body.data).toMatchObject({ balance: 7000000, status: 'OVERDUE' });
   });
