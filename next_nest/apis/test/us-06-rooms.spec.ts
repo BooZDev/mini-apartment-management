@@ -75,6 +75,21 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
       )
     ).rows;
   const roomCount = async () => Number((await t.db.query<{ n: string }>(`select count(*) as n from public.rooms`)).rows[0].n);
+  // Nhật ký thao tác phòng (BR-36, E20)
+  const roomLogs = async () =>
+    (
+      await t.db.query<{
+        action: string;
+        entity_id: string;
+        actor_username: string;
+        summary: string;
+        before_data: Record<string, unknown> | null;
+        after_data: Record<string, unknown> | null;
+      }>(
+        `select action, entity_id, actor_username, summary, before_data, after_data
+           from public.audit_logs where entity_type = 'ROOM' order by occurred_at, id`,
+      )
+    ).rows;
 
   const expectFieldError = (body: { error: { code: string; details?: unknown[] } }, field: string, message: string) => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
@@ -94,6 +109,17 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
 
     expect(res.body.data).toMatchObject({ code: 'P201', floor: 2, areaM2: 30, listedPrice: 3500000, status: 'VACANT' });
     expect(await roomByCode('P201')).toHaveLength(1);
+
+    const logs = await roomLogs();
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      action: 'ROOM_CREATED',
+      entity_id: res.body.data.id,
+      actor_username: 'quanly01',
+      summary: 'Thêm phòng P201',
+      before_data: null,
+      after_data: { code: 'P201', floor: 2, areaM2: 30, listedPrice: 3500000 },
+    });
   });
 
   it('TC-06-02: trùng mã P101 thì 409 "Mã phòng đã tồn tại", không thêm phòng', async () => {
@@ -103,6 +129,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
 
     expect(res.body.error).toMatchObject({ code: 'ROOM_CODE_TAKEN', message: 'Mã phòng đã tồn tại' });
     expect(await roomCount()).toBe(before);
+    expect(await roomLogs()).toHaveLength(1);
   });
 
   it('TC-06-03, TC-06-04: thiếu mã, diện tích âm hoặc bằng 0, giá âm hoặc không phải số thì 400, không lưu', async () => {
@@ -123,6 +150,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
       expectFieldError(res.body, field, message);
     }
     expect(await roomCount()).toBe(before);
+    expect(await roomLogs()).toHaveLength(1);
   });
 
   it('TC-06-05: đặt bảo trì phòng đang có hợp đồng hiệu lực bị chặn 409', async () => {
@@ -130,6 +158,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
     const res = await manager.patch(`/api/v1/rooms/${IDS.room101}`).send({ isUnderMaintenance: true }).expect(409);
     expect(res.body.error).toMatchObject(HAS_CONTRACT);
     expect((await roomByCode('P101'))[0].is_under_maintenance).toBe(false);
+    expect((await roomLogs()).filter((l) => l.entity_id === IDS.room101)).toEqual([]);
   });
 
   it('TC-06-06: phòng trống P102 đổi giá niêm yết và chuyển bảo trì', async () => {
@@ -141,12 +170,33 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
 
     expect(res.body.data).toMatchObject({ code: 'P102', listedPrice: 3100000, status: 'MAINTENANCE' });
     expect((await roomByCode('P102'))[0]).toMatchObject({ listed_price: 3100000, is_under_maintenance: true });
+
+    const logs = (await roomLogs()).filter((l) => l.entity_id === IDS.room102);
+    expect(logs).toEqual([
+      expect.objectContaining({
+        action: 'ROOM_UPDATED',
+        actor_username: 'quanly01',
+        summary: 'Sửa phòng P102',
+        before_data: { listedPrice: 3000000, isUnderMaintenance: false },
+        after_data: { listedPrice: 3100000, isUnderMaintenance: true },
+      }),
+    ]);
+  });
+
+  it('Gửi lại đúng giá trị đang lưu thì không ghi thêm nhật ký', async () => {
+    const manager = await t.login('quanly01');
+    const before = (await roomLogs()).length;
+    await manager.patch(`/api/v1/rooms/${IDS.room102}`).send({ listedPrice: 3100000, isUnderMaintenance: true }).expect(200);
+    expect(await roomLogs()).toHaveLength(before);
   });
 
   it('TC-06-08: biên hợp lệ tầng 0, giá niêm yết 0', async () => {
     const manager = await t.login('quanly01');
     const res = await manager.post('/api/v1/rooms').send({ code: 'P001', floor: 0, areaM2: 20, listedPrice: 0 }).expect(201);
     expect(res.body.data).toMatchObject({ code: 'P001', floor: 0, listedPrice: 0, status: 'VACANT' });
+    expect((await roomLogs()).filter((l) => l.entity_id === res.body.data.id)).toEqual([
+      expect.objectContaining({ action: 'ROOM_CREATED', summary: 'Thêm phòng P001' }),
+    ]);
   });
 
   it('TC-06-09: đặt bảo trì phòng có hợp đồng sắp hiệu lực bị chặn 409', async () => {
@@ -154,6 +204,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
     const res = await manager.patch(`/api/v1/rooms/${IDS.room106}`).send({ isUnderMaintenance: true }).expect(409);
     expect(res.body.error).toMatchObject(HAS_CONTRACT);
     expect((await roomByCode('P106'))[0].is_under_maintenance).toBe(false);
+    expect((await roomLogs()).filter((l) => l.entity_id === IDS.room106)).toEqual([]);
   });
 
   it('Trạng thái phòng không sửa trực tiếp được (do hợp đồng quyết định)', async () => {
@@ -164,6 +215,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
 
   it('TC-06-07: Kế toán, người thuê thêm hoặc sửa phòng bị 403; chưa đăng nhập bị 401; dữ liệu không đổi', async () => {
     const before = await roomCount();
+    const logsBefore = await roomLogs();
     const p102Before = await roomByCode('P102');
     for (const actor of [await t.login('ketoan01'), await t.login('nguoithue_p101')]) {
       const created = await actor.post('/api/v1/rooms').send({ code: 'P205', floor: 2, areaM2: 25, listedPrice: 3000000 }).expect(403);
@@ -175,5 +227,6 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
     expect(await roomCount()).toBe(before);
     expect(await roomByCode('P205')).toHaveLength(0);
     expect(await roomByCode('P102')).toEqual(p102Before);
+    expect(await roomLogs()).toEqual(logsBefore);
   });
 });

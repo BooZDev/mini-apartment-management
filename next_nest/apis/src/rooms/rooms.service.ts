@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
+import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import {
   definedOnly,
   lockRow,
@@ -9,6 +10,7 @@ import {
   WhereBuilder,
 } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
+import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { AppException } from 'src/common/exceptions/app.exception';
 import { toVnDateTime, vnToday } from 'src/common/utils/date.util';
 import { buildOrderBy } from 'src/common/utils/sort.util';
@@ -86,7 +88,10 @@ const SORT_FIELDS = {
 
 @Injectable()
 export class RoomsService {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly auditLogsService: AuditLogsService,
+  ) {}
 
   // ROOM-01 Danh sách phòng
   async findAll(query: FindRoomsDto) {
@@ -120,20 +125,31 @@ export class RoomsService {
     return toRoomResponse(row);
   }
 
-  // ROOM-02 Thêm phòng
-  async create(dto: CreateRoomDto) {
-    const { identifiers } = await this.dataSource.getRepository(Room).insert({
-      code: dto.code,
-      floor: dto.floor,
-      areaM2: dto.areaM2,
-      listedPrice: dto.listedPrice,
-      note: dto.note ?? null,
+  // ROOM-02 Thêm phòng, ghi nhật ký trong cùng giao dịch (BR-36)
+  async create(dto: CreateRoomDto, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      const values = {
+        code: dto.code,
+        floor: dto.floor,
+        areaM2: dto.areaM2,
+        listedPrice: dto.listedPrice,
+        note: dto.note ?? null,
+      };
+      const { identifiers } = await manager.getRepository(Room).insert(values);
+      const id = identifiers[0].id as string;
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'ROOM_CREATED',
+        entityType: 'ROOM',
+        entityId: id,
+        summary: `Thêm phòng ${dto.code}`,
+        after: definedOnly({ ...values, note: values.note ?? undefined }),
+      });
+      return this.findOne(id, manager);
     });
-    return this.findOne(identifiers[0].id as string);
   }
 
   // ROOM-04 Sửa phòng, đặt hoặc bỏ bảo trì
-  async update(id: string, dto: UpdateRoomDto) {
+  async update(id: string, dto: UpdateRoomDto, ctx: RequestContext) {
     if (dto.status !== undefined) throw new AppException('READ_ONLY_FIELD', [
       { field: 'status', code: 'READ_ONLY_FIELD', message: 'Trạng thái phòng do hợp đồng quyết định' },
     ]);
@@ -167,6 +183,19 @@ export class RoomsService {
       });
       if (Object.keys(changes).length > 0) {
         await manager.getRepository(Room).update({ id }, changes);
+      }
+
+      // Nhật ký chỉ ghi trường thật sự đổi giá trị; gửi lại giá trị cũ thì không ghi
+      const changed = (Object.keys(changes) as (keyof typeof changes)[]).filter((key) => changes[key] !== room[key]);
+      if (changed.length > 0) {
+        await this.auditLogsService.log(manager, ctx, {
+          action: 'ROOM_UPDATED',
+          entityType: 'ROOM',
+          entityId: id,
+          summary: `Sửa phòng ${room.code}`,
+          before: Object.fromEntries(changed.map((key) => [key, room[key]])),
+          after: Object.fromEntries(changed.map((key) => [key, changes[key]])),
+        });
       }
       return this.findOne(id, manager);
     });

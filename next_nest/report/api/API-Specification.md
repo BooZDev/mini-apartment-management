@@ -786,6 +786,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `CHARGE_TYPE_CREATED`, `CHARGE_TYPE_UPDATED`, `PRICE_CREATED`, `PRICE_DELETED` | CHG-02, CHG-03, CHG-05, CHG-06 |
 | `EXTRA_CHARGE_CREATED`, `EXTRA_CHARGE_DELETED` | BIL-06, BIL-07 |
 | `BILLING_PERIOD_DELETED` | BIL-09 |
+| `ROOM_CREATED`, `ROOM_UPDATED` | ROOM-02, ROOM-04 |
 | `EXPENSE_CREATED` | EXP-04 |
 | `PERSONAL_DATA_VIEWED`, `PERSONAL_DATA_EXPORTED` | OCC-03, OCC-06 |
 | `PERSONAL_DATA_ANONYMIZED` | Tác vụ định kỳ hằng ngày ẩn dữ liệu cá nhân (mục 5.5; người thực hiện là hệ thống) |
@@ -1019,6 +1020,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 
 **Lỗi**: `ROOM_CODE_TAKEN` (409), `VALIDATION_ERROR` (400).
 
+**Quy tắc xử lý**: lưu phòng và ghi nhật ký `ROOM_CREATED` (giá trị sau gồm mã, tầng, diện tích, giá niêm yết, ghi chú) trong một giao dịch.
+
 #### ROOM-03 Chi tiết phòng
 
 `GET /api/v1/rooms/{roomId}`. Vai trò: MANAGER, OWNER, ACCOUNTANT. Phản hồi `200` **Room**. Lỗi `RESOURCE_NOT_FOUND` (404).
@@ -1038,6 +1041,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 - `READ_ONLY_FIELD` (400): gửi `status`. Trạng thái trống / đang thuê do hợp đồng quyết định, không đặt tay được.
 - `ROOM_HAS_ACTIVE_CONTRACT` (409): đặt `isUnderMaintenance = true` khi phòng đang có hợp đồng hiệu lực hoặc sắp hiệu lực.
 - `ROOM_CODE_LOCKED` (409): đổi `code` khi phòng đã từng có hợp đồng.
+
+**Quy tắc xử lý**: ghi nhật ký `ROOM_UPDATED` trong cùng giao dịch, giá trị trước và sau chỉ gồm các trường thật sự đổi (kể cả `isUnderMaintenance`). Gửi lại đúng giá trị đang lưu thì không ghi nhật ký.
 
 ### 5.4. Hợp đồng
 
