@@ -1,7 +1,7 @@
 "use client"
 
 import { AlertCircle, Building2, ChevronLeft, ChevronRight, FilePlus2, History } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -18,23 +18,20 @@ import { Textarea } from "@/components/ui/textarea"
 import { useMyTenantRequests, useCreateTenantRequest } from "@/hooks/use-tenant-requests"
 import { useTenantRoom } from "@/hooks/use-occupants"
 import { useMyContract } from "@/hooks/use-contracts"
+import { RequestStatusBadge } from "@/components/tenant-requests/request-status-badge"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
 import { EMPTY, formatVnDateTime, todayIsoDate } from "@/lib/format"
-import { STATUS_TONE } from "@/lib/status-tone"
 import { isTenant, type User } from "@/lib/types/auth"
 import { GENDER_LABELS, type Gender } from "@/lib/types/occupants"
-import { OCCUPANT_CHANGE_ACTION_LABELS, type OccupantChangeAction, type TenantRequestStatus } from "@/lib/types/tenant-requests"
-import { cn } from "@/lib/utils"
+import {
+  OCCUPANT_CHANGE_ACTION_LABELS,
+  TENANT_REQUEST_TYPE_LABELS,
+  type CreateTenantRequestPayload,
+  type OccupantChangeAction,
+  type TenantRequestType,
+} from "@/lib/types/tenant-requests"
 
 const BREADCRUMBS = [{ label: "Người thuê" }, { label: "Yêu cầu của tôi" }]
-const STATUS_LABELS: Record<TenantRequestStatus, string> = {
-  PENDING: "Chờ duyệt",
-  APPROVED: "Đã duyệt",
-  REJECTED: "Đã từ chối",
-  NEW: "Mới",
-  IN_PROGRESS: "Đang xử lý",
-  DONE: "Hoàn thành",
-}
 
 export function TenantRequestsPageClient() {
   return (
@@ -54,6 +51,7 @@ function fieldError(errors: { field: string; message: string }[], field: string)
 function TenantRequestsContent({ user }: { user: User }) {
   const roomQuery = useTenantRoom(isTenant(user.roles))
   const contractQuery = useMyContract(isTenant(user.roles))
+  const [kind, setKind] = useState<TenantRequestType>("MAINTENANCE")
   const [action, setAction] = useState<OccupantChangeAction>("ADD")
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -67,6 +65,13 @@ function TenantRequestsContent({ user }: { user: User }) {
   const [moveOutDate, setMoveOutDate] = useState("")
   const [updateFullName, setUpdateFullName] = useState("")
   const [errors, setErrors] = useState<{ field: string; message: string }[]>([])
+  const formRef = useRef<HTMLFieldSetElement>(null)
+
+  // Lỗi hiện ngay cạnh ô nhập; đưa con trỏ tới ô lỗi đầu tiên sau khi giao diện vẽ lại
+  const showErrors = (next: { field: string; message: string }[]) => {
+    setErrors(next)
+    if (next.length > 0) requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+  }
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const pageSize = 10
@@ -78,9 +83,15 @@ function TenantRequestsContent({ user }: { user: User }) {
 
   const validateDraft = () => {
     const next: { field: string; message: string }[] = []
-    if (title.trim().length < 5) next.push({ field: "title", message: "Tiêu đề tối thiểu 5 ký tự" })
-    if (title.trim().length > 100) next.push({ field: "title", message: "Tiêu đề tối đa 100 ký tự" })
+    const trimmedTitle = title.trim()
+    // Cùng thông báo với kiểm tra ở API (AC-31-02)
+    if (!trimmedTitle) next.push({ field: "title", message: "Tiêu đề không được để trống" })
+    else if (trimmedTitle.length < 5 || trimmedTitle.length > 100) next.push({ field: "title", message: "Tiêu đề từ 5 đến 100 ký tự" })
     if (description.trim().length > 1000) next.push({ field: "description", message: "Mô tả tối đa 1.000 ký tự" })
+    if (kind === "MAINTENANCE") {
+      showErrors(next)
+      return next.length === 0
+    }
     if (action === "ADD") {
       if (!fullName.trim()) next.push({ field: "occupantChange.proposedData.fullName", message: "Họ và tên không được để trống" })
       if (!dateOfBirth) next.push({ field: "occupantChange.proposedData.dateOfBirth", message: "Ngày sinh không được để trống" })
@@ -94,15 +105,17 @@ function TenantRequestsContent({ user }: { user: User }) {
     }
     if (action === "MOVE_OUT" && !moveOutDate) next.push({ field: "occupantChange.moveOutDate", message: "Chưa nhập ngày rời đi" })
     if (action === "UPDATE" && !updateFullName.trim()) next.push({ field: "occupantChange.proposedData.fullName", message: "Chưa nhập họ tên mới" })
-    setErrors(next)
+    showErrors(next)
     return next.length === 0
   }
 
   const submit = () => {
     setSubmitError(null)
     if (!validateDraft()) return
-    const payload =
-      action === "ADD"
+    const payload: CreateTenantRequestPayload =
+      kind === "MAINTENANCE"
+        ? { type: "MAINTENANCE", title: title.trim(), description: description.trim() || undefined }
+        : action === "ADD"
         ? {
             type: "OCCUPANT_CHANGE" as const,
             title: title.trim(),
@@ -154,7 +167,7 @@ function TenantRequestsContent({ user }: { user: User }) {
       onError: (error) => {
         const code = errorCode(error)
         if (code === "TENANT_READ_ONLY") setSubmitError("Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem")
-        else if (code === "VALIDATION_ERROR") setErrors(fieldErrors(error))
+        else if (code === "VALIDATION_ERROR") showErrors(fieldErrors(error))
         else setSubmitError(errorMessage(error, "Không gửi được yêu cầu"))
       },
     })
@@ -165,13 +178,18 @@ function TenantRequestsContent({ user }: { user: User }) {
     setErrors([])
   }
 
-  const history = historyQuery.data?.data.filter((request) => request.type === "OCCUPANT_CHANGE") ?? []
+  const changeKind = (value: TenantRequestType) => {
+    setKind(value)
+    setErrors([])
+  }
+
+  const history = historyQuery.data?.data ?? []
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Yêu cầu thay đổi người ở</h1>
-        <p className="text-sm text-muted-foreground">Gửi đề xuất để Quản lý xem xét, không thay đổi trực tiếp hồ sơ người ở.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Yêu cầu của tôi</h1>
+        <p className="text-sm text-muted-foreground">Báo hỏng hóc, phản ánh hoặc đề xuất thay đổi người ở. Quản lý xem xét và phản hồi tại đây.</p>
       </div>
 
       {readOnly && (
@@ -217,32 +235,62 @@ function TenantRequestsContent({ user }: { user: User }) {
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><FilePlus2 className="size-4" />Tạo yêu cầu</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <fieldset disabled={readOnly || createMutation.isPending} className="space-y-4">
+              <fieldset ref={formRef} disabled={readOnly || createMutation.isPending} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="request-action">Thao tác</Label>
-                    <Select value={action} onValueChange={(value) => changeAction(value as OccupantChangeAction)}>
-                      <SelectTrigger id="request-action"><SelectValue /></SelectTrigger>
+                    <Label htmlFor="request-kind">Loại yêu cầu</Label>
+                    <Select value={kind} onValueChange={(value) => changeKind(value as TenantRequestType)}>
+                      <SelectTrigger id="request-kind" className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="ADD">Thêm người ở</SelectItem>
-                        <SelectItem value="MOVE_OUT">Xin người rời đi</SelectItem>
-                        <SelectItem value="UPDATE">Đề xuất đổi họ tên</SelectItem>
+                        <SelectItem value="MAINTENANCE">{TENANT_REQUEST_TYPE_LABELS.MAINTENANCE}</SelectItem>
+                        <SelectItem value="OCCUPANT_CHANGE">{TENANT_REQUEST_TYPE_LABELS.OCCUPANT_CHANGE}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="request-title">Tiêu đề *</Label>
-                    <Input id="request-title" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} aria-invalid={Boolean(fieldError(errors, "title"))} />
-                    {fieldError(errors, "title") && <p className="text-xs text-destructive">{fieldError(errors, "title")}</p>}
-                  </div>
+                  {kind === "OCCUPANT_CHANGE" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="request-occupant-action">Thao tác</Label>
+                      <Select value={action} onValueChange={(value) => changeAction(value as OccupantChangeAction)}>
+                        <SelectTrigger id="request-occupant-action" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ADD">Thêm người ở</SelectItem>
+                          <SelectItem value="MOVE_OUT">Xin người rời đi</SelectItem>
+                          <SelectItem value="UPDATE">Đề xuất đổi họ tên</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="request-title">Tiêu đề *</Label>
+                  <Input
+                    id="request-title"
+                    name="title"
+                    autoComplete="off"
+                    value={title}
+                    maxLength={100}
+                    placeholder={kind === "MAINTENANCE" ? "Ví dụ: Vòi nước nhà tắm bị rỉ…" : undefined}
+                    onChange={(e) => setTitle(e.target.value)}
+                    aria-invalid={Boolean(fieldError(errors, "title"))}
+                    aria-describedby={fieldError(errors, "title") ? "request-title-error" : undefined}
+                  />
+                  {fieldError(errors, "title") && <p id="request-title-error" className="text-xs text-destructive">{fieldError(errors, "title")}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="request-description">Mô tả</Label>
-                  <Textarea id="request-description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+                  <Textarea
+                    id="request-description"
+                    name="description"
+                    rows={3}
+                    maxLength={1000}
+                    value={description}
+                    placeholder={kind === "MAINTENANCE" ? "Vị trí, tình trạng, thời điểm phát hiện…" : undefined}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
                   {fieldError(errors, "description") && <p className="text-xs text-destructive">{fieldError(errors, "description")}</p>}
                 </div>
 
-                {action === "ADD" && (
+                {kind === "OCCUPANT_CHANGE" && action === "ADD" && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     {[
                       { key: "fullName", label: "Họ và tên *", value: fullName, set: setFullName, type: "text" },
@@ -281,7 +329,7 @@ function TenantRequestsContent({ user }: { user: User }) {
                   </div>
                 )}
 
-                {(action === "MOVE_OUT" || action === "UPDATE") && (
+                {kind === "OCCUPANT_CHANGE" && (action === "MOVE_OUT" || action === "UPDATE") && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label>Người ở</Label>
@@ -313,47 +361,61 @@ function TenantRequestsContent({ user }: { user: User }) {
 
                 <div className="flex justify-end">
                   <Button type="button" onClick={submit} disabled={createMutation.isPending}>
-                    {createMutation.isPending ? "Đang gửi..." : "Gửi yêu cầu"}
+                    {createMutation.isPending ? "Đang gửi…" : "Gửi yêu cầu"}
                   </Button>
                 </div>
               </fieldset>
             </CardContent>
           </Card>
-
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4" />Lịch sử yêu cầu</CardTitle></CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Mã</TableHead><TableHead>Tiêu đề</TableHead><TableHead>Ngày gửi</TableHead><TableHead>Trạng thái</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {historyQuery.isPending ? <TableRow><TableCell colSpan={4}><Skeleton className="h-8 w-full" /></TableCell></TableRow> :
-                      historyQuery.isError ? <TableRow><TableCell colSpan={4} className="text-center text-destructive">Không tải được lịch sử</TableCell></TableRow> :
-                        history.length === 0 ? <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">Chưa có yêu cầu thay đổi người ở</TableCell></TableRow> :
-                          history.map((request) => (
-                            <TableRow key={request.id}>
-                              <TableCell className="font-mono text-xs">{request.id.slice(0, 8)}</TableCell>
-                              <TableCell><p className="font-medium">{request.title}</p><p className="text-xs text-muted-foreground">{request.occupantChange ? OCCUPANT_CHANGE_ACTION_LABELS[request.occupantChange.action] : EMPTY}</p></TableCell>
-                              <TableCell>{formatVnDateTime(request.submittedAt)}</TableCell>
-                              <TableCell><Badge variant="outline" className={cn("rounded-md", request.status === "PENDING" ? STATUS_TONE.warning : request.status === "APPROVED" ? STATUS_TONE.success : STATUS_TONE.neutral)}>{STATUS_LABELS[request.status] ?? request.status}</Badge></TableCell>
-                            </TableRow>
-                          ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {historyQuery.data && historyQuery.data.meta.totalItems > 0 && (
-                <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
-                  <span>Tổng {historyQuery.data.meta.totalItems} yêu cầu · Trang {historyQuery.data.meta.page}/{historyQuery.data.meta.totalPages}</span>
-                  <div className="flex gap-2">
-                    <Button type="button" size="icon" variant="outline" className="size-8" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="size-4" /></Button>
-                    <Button type="button" size="icon" variant="outline" className="size-8" disabled={page >= historyQuery.data.meta.totalPages} onClick={() => setPage((p) => p + 1)}><ChevronRight className="size-4" /></Button>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
       </div>
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4" />Lịch sử yêu cầu</CardTitle></CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Mã</TableHead><TableHead>Tiêu đề</TableHead><TableHead>Ngày gửi</TableHead><TableHead>Trạng thái</TableHead><TableHead>Phản hồi</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {historyQuery.isPending ? <TableRow><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow> :
+                  historyQuery.isError ? (
+                    <TableRow><TableCell colSpan={5} className="h-24 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-sm text-destructive">Không tải được lịch sử yêu cầu</p>
+                        <Button type="button" variant="outline" size="sm" onClick={() => historyQuery.refetch()}>Thử lại</Button>
+                      </div>
+                    </TableCell></TableRow>
+                  ) :
+                    history.length === 0 ? <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">Chưa có yêu cầu nào</TableCell></TableRow> :
+                      history.map((request) => (
+                        <TableRow key={request.id}>
+                          <TableCell className="font-mono text-xs">{request.id.slice(0, 8)}</TableCell>
+                          <TableCell className="min-w-48">
+                            <p className="font-medium">{request.title}</p>
+                            <p className="text-xs text-muted-foreground">{request.occupantChange ? OCCUPANT_CHANGE_ACTION_LABELS[request.occupantChange.action] : TENANT_REQUEST_TYPE_LABELS[request.type] ?? request.type}</p>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap tabular-nums">{formatVnDateTime(request.submittedAt)}</TableCell>
+                          <TableCell><RequestStatusBadge type={request.type} status={request.status} /></TableCell>
+                          <TableCell className="min-w-48">
+                            {request.responseNote ? <p className="whitespace-pre-wrap wrap-break-word">{request.responseNote}</p> : !request.handledBy && <p className="text-muted-foreground">{EMPTY}</p>}
+                            {request.handledBy && <p className="text-xs text-muted-foreground">{request.handledBy.fullName} · {formatVnDateTime(request.handledAt)}</p>}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+              </TableBody>
+            </Table>
+          </div>
+          {historyQuery.data && historyQuery.data.meta.totalItems > 0 && (
+            <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
+              <span>Tổng {historyQuery.data.meta.totalItems} yêu cầu · Trang {historyQuery.data.meta.page}/{historyQuery.data.meta.totalPages}</span>
+              <div className="flex gap-2">
+                <Button type="button" size="icon" variant="outline" className="size-8" aria-label="Trang trước" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="size-4" /></Button>
+                <Button type="button" size="icon" variant="outline" className="size-8" aria-label="Trang sau" disabled={page >= historyQuery.data.meta.totalPages} onClick={() => setPage((p) => p + 1)}><ChevronRight className="size-4" /></Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }
