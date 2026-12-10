@@ -31,7 +31,8 @@ export function AuthGate({
   allowPasswordChange = false,
   children,
 }: {
-  breadcrumbs: Crumb[]
+  /** Trang dùng chung cho nhiều vai trò thì truyền hàm để breadcrumb theo nhóm menu của người đang xem. */
+  breadcrumbs: Crumb[] | ((user: User) => Crumb[])
   allow?: (user: User) => boolean
   allowPasswordChange?: boolean
   children: (user: User) => React.ReactNode
@@ -73,16 +74,18 @@ export function AuthGate({
     redirect("/change-password")
   }
 
+  const crumbs = typeof breadcrumbs === "function" ? breadcrumbs(user) : breadcrumbs
+
   if (allow && !allow(user)) {
     return (
-      <AppShell user={user} breadcrumbs={breadcrumbs}>
+      <AppShell user={user} breadcrumbs={crumbs}>
         <ForbiddenView actionLabel="Về trang chính" onAction={() => router.push(homePathFor(user))} />
       </AppShell>
     )
   }
 
   return (
-    <AppShell user={user} breadcrumbs={breadcrumbs}>
+    <AppShell user={user} breadcrumbs={crumbs}>
       {children(user)}
     </AppShell>
   )
