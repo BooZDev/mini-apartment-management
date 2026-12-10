@@ -283,6 +283,10 @@ export class UsersService {
       const actorIsAdmin = ctx.user.roles.includes(Role.SYSTEM_ADMIN);
       if (!actorIsAdmin && !account.roles.includes(Role.TENANT)) throw new AppException('FORBIDDEN');
 
+      // Tài khoản đang khóa (khóa tay, hoặc người thuê quá 30 ngày sau khi hợp đồng kết thúc) chưa dùng được mật khẩu tạm
+      const { status } = resolveAccountStatus(account.status, account.ended_on, vnToday());
+      if (status === UserStatus.LOCKED) throw new AppException('CANNOT_RESET_LOCKED');
+
       await manager.query(
         `update public.users
             set password_hash = $2, must_change_password = true, session_version = session_version + 1

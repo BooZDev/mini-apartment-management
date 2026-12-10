@@ -118,4 +118,18 @@ export class BillingPeriodsController {
   update(@Param('periodId', ParseIdPipe) periodId: string, @Body() dto: UpdateBillingPeriodDto) {
     return this.billingPeriodsService.update(periodId, dto);
   }
+
+  // BIL-09 Xóa kỳ thu chưa dùng
+  @Roles(Role.ACCOUNTANT)
+  @Delete(':periodId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Xóa kỳ thu chưa dùng',
+    description:
+      'BIL-09. Cần quyền ACCOUNTANT. Dùng khi lên lịch nhầm tháng; kỳ đã có hóa đơn, chỉ số công tơ hoặc khoản phát sinh thì không xóa được',
+  })
+  @ApiParam({ name: 'periodId', description: 'ID kỳ hóa đơn' })
+  async remove(@Param('periodId', ParseIdPipe) periodId: string, @ReqCtx() ctx: RequestContext) {
+    await this.billingPeriodsService.remove(periodId, ctx);
+  }
 }

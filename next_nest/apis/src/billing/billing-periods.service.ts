@@ -127,6 +127,33 @@ export class BillingPeriodsService {
     });
   }
 
+  // BIL-09 Xóa kỳ thu chưa dùng (lên lịch nhầm tháng). Khóa kỳ trước khi kiểm tra để ghi chỉ số,
+  // thêm khoản phát sinh, phát hành không chen vào giữa lúc kiểm tra và lúc xóa
+  async remove(id: string, ctx: RequestContext) {
+    await this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'billing_periods', id))) throw new AppException('PERIOD_NOT_FOUND');
+      const current = await this.findOne(id, manager);
+      if (current.issuedInvoiceCount > 0) throw new AppException('PERIOD_ALREADY_ISSUED');
+
+      const used = await selectOne<{ used: boolean }>(
+        manager,
+        `select exists (select 1 from public.meter_readings where period = $1)
+             or exists (select 1 from public.extra_charges where period_id = $2) as used`,
+        [current.period, id],
+      );
+      if (used?.used) throw new AppException('PERIOD_IN_USE');
+
+      await manager.query(`delete from public.billing_periods where id = $1`, [id]);
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'BILLING_PERIOD_DELETED',
+        entityType: 'BILLING_PERIOD',
+        entityId: id,
+        summary: `Xóa kỳ thu ${current.period}`,
+        before: { period: current.period, billingDate: current.billingDate, dueDate: current.dueDate },
+      });
+    });
+  }
+
   // BIL-04 Xem trước hóa đơn của kỳ, không lưu gì
   async preview(id: string) {
     const manager = this.dataSource.manager;

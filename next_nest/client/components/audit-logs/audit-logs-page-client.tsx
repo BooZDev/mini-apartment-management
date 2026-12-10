@@ -457,7 +457,7 @@ function AuditDetailDialog({ log, onClose }: { log: AuditLog | null; onClose: ()
 // Mã định danh nội bộ không có ý nghĩa với người xem nhật ký
 const HIDDEN_FIELD = /Id$/
 const MONEY_FIELDS = new Set(["amount", "applied", "deposit", "depositApplied", "depositRefund", "monthlyRent", "settlementTotal", "totalAmount", "unitPrice"])
-const DATE_FIELDS = new Set(["paidOn", "spentOn", "startDate", "endDate", "endedOn", "effectiveFrom", "coverageFrom", "coverageTo", "moveInDate", "moveOutDate", "lastMoveOutDate", "replacedOn", "refundedOn", "dateOfBirth"])
+const DATE_FIELDS = new Set(["paidOn", "spentOn", "startDate", "endDate", "endedOn", "effectiveFrom", "coverageFrom", "coverageTo", "moveInDate", "moveOutDate", "lastMoveOutDate", "replacedOn", "refundedOn", "dateOfBirth", "billingDate", "dueDate"])
 // Mã giá trị (trạng thái, hình thức, vai trò...) sang nhãn tiếng Việt
 const VALUE_LABELS: Record<string, string> = {
   ...REFUND_METHOD_LABELS,

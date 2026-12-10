@@ -25,6 +25,11 @@ const config: Config = {
   ],
   coverageDirectory: './coverage',
   testEnvironment: 'node',
+  // Mỗi bộ test PGlite chạy toàn bộ migration trong beforeAll; quá nhiều worker cùng lúc làm cả bộ chậm hơn
+  // (máy 12 luồng: 4 worker khoảng 48 giây, mặc định 11 worker khoảng 121 giây)
+  maxWorkers: 4,
+  // Khi máy bận, dựng CSDL PGlite và băm mật khẩu có thể vượt 5 giây mặc định
+  testTimeout: 60_000,
 };
 
 export default config;

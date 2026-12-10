@@ -219,11 +219,19 @@ export class OccupantsService {
         where.params,
       );
 
+      // Phòng không có ai thì không có dòng để lấy mã phòng, đọc từ bảng phòng
+      let roomCode: string | undefined = rows[0]?.room_code;
+      if (query.roomId && !roomCode) {
+        const room = await selectOne<{ code: string }>(manager, `select code from public.rooms where id = $1`, [
+          query.roomId,
+        ]);
+        roomCode = room?.code;
+      }
       await this.auditLogsService.log(manager, ctx, {
         action: 'PERSONAL_DATA_EXPORTED',
         entityType: 'OCCUPANT',
         entityId: null,
-        summary: `Xuất danh sách ${rows.length} người ở${query.roomId ? ` của phòng ${rows[0]?.room_code ?? ''}` : ''}`,
+        summary: `Xuất danh sách ${rows.length} người ở${roomCode && query.roomId ? ` của phòng ${roomCode}` : ''}`,
         after: { roomId: query.roomId ?? null, includeMovedOut: query.includeMovedOut ?? false, count: rows.length },
       });
 

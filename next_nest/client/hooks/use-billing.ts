@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   createBillingPeriod,
+  deleteBillingPeriod,
   getBillingPeriod,
   getBillingPeriods,
   getBillingSettings,
@@ -78,6 +79,17 @@ export function useUpdateBillingPeriod() {
       updateBillingPeriod(periodId, payload),
     onSuccess: (period) => {
       queryClient.setQueryData(billingKeys.periodDetail(period.id), period)
+      return queryClient.invalidateQueries({ queryKey: billingKeys.periods() })
+    },
+  })
+}
+
+export function useDeleteBillingPeriod() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (periodId: string) => deleteBillingPeriod(periodId),
+    onSuccess: (_result, periodId) => {
+      queryClient.removeQueries({ queryKey: billingKeys.periodDetail(periodId) })
       return queryClient.invalidateQueries({ queryKey: billingKeys.periods() })
     },
   })
