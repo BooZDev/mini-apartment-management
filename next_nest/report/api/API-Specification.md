@@ -2226,6 +2226,8 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 
 **Mã lỗi chi tiết** trong `details[].code`: `REQUIRED`, `INVALID_FORMAT`, `TOO_SHORT`, `TOO_LONG`, `OUT_OF_RANGE`, `DUPLICATE_ITEM`, `END_BEFORE_START`, `DUE_BEFORE_BILLING`, `DATE_IN_FUTURE`, `READING_DECREASED`, `PREVIOUS_READING_MISSING`, `FINAL_READING_REQUIRED`, `METER_REPLACEMENT_PENDING`.
 
+Mỗi trường chỉ báo một lỗi: thiếu trường thì `REQUIRED`; giá trị sai kiểu hoặc sai định dạng thì báo lỗi đó trước `OUT_OF_RANGE`, `TOO_SHORT`, `TOO_LONG` (ví dụ gửi `"abc"` cho giá niêm yết thì báo phải là số nguyên, không báo vượt mức tối đa).
+
 **Thông báo**:
 
 | Thông báo | Endpoint | Trường hợp |

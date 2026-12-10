@@ -19,6 +19,9 @@ const CONSTRAINT_CODES: Record<string, DetailCode> = {
   arrayUnique: DetailCode.DUPLICATE_ITEM,
 };
 
+// Lỗi giới hạn (khoảng giá trị, độ dài) chỉ có nghĩa khi giá trị đúng kiểu
+const LIMIT_CODES = new Set<DetailCode>([DetailCode.OUT_OF_RANGE, DetailCode.TOO_SHORT, DetailCode.TOO_LONG]);
+
 type Context = { code?: string; message?: string };
 
 /** Lỗi class-validator sang `details` của API; tên trường dạng `items[2].currentReading`. */
@@ -32,8 +35,12 @@ export function validationDetails(errors: ValidationError[], parent = ''): Error
     const constraints = error.constraints ?? {};
     const names = Object.keys(constraints);
     if (names.length > 0) {
-      // Thiếu trường thì chỉ báo REQUIRED
-      const name = names.find((n) => CONSTRAINT_CODES[n] === DetailCode.REQUIRED) ?? names[0];
+      // Thiếu trường thì chỉ báo REQUIRED; sai kiểu hoặc định dạng báo trước lỗi giới hạn
+      // (class-validator ghi lỗi theo thứ tự ngược với thứ tự khai báo nên @Max đứng trước @IsInt)
+      const name =
+        names.find((n) => CONSTRAINT_CODES[n] === DetailCode.REQUIRED) ??
+        names.find((n) => !LIMIT_CODES.has(CONSTRAINT_CODES[n])) ??
+        names[0];
       const context = (error.contexts?.[name] ?? {}) as Context;
       const unknownField = name === 'whitelistValidation';
       details.push({

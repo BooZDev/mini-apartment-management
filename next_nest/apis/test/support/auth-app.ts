@@ -5,7 +5,7 @@ import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
-import { ArgumentsHost, HttpException, INestApplication } from '@nestjs/common';
+import { ArgumentsHost, HttpException, INestApplication, ModuleMetadata } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -51,8 +51,14 @@ export type AuthApp = {
   close: () => Promise<void>;
 };
 
-/** Dựng CSDL, nạp `fixtureSql` sau migration, rồi khởi động app. */
-export async function startAuthApp(fixtureSql: string): Promise<AuthApp> {
+/**
+ * Dựng CSDL, nạp `fixtureSql` sau migration, rồi khởi động app.
+ * `imports`: module nghiệp vụ cần thử thêm (ví dụ RoomsModule), ngoài AuthModule và AuditLogsModule.
+ */
+export async function startAuthApp(
+  fixtureSql: string,
+  options: { imports?: ModuleMetadata['imports'] } = {},
+): Promise<AuthApp> {
   const db = await PGlite.create({ extensions: { btree_gist } });
   await db.exec(`
     create role anon nologin;
@@ -86,6 +92,7 @@ export async function startAuthApp(fixtureSql: string): Promise<AuthApp> {
       }),
       AuditLogsModule,
       AuthModule,
+      ...(options.imports ?? []),
     ],
     providers: [
       { provide: APP_GUARD, useExisting: JwtAuthGuard },
