@@ -86,7 +86,7 @@ const REVENUE_SELECT = `
   ref as (
     select to_char(f.refunded_on, 'YYYY-MM') as month, sum(f.amount) as refunded_amount
       from public.invoice_refunds f
-     where f.method <> 'OFFSET' and f.refunded_on >= $1::date and f.refunded_on < ($2::date + interval '1 month')
+     where f.method <> 'OFFSET' and f.status <> 'CANCELLED' and f.refunded_on >= $1::date and f.refunded_on < ($2::date + interval '1 month')
      group by 1
   )
   select m.month,

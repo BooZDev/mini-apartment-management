@@ -34,6 +34,7 @@ import {
   InvoiceStatusBadge,
   InvoiceTypeBadge,
   PaymentStatusBadge,
+  RefundStatusBadge,
 } from "./invoice-status-badge"
 
 const BREADCRUMBS = [
@@ -432,6 +433,9 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                           >
                             {refund.refundNumber}
                           </Button>
+                          {refund.status && refund.status !== "VALID" && (
+                            <div className="mt-0.5"><RefundStatusBadge status={refund.status} /></div>
+                          )}
                         </TableCell>
                         <TableCell className="tabular-nums">{formatVnDate(refund.refundedOn)}</TableCell>
                         <TableCell>
@@ -461,7 +465,13 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
                           <div>{refund.recordedBy?.fullName ?? EMPTY}</div>
                           <div className="text-muted-foreground">{formatVnDateTime(refund.recordedAt)}</div>
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
+                        <TableCell
+                          className={
+                            refund.status === "CANCELLED"
+                              ? "text-right font-semibold text-muted-foreground tabular-nums line-through"
+                              : "text-right font-semibold tabular-nums"
+                          }
+                        >
                           {formatSignedVnd(-refund.amount)}
                         </TableCell>
                       </TableRow>

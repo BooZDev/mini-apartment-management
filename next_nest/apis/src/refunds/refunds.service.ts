@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
+import { ApproveDto, ReasonDto, RejectDto } from 'src/common/dto/decision.dto';
 import { lockRow, selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
@@ -12,10 +13,18 @@ import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
+import { FindCancellationRequestsDto } from 'src/payments/dto/payment.dto';
 import { nextReceiptNumber } from 'src/payments/receipt-number';
 import { CreateRefundDto, FindRefundsDto, RefundMethod } from './dto/refund.dto';
 import { nextRefundNumber } from './refund-number';
-import { REFUND_SELECT, RefundRow, toRefund } from './refund-view';
+import {
+  REFUND_CANCELLATION_SELECT,
+  REFUND_SELECT,
+  RefundCancellationRow,
+  RefundRow,
+  toRefund,
+  toRefundCancellation,
+} from './refund-view';
 
 const SORT_FIELDS = { refundedOn: 'x.refunded_on', amount: 'x.amount', recordedAt: 'x.recorded_at' };
 
@@ -183,6 +192,7 @@ export class RefundsService {
     if (query.contractId) where.add('i.contract_id = ?', query.contractId);
     if (query.roomId) where.add('i.room_id = ?', query.roomId);
     if (query.method) where.add('f.method = ?', query.method);
+    if (query.status) where.add('f.status = ?', query.status);
     if (query.fromDate) where.add('f.refunded_on >= ?', query.fromDate);
     if (query.toDate) where.add('f.refunded_on <= ?', query.toDate);
 
@@ -203,6 +213,156 @@ export class RefundsService {
     const row = await selectOne<RefundRow>(manager, `${REFUND_SELECT} where f.id = $1`, [id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toRefund(row);
+  }
+
+  // REF-03 kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
+  async findDetail(id: string) {
+    const refund = await this.findOne(id);
+    const latest = await selectOne<RefundCancellationRow>(
+      this.dataSource.manager,
+      `${REFUND_CANCELLATION_SELECT} where c.refund_id = $1 order by c.requested_at desc, c.id desc limit 1`,
+      [id],
+    );
+    return { ...refund, cancellationRequest: latest ? toRefundCancellation(latest) : null };
+  }
+
+  // Kế toán gửi yêu cầu hủy phiếu hoàn: phiếu chờ hủy vẫn được tính vào số đã hoàn
+  requestCancellation(refundId: string, dto: ReasonDto, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'invoice_refunds', refundId))) throw new AppException('RESOURCE_NOT_FOUND');
+      const refund = await this.findOne(refundId, manager);
+      if (refund.status === 'CANCELLED') throw new AppException('REFUND_ALREADY_CANCELLED');
+      if (refund.status === 'PENDING_CANCELLATION') throw new AppException('REFUND_CANCELLATION_ALREADY_PENDING');
+      if (refund.targetInvoice) await this.assertTargetKeepsRefunds(manager, refund.targetInvoice.id, refund.amount);
+
+      const row = await selectOne<{ id: string }>(
+        manager,
+        `insert into public.refund_cancellation_requests (refund_id, reason, requested_by)
+         values ($1, $2, $3) returning id`,
+        [refundId, dto.reason, ctx.user.id],
+      );
+      await manager.query(`update public.invoice_refunds set status = 'PENDING_CANCELLATION' where id = $1`, [refundId]);
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'REFUND_CANCELLATION_REQUESTED',
+        entityType: 'INVOICE_REFUND',
+        entityId: refundId,
+        summary: `Yêu cầu hủy phiếu hoàn ${refund.refundNumber} (${formatMoney(refund.amount)})`,
+        after: { reason: dto.reason },
+      });
+      return this.findCancellation(manager, row!.id);
+    });
+  }
+
+  // Danh sách yêu cầu hủy phiếu hoàn
+  async findCancellations(query: FindCancellationRequestsDto) {
+    const where = new WhereBuilder();
+    if (query.status) where.add('c.status = ?', query.status);
+    const limit = where.param(query.pageSize);
+    const offset = where.param((query.page - 1) * query.pageSize);
+    const rows = await selectRows<RefundCancellationRow>(
+      this.dataSource.manager,
+      `select x.*, count(*) over () as total from (${REFUND_CANCELLATION_SELECT} ${where.sql}) x
+        order by x.requested_at desc, x.id limit ${limit} offset ${offset}`,
+      where.params,
+    );
+    return new Paginated(rows.map(toRefundCancellation), query.page, query.pageSize, rows[0]?.total ?? 0);
+  }
+
+  // Duyệt hủy: phiếu CANCELLED, số đã hoàn của hóa đơn tính lại; phiếu cấn trừ thì hủy luôn thanh toán CREDIT
+  approveCancellation(id: string, dto: ApproveDto, ctx: RequestContext) {
+    return this.decideCancellation(id, 'APPROVED', dto.note ?? null, ctx);
+  }
+
+  // Từ chối hủy: phiếu trở về VALID
+  rejectCancellation(id: string, dto: RejectDto, ctx: RequestContext) {
+    return this.decideCancellation(id, 'REJECTED', dto.note, ctx);
+  }
+
+  // Người gửi rút lại yêu cầu còn chờ duyệt: phiếu trở về VALID
+  withdrawCancellation(id: string, ctx: RequestContext) {
+    return this.decideCancellation(id, 'WITHDRAWN', null, ctx);
+  }
+
+  private decideCancellation(
+    id: string,
+    status: 'APPROVED' | 'REJECTED' | 'WITHDRAWN',
+    note: string | null,
+    ctx: RequestContext,
+  ) {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'refund_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
+      const request = await this.findCancellation(manager, id);
+      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
+      if (status === 'WITHDRAWN' && request.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+      if (status === 'APPROVED' && request.requestedBy.id === ctx.user.id) {
+        throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
+      }
+
+      // Cùng thứ tự khóa với REF-01: các hóa đơn theo id, rồi tới phiếu
+      const refund = await this.findOne(request.refundId, manager);
+      const invoiceIds = [refund.invoiceId, refund.targetInvoice?.id].filter((x): x is string => Boolean(x)).sort();
+      for (const invoiceId of invoiceIds) await lockRow(manager, 'invoices', invoiceId);
+      await lockRow(manager, 'invoice_refunds', refund.id);
+      if (status === 'APPROVED' && refund.targetInvoice) {
+        await this.assertTargetKeepsRefunds(manager, refund.targetInvoice.id, refund.amount);
+      }
+
+      if (status === 'WITHDRAWN') {
+        await manager.query(
+          `update public.refund_cancellation_requests set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
+          [id, ctx.user.id],
+        );
+      } else {
+        await manager.query(
+          `update public.refund_cancellation_requests
+              set status = $2, decided_by = $3, decided_at = now(), decision_note = $4
+            where id = $1`,
+          [id, status, ctx.user.id, note],
+        );
+      }
+      if (status === 'APPROVED') {
+        await manager.query(
+          `update public.invoice_refunds set status = 'CANCELLED', cancelled_at = now(), cancel_reason = $2 where id = $1`,
+          [refund.id, request.reason],
+        );
+        if (refund.creditPaymentId) {
+          await manager.query(
+            `update public.payments set status = 'CANCELLED', cancelled_at = now(), cancel_reason = $2 where id = $1`,
+            [refund.creditPaymentId, `Hủy cùng phiếu hoàn ${refund.refundNumber}`],
+          );
+        }
+      } else {
+        await manager.query(`update public.invoice_refunds set status = 'VALID' where id = $1`, [refund.id]);
+      }
+
+      const action = {
+        APPROVED: 'REFUND_CANCELLED',
+        REJECTED: 'REFUND_CANCELLATION_REJECTED',
+        WITHDRAWN: 'REFUND_CANCELLATION_WITHDRAWN',
+      }[status];
+      const verb = { APPROVED: 'Hủy', REJECTED: 'Từ chối hủy', WITHDRAWN: 'Rút lại yêu cầu hủy' }[status];
+      await this.auditLogsService.log(manager, ctx, {
+        action,
+        entityType: 'INVOICE_REFUND',
+        entityId: refund.id,
+        summary: `${verb} phiếu hoàn ${refund.refundNumber} (${formatMoney(refund.amount)})`,
+        before: { status: 'PENDING_CANCELLATION' },
+        after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', ...(note && { note }) },
+      });
+      return this.findCancellation(manager, id);
+    });
+  }
+
+  /** Bỏ khoản CREDIT ở hóa đơn được cấn trừ mà số đã trả còn lại nhỏ hơn số hóa đơn đó đã hoàn thì không cho hủy. */
+  private async assertTargetKeepsRefunds(manager: EntityManager, targetInvoiceId: string, creditAmount: number) {
+    const target = await this.invoice(manager, targetInvoiceId);
+    if (target.paid_amount - creditAmount < target.refunded_amount) throw new AppException('REFUND_TARGET_HAS_REFUND');
+  }
+
+  private async findCancellation(manager: EntityManager, id: string) {
+    const row = await selectOne<RefundCancellationRow>(manager, `${REFUND_CANCELLATION_SELECT} where c.id = $1`, [id]);
+    if (!row) throw new AppException('RESOURCE_NOT_FOUND');
+    return toRefundCancellation(row);
   }
 
   private async invoice(manager: EntityManager, id: string) {

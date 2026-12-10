@@ -203,6 +203,32 @@ export type InvoicePayment = {
 }
 
 /** Chi tiết hóa đơn (INV-02). */
+/** Phiếu hoàn: đang chờ duyệt hủy vẫn tính vào số đã hoàn, đã hủy thì không. */
+export type RefundStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
+
+/** Yêu cầu hủy phiếu hoàn tiền: Kế toán gửi, Quản lý hoặc Chủ nhà duyệt. */
+export type RefundCancellationRequest = {
+  id: string
+  refundId: string
+  refundNumber: string
+  invoiceCode: string
+  amount: number
+  method: RefundMethod
+  reason: string
+  status: ApprovalStatus
+  requestedBy: UserRef
+  requestedAt: string
+  decidedBy: UserRef | null
+  decidedAt: string | null
+  decisionNote: string | null
+}
+
+export type RefundCancellationRequestsQueryParams = {
+  status?: ApprovalStatus
+  page?: number
+  pageSize?: number
+}
+
 export type InvoiceRefund = {
   id: string
   refundNumber: string
@@ -217,8 +243,13 @@ export type InvoiceRefund = {
   referenceCode: string | null
   refundedOn: string
   note: string | null
+  status: RefundStatus
+  cancelledAt: string | null
+  cancelReason: string | null
   recordedBy?: UserRef
   recordedAt: string | null
+  /** Chỉ có ở REF-03: yêu cầu hủy gần nhất, null nếu chưa từng có. */
+  cancellationRequest?: RefundCancellationRequest | null
 }
 
 /** Phiếu hoàn tiền (REF-02, REF-03): cùng dạng với phiếu trong chi tiết hóa đơn. */
@@ -229,6 +260,7 @@ export type RefundsQueryParams = {
   contractId?: string
   roomId?: string
   method?: RefundMethod
+  status?: RefundStatus
   fromDate?: string
   toDate?: string
   page?: number
@@ -337,6 +369,12 @@ export const REFUND_METHOD_LABELS: Record<RefundMethod, string> = {
   CASH: "Trả lại bằng tiền mặt",
   BANK_TRANSFER: "Trả lại qua chuyển khoản",
   OFFSET: "Cấn trừ sang hóa đơn khác",
+}
+
+export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  VALID: "Hợp lệ",
+  PENDING_CANCELLATION: "Chờ duyệt hủy",
+  CANCELLED: "Đã hủy",
 }
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

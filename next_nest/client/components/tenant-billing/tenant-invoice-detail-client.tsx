@@ -337,6 +337,12 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                           <span className="text-xs text-muted-foreground">
                             · {REFUND_METHOD_LABELS[refund.method] ?? refund.method}
                           </span>
+                          {/* Người thuê chỉ thấy phiếu đã hủy; chờ duyệt hủy là việc nội bộ */}
+                          {refund.status === "CANCELLED" && (
+                            <Badge variant="outline" className="h-5 rounded-md px-1.5 text-xs font-medium line-through">
+                              Đã hủy
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {isOffset ? "Ngày cấn trừ" : "Ngày hoàn"}: {formatVnDate(refund.refundedOn)}
@@ -345,7 +351,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         </p>
                         {refund.targetInvoice && (
                           <p className="text-xs text-muted-foreground">
-                            Đã trừ vào hóa đơn{" "}
+                            {refund.status === "CANCELLED" ? "Khoản cấn trừ đã hủy, không còn trừ vào hóa đơn" : "Đã trừ vào hóa đơn"}{" "}
                             <Link
                               href={`/me/invoices/${refund.targetInvoice.id}`}
                               className="font-medium text-foreground underline underline-offset-4"
@@ -359,7 +365,13 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         )}
                       </div>
 
-                      <span className="text-base font-semibold tabular-nums">
+                      <span
+                        className={
+                          refund.status === "CANCELLED"
+                            ? "text-base font-semibold text-muted-foreground tabular-nums line-through"
+                            : "text-base font-semibold tabular-nums"
+                        }
+                      >
                         {formatVnd(-refund.amount)}
                       </span>
                     </div>

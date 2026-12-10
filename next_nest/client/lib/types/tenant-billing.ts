@@ -4,6 +4,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
   RefundMethod,
+  RefundStatus,
 } from "@/lib/types/billing"
 
 export type TenantInvoiceSummary = {
@@ -89,6 +90,9 @@ export type TenantRefund = {
   referenceCode: string | null
   refundedOn: string
   note: string | null
+  /** Phiếu đã hủy vẫn hiện để đối soát, không tính vào số đã hoàn. */
+  status: RefundStatus
+  cancelledAt: string | null
   recordedAt: string | null
 }
 

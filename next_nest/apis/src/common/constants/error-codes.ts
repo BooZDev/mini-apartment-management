@@ -144,6 +144,12 @@ export const ERROR_CODES = {
   },
   NO_REFUND_DUE: { status: 409, message: 'Hóa đơn không có tiền trả thừa' },
   AMOUNT_EXCEEDS_REFUND_DUE: { status: 409, message: 'Số tiền vượt quá số tiền trả thừa' },
+  REFUND_ALREADY_CANCELLED: { status: 409, message: 'Phiếu hoàn tiền đã bị hủy' },
+  REFUND_CANCELLATION_ALREADY_PENDING: { status: 409, message: 'Phiếu hoàn tiền này đang có yêu cầu hủy chờ duyệt' },
+  REFUND_TARGET_HAS_REFUND: {
+    status: 409,
+    message: 'Hóa đơn được cấn trừ đã hoàn tiền, không hủy được phiếu cấn trừ này',
+  },
   REQUEST_ALREADY_PROCESSED: { status: 409, message: 'Yêu cầu đã được xử lý' },
   PAYMENT_ALREADY_CANCELLED: { status: 409, message: 'Thanh toán đã bị hủy' },
   PAYMENT_NOT_CANCELLABLE: {
