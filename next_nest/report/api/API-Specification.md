@@ -33,6 +33,7 @@ Ký hiệu cột **Bắt buộc**: **Có** = phải gửi; **Không** = có th�
 | Giao thức | Chỉ HTTPS ở bản triển khai |
 | Định dạng | JSON, mã hóa UTF-8; trừ endpoint xuất file Excel |
 | Kích thước phần thân yêu cầu | Tối đa 1 MB |
+| Phần thân nén | Không nhận phần thân có `Content-Encoding` (gzip, deflate, br): trả 400 `VALIDATION_ERROR` "Không nhận dữ liệu gửi lên ở dạng nén" |
 | Mã yêu cầu | Mỗi phản hồi có header `X-Request-Id` để tra log khi có lỗi |
 | Chia sẻ tài nguyên khác nguồn (CORS) | Chỉ cho phép địa chỉ của ứng dụng Next.js, có gửi kèm cookie |
 
