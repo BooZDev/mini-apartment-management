@@ -1,6 +1,6 @@
-# 08 – Tính khả thi và các vấn đề tiềm ẩn
+# 08. Tính khả thi và các vấn đề tiềm ẩn
 
-> Mục 8 của quy trình phân tích. **v0.2 – 27/10/2026**. Chỉ phân tích, chưa đưa ra giải pháp kỹ thuật cụ thể.
+> Mục 8 của quy trình phân tích. **v0.2, 27/10/2026**. Chỉ phân tích, chưa đưa ra giải pháp kỹ thuật cụ thể.
 
 ---
 
@@ -20,8 +20,8 @@
 | Yếu tố | Giá trị | Ghi chú |
 |---|---|---|
 | Cặp lập trình | 3 cặp (A, B, C) | `SprintPlan.md` mục 3 |
-| Năng lực ước lượng | Khoảng 10–12 SP một cặp trong sprint 2 tuần | Giả định cho nhóm mới học, ghép với người đã biết code |
-| Năng lực mỗi sprint | Khoảng 30–36 SP | 3 cặp × 10–12 SP |
+| Năng lực ước lượng | Khoảng 10-12 SP một cặp trong sprint 2 tuần | Giả định cho nhóm mới học, ghép với người đã biết code |
+| Năng lực mỗi sprint | Khoảng 30-36 SP | 3 cặp × 10-12 SP |
 | Kế hoạch | Sprint 2: 32 SP; Sprint 3: 30 SP | `PrioritizedBacklog.md` mục 3 |
 
 **Kết luận**: kế hoạch **vừa sát năng lực ước lượng**, không có dư địa. Vì vậy cần thứ tự cắt giảm (`PrioritizedBacklog.md` mục 4) và đo velocity thật ở cuối Sprint 2.

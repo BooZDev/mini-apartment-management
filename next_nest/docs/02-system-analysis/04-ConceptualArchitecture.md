@@ -1,7 +1,7 @@
-# 04 – Kiến trúc ở mức khái niệm
+# 04. Kiến trúc ở mức khái niệm
 
-> Mục 4 của quy trình phân tích. **v0.2 – 27/10/2026**.
-> **Đã quyết định (D-01)**: ứng dụng **web**, gồm **Next.js** (giao diện), **NestJS** (máy chủ ứng dụng), **PostgreSQL** (CSDL), viết bằng TypeScript [QĐ Q-41, Q-42]. So sánh desktop với web của bản v0.1 đã lưu trong archive.
+> Mục 4 của quy trình phân tích. **v0.2, 27/10/2026**.
+> **Đã quyết định (D-01)**: ứng dụng **web**, gồm **Next.js** (giao diện), **NestJS** (máy chủ ứng dụng), **PostgreSQL** (CSDL), viết bằng TypeScript [QĐ Q-41, Q-42].
 > File này chỉ mô tả thành phần logic, ranh giới, cách giao tiếp và các lựa chọn kiến trúc **bên trong** nền tảng đã chọn. Chưa chọn thư viện, chưa thiết kế chi tiết.
 
 ---
@@ -68,7 +68,7 @@ flowchart LR
 
 | Module | Dữ liệu sở hữu (được ghi) | Đọc của module khác | Mức phụ thuộc |
 |---|---|---|---|
-| C4 Tài khoản | Tài khoản, vai trò | – | Thấp |
+| C4 Tài khoản | Tài khoản, vai trò | Không | Thấp |
 | C5 Phòng, người ở | Phòng, người ở | Hợp đồng (để suy trạng thái phòng) | Thấp |
 | C6 Hợp đồng | Hợp đồng, dịch vụ đăng ký | Phòng, người ở; gọi C4 để tạo tài khoản người thuê | Trung bình |
 | C7 Bảng giá, chỉ số | Khoản thu, đơn giá, chỉ số | Phòng | Thấp |

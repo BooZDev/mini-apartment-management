@@ -1,6 +1,6 @@
-# 01 – Yêu cầu chức năng
+# 01. Yêu cầu chức năng
 
-> Mục 2 của quy trình phân tích. **v0.2 – 27/10/2026**, bài toán chung cư mini cho thuê.
+> Mục 2 của quy trình phân tích. **v0.2, 27/10/2026**, bài toán chung cư mini cho thuê.
 > Đây là góc nhìn hệ thống của các User Story. Mỗi FR có mức ưu tiên theo `PrioritizedBacklog.md`, dẫn về BR và US. Luồng, điều kiện, ngoại lệ được mô tả ở `03-UseCasesAndFlows.md`.
 
 ---
@@ -13,9 +13,9 @@
 |---|---|---|---|---|
 | FR-01 | Đăng nhập bằng tên đăng nhập và mật khẩu; thông báo lỗi chung khi sai | Must | BR-01, BR-05 | US-01 |
 | FR-02 | Hiển thị chức năng theo **hợp các vai trò** của người dùng | Must | BR-02 | US-01 |
-| FR-03 | Đăng xuất | Must | – | US-01 |
-| FR-04 | Đổi mật khẩu | Must | – | US-02 |
-| FR-05 | Cập nhật thông tin cá nhân (SĐT, email) | Should | – | US-03 |
+| FR-03 | Đăng xuất | Must | Không | US-01 |
+| FR-04 | Đổi mật khẩu | Must | Không | US-02 |
+| FR-05 | Cập nhật thông tin cá nhân (SĐT, email) | Should | Không | US-03 |
 | FR-06 | Quản trị hệ thống tạo tài khoản nhân viên, gán một hoặc nhiều vai trò; khóa, mở khóa tài khoản | Must | BR-02, BR-03 | US-04 |
 | FR-07 | Tạo tài khoản người thuê khi nhập hợp đồng (cho người đứng tên) | Must | BR-03 | US-07 |
 | FR-08 | Khi hợp đồng kết thúc, tài khoản người thuê chỉ đọc trong 30 ngày rồi khóa | Should | BR-04 | US-09 |
@@ -77,10 +77,10 @@
 | FR-34 | Công nợ theo phòng, tính theo hợp đồng; lọc quá hạn | Must | BR-32, BR-35 | US-22 |
 | FR-35 | Doanh thu theo tháng (mặc định: tiền thực thu, Q-59) | Must | BR-35 | US-23 |
 | FR-36 | Ghi nhận khoản chi (loại chi: Q-54) | Should | BR-35 | US-24 |
-| FR-37 | Báo cáo thu – chi – lợi nhuận | Should | BR-35 | US-25 |
+| FR-37 | Báo cáo thu, chi, lợi nhuận | Should | BR-35 | US-25 |
 | FR-38 | Tỷ lệ lấp đầy, phòng trống, hợp đồng sắp hết hạn | Should | BR-35 | US-26 |
-| FR-39 | Tìm kiếm không dấu theo mã phòng, tên, SĐT, mã hóa đơn | Should | – | US-27 |
-| FR-40 | Xuất báo cáo Excel | Could | – | US-28 |
+| FR-39 | Tìm kiếm không dấu theo mã phòng, tên, SĐT, mã hóa đơn | Should | Không | US-27 |
+| FR-40 | Xuất báo cáo Excel | Could | Không | US-28 |
 
 ### Nhóm 8. Cổng người thuê
 
@@ -88,7 +88,7 @@
 |---|---|---|---|---|
 | FR-41 | Người thuê xem hóa đơn, trạng thái, lịch sử thanh toán **của phòng mình** | Must | BR-07 | US-29 |
 | FR-42 | Người thuê gửi yêu cầu sửa chữa, phản ánh; theo dõi trạng thái | Should | BR-07 | US-31 |
-| FR-43 | Quản lý tiếp nhận, cập nhật trạng thái yêu cầu sửa chữa (trạng thái mặc định: Q-55) | Should | – | US-31 |
+| FR-43 | Quản lý tiếp nhận, cập nhật trạng thái yêu cầu sửa chữa (trạng thái mặc định: Q-55) | Should | Không | US-31 |
 
 ### Nhóm 9. Thông báo, nhật ký
 
@@ -120,12 +120,3 @@ FR-46 được xếp **Must** cho phần *ghi* nhật ký, dù story xem nhật 
 | Could | 5 |
 | Won't | 3 |
 | **Tổng** | **50** |
-
-## 3. Ánh xạ 4 luồng của học phần
-
-| Luồng | FR |
-|---|---|
-| Đăng nhập | FR-01, FR-02 |
-| Tạo khoản thu | FR-21, FR-23…FR-25 |
-| Thu phí | FR-29, FR-30 |
-| Thống kê | FR-34, FR-35 |
