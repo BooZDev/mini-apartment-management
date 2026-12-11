@@ -6,8 +6,12 @@ import { selectOne, selectRows } from 'src/common/database/query.util';
 import { generateTemporaryPassword, hashPassword } from 'src/common/utils/password.util';
 import { USERNAME_PATTERN } from './dto/create-user.dto';
 
-// Mật khẩu băm của mọi tài khoản mẫu trong supabase/seed.sql (Abc@12345), đổi seed thì đổi theo
-const SEED_PASSWORD_HASH = '$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe';
+// Mật khẩu băm của mọi tài khoản mẫu trong supabase/seed.sql (ashes1234), đổi seed thì thêm vào đây.
+// Giữ cả mật khẩu mẫu cũ (Abc@12345): CSDL đã dựng từ seed cũ vẫn phải bị cảnh báo.
+const SEED_PASSWORD_HASHES = [
+  '$2b$10$rf74jJ5z697FTFJwItlQS.JSw.9StmWZyVLTWvjOTdhqJYRsHG70W',
+  '$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe',
+];
 
 const USAGE = 'Cách dùng: node dist/cli/create-admin.js --username <tên đăng nhập> --full-name "<họ tên>"';
 
@@ -37,15 +41,15 @@ export function parseFirstAdminArgs(argv: string[]): FirstAdminInput {
 }
 
 export function isSeedPasswordHash(hash: string) {
-  return hash === SEED_PASSWORD_HASH;
+  return SEED_PASSWORD_HASHES.includes(hash);
 }
 
 /** Tài khoản đang hoạt động còn dùng mật khẩu mẫu của seed.sql. */
 export async function findDefaultPasswordAccounts(manager: EntityManager) {
   const rows = await selectRows<{ username: string }>(
     manager,
-    `select username from public.users where password_hash = $1 and status = 'ACTIVE' order by username`,
-    [SEED_PASSWORD_HASH],
+    `select username from public.users where password_hash = any($1) and status = 'ACTIVE' order by username`,
+    [SEED_PASSWORD_HASHES],
   );
   return rows.map((r) => r.username);
 }

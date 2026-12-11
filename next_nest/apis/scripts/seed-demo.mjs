@@ -7,9 +7,9 @@
 import crypto from 'node:crypto';
 
 const API = `${(process.argv[2] ?? process.env.API_URL ?? 'http://localhost:3001').replace(/\/$/, '')}/api/v1`;
-const ORIGIN = process.env.CLIENT_ORIGIN ?? 'http://localhost:3000';
+const ORIGIN = process.env.CLIENT_ORIGIN ?? 'https://ashes.eladevz.site';
 // Mật khẩu mẫu của supabase/seed.sql; tài khoản người thuê cũng được đặt mật khẩu này
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'Abc@12345';
+const PASSWORD = process.env.DEMO_PASSWORD ?? 'ashes1234';
 
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const shift = (date, months, days = 0) => {

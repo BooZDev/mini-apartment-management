@@ -1,6 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import type { AuditLogsService } from 'src/audit-logs/audit-logs.service';
-import { createFirstAdmin, isSeedPasswordHash, parseFirstAdminArgs } from '../first-admin';
+import { createFirstAdmin, findDefaultPasswordAccounts, isSeedPasswordHash, parseFirstAdminArgs } from '../first-admin';
 
 describe('first-admin', () => {
   it('đọc tên đăng nhập và họ tên, bỏ khoảng trắng hai đầu', () => {
@@ -47,8 +47,21 @@ describe('first-admin', () => {
     );
   });
 
-  it('nhận ra mật khẩu mẫu của seed.sql', () => {
-    expect(isSeedPasswordHash('$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe')).toBe(true);
+  // Mật khẩu mẫu hiện tại (ashes1234) và mật khẩu mẫu cũ (Abc@12345): CSDL dựng từ seed cũ vẫn phải bị cảnh báo
+  const SEED_HASH = '$2b$10$rf74jJ5z697FTFJwItlQS.JSw.9StmWZyVLTWvjOTdhqJYRsHG70W';
+  const OLD_SEED_HASH = '$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe';
+
+  it('nhận ra mật khẩu mẫu của seed.sql, kể cả mật khẩu mẫu cũ', () => {
+    expect(isSeedPasswordHash(SEED_HASH)).toBe(true);
+    expect(isSeedPasswordHash(OLD_SEED_HASH)).toBe(true);
     expect(isSeedPasswordHash('$2a$12$khac')).toBe(false);
+  });
+
+  it('tìm tài khoản còn dùng mật khẩu mẫu mới hoặc cũ', async () => {
+    const query = jest.fn().mockResolvedValue([{ username: 'quanly01' }]);
+    await expect(findDefaultPasswordAccounts({ query } as unknown as EntityManager)).resolves.toEqual(['quanly01']);
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('password_hash = any($1)');
+    expect(params[0]).toEqual(expect.arrayContaining([SEED_HASH, OLD_SEED_HASH]));
   });
 });

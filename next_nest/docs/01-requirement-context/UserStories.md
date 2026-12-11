@@ -39,7 +39,7 @@
 | US-14 | QL | Là quản lý, tôi muốn **ghi chỉ số điện, nước hằng tháng** cho từng phòng, để tính tiền điện nước | Tính đúng tiền điện nước | BR-17 | **Q-51** |
 | US-15 | QL, KT | Là quản lý, tôi muốn **lập hóa đơn tháng cho tất cả phòng đang thuê** trong một lần **theo lịch thu do kế toán đặt**, xem trước rồi phát hành, để không phải tính tay từng phòng | Mục tiêu G1; luồng (2) | BR-19…BR-23 | – |
 | US-16 | QL | Là quản lý, tôi muốn **thêm khoản phát sinh** vào hóa đơn trước khi phát hành, để thu các khoản ngoài bảng giá | Linh hoạt | BR-17 | Q-55 |
-| US-17 | KT, QL | Là kế toán, tôi muốn **lập phiếu điều chỉnh** cho hóa đơn đã phát hành để quản lý duyệt, để sửa sai mà vẫn minh bạch | Mục tiêu G5 | BR-25, BR-36 | – |
+| US-17 | KT, QL | Là kế toán, tôi muốn **lập phiếu điều chỉnh** cho hóa đơn đã phát hành để quản lý duyệt (rút lại được khi phiếu còn chờ duyệt), để sửa sai mà vẫn minh bạch | Mục tiêu G5 | BR-25, BR-36 | – |
 
 ### 1.4. Thanh toán
 
@@ -47,7 +47,7 @@
 |---|---|---|---|---|---|
 | US-18 | KT | Là kế toán, tôi muốn **ghi nhận thanh toán** (một phần hoặc toàn bộ, tiền mặt hoặc chuyển khoản) cho một hóa đơn, để công nợ luôn đúng | Luồng (3) "Thu phí"; mục tiêu G2 | BR-27…BR-30, BR-33 | **Q-57** |
 | US-19 | KT, NT | Là kế toán hoặc người thuê, tôi muốn **xem và in biên lai**, để có chứng từ thanh toán | Minh bạch | BR-29 | Q-58 |
-| US-20 | KT, QL | Là kế toán, tôi muốn **gửi yêu cầu hủy một thanh toán ghi sai** để quản lý duyệt, để sửa sai mà không mất dấu vết | Mục tiêu G5 | BR-31, BR-36 | – |
+| US-20 | KT, QL | Là kế toán, tôi muốn **gửi yêu cầu hủy một thanh toán ghi sai** để quản lý duyệt (rút lại được khi yêu cầu còn chờ duyệt), để sửa sai mà không mất dấu vết | Mục tiêu G5 | BR-31, BR-36 | – |
 | US-21 | KT | Là kế toán, tôi muốn **ghi nhận tiền phòng đóng trước nhiều kỳ**, để người thuê trả trước được | Tiện cho người thuê | BR-26 | **Q-56** |
 
 ### 1.5. Công nợ, thu chi, báo cáo
@@ -74,7 +74,7 @@
 
 | ID | Actor | User Story | Business Value | Nguồn | Phụ thuộc / câu hỏi để sau |
 |---|---|---|---|---|---|
-| US-32 | NT (và nhân viên) | Là người thuê, tôi muốn **nhận thông báo trong ứng dụng** khi có hóa đơn mới, sắp hạn, quá hạn, hoặc yêu cầu đã được xử lý, để không bỏ lỡ | Giảm nợ quá hạn | BR-32, BR-34 | – |
+| US-32 | NT (và nhân viên) | Là người thuê, tôi muốn **nhận thông báo trong ứng dụng** khi có hóa đơn mới, sắp hạn, quá hạn, hoặc yêu cầu đã được xử lý, để không bỏ lỡ; nhân viên được báo phiếu chờ mình duyệt và kết quả phiếu mình gửi | Giảm nợ quá hạn | BR-32, BR-34 | – |
 | US-33 | CN | Là chủ nhà, tôi muốn **xem nhật ký** các thao tác về tiền và việc xem, xuất dữ liệu cá nhân, để kiểm soát | Mục tiêu G5 | BR-36 | – |
 | US-34 | NT | Là người thuê, tôi muốn **nhận thông báo qua email** (nếu có email), để biết cả khi không mở ứng dụng | Tiện lợi | BR-34 | – |
 

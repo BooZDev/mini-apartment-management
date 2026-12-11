@@ -27,9 +27,9 @@ async function main() {
   const owner = new Client('owner');
   const accountant = new Client('accountant');
   const dual = new Client('dual');
-  await manager.login('quanly01', 'Abc@12345');
-  await owner.login('chunha01', 'Abc@12345');
-  await accountant.login('ketoan01', 'Abc@12345');
+  await manager.login('quanly01', 'ashes1234');
+  await owner.login('chunha01', 'ashes1234');
+  await accountant.login('ketoan01', 'ashes1234');
   let r = await dual.login('ketoan02', 'MatKhau2026');
   check('Đăng nhập ketoan02 (ACCOUNTANT + MANAGER)', r.status === 200, r.body);
 
@@ -747,7 +747,7 @@ async function main() {
 
   console.log('== MTR-03..06 Thay công tơ, công tơ quay vòng');
   const ownerManager = new Client('owner-manager');
-  r = await ownerManager.login('chuquanly01', 'Abc@12345');
+  r = await ownerManager.login('chuquanly01', 'ashes1234');
   check('Đăng nhập chuquanly01 (OWNER + MANAGER)', r.status === 200, r.body);
   const vnDate = (d) => d.split('-').reverse().join('/');
   const curPeriodId = (await owner.get('/billing-periods')).body.data.find((p) => p.period === CUR)?.id;

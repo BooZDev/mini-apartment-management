@@ -128,7 +128,7 @@ Với chủ đề tự chọn, **nhóm đóng vai khách hàng**: người trả
 
 ### L. Câu hỏi để sau (xử lý trong sprint phát triển)
 
-Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn. Ngày 01/12/2026, trước Sprint 3, nhóm chốt toàn bộ: giữ mặc định tạm, riêng Q-56 chọn đóng tiền phòng theo chu kỳ nhiều tháng.
+Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phát triển; cột *Câu trả lời* ghi **mặc định tạm** để MVP không bị chặn. Ngày 01/12/2026, trước Sprint 3, nhóm chốt toàn bộ: giữ mặc định tạm, riêng Q-56 chọn đóng tiền phòng theo chu kỳ nhiều tháng. Ngày 11/12/2026, khi làm phần phê duyệt, nhóm bổ sung và chốt Q-61 đến Q-63.
 
 | ID | Thông tin còn thiếu | Câu hỏi cần làm rõ | Vì sao quan trọng | Stakeholder | Ưu tiên | Câu trả lời / Quyết định | Status |
 |---|---|---|---|---|---|---|---|
@@ -145,6 +145,9 @@ Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phá
 | Q-58 | Mẫu hóa đơn, biên lai | Hóa đơn và biên lai cần những thông tin gì? Có mẫu in không? | Biên lai, xuất file | CN | Thấp | Thông tin tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
 | Q-59 | Cách tính doanh thu | Doanh thu tháng tính theo tiền thực thu trong tháng hay theo tổng hóa đơn đã phát hành trong tháng? | Báo cáo cho Chủ nhà | CN | TB | Tiền thực thu trong tháng (không tính thanh toán đã hủy). Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
 | Q-60 | Hướng làm tròn | Tổng hóa đơn làm tròn đến 1.000 đ theo hướng nào: lên, xuống hay gần nhất? | Số tiền trên hóa đơn | CN | Thấp | Làm tròn gần nhất. Giữ mặc định tạm, nhóm chốt 01/12/2026. | Answered |
+| Q-61 | Rút lại phiếu gửi nhầm | Người gửi phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ gửi nhầm thì làm gì khi phiếu chưa được duyệt? | Tránh phải chờ người duyệt từ chối | KT, QL, CN | TB | Người gửi rút lại được khi phiếu còn chờ duyệt: phiếu chuyển sang đã rút, không đổi số tiền nào; người khác, kể cả cùng vai trò, không rút được; muốn làm lại thì gửi phiếu mới. Không áp dụng cho yêu cầu thay đổi người ở của người thuê. Nhóm chốt 11/12/2026. | Answered |
+| Q-62 | Hủy phiếu hoàn tiền lập sai | Phiếu hoàn tiền lập sai (sai số tiền, sai cách hoàn) xử lý thế nào? | Sửa sai tiền mà vẫn giữ dấu vết | KT, QL, CN | TB | Không sửa, không xóa. Kế toán gửi yêu cầu hủy kèm lý do, Quản lý hoặc Chủ nhà duyệt như hủy thanh toán (BR-31); người gửi không tự duyệt, rút lại được khi còn chờ duyệt. Phiếu chờ duyệt hủy vẫn tính vào số đã hoàn. Duyệt hủy phiếu cấn trừ thì khoản cấn trừ ở hóa đơn được cấn trừ hủy theo, hóa đơn đó nợ lại. Nhóm chốt 11/12/2026. | Answered |
+| Q-63 | Báo phiếu chờ duyệt | Người duyệt biết có phiếu chờ duyệt bằng cách nào? Người gửi biết kết quả bằng cách nào? | Phiếu không bị bỏ quên | QL, CN, KT | TB | Thông báo trong ứng dụng: phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn mới thì báo mọi Quản lý, Chủ nhà đang hoạt động (trừ người gửi); phiếu thay công tơ mới thì báo Chủ nhà; duyệt hoặc từ chối thì báo người gửi kèm ghi chú. Không gửi email cho nhân viên. Nhóm chốt 11/12/2026. | Answered |
 
 ---
 
@@ -152,10 +155,10 @@ Phát sinh sau khi chốt bài toán. Nhóm quyết định trả lời khi phá
 
 | Trạng thái | Số câu | Ghi chú |
 |---|---|---|
-| Answered | 55 | Q-01…Q-46 (trừ 5 câu Không áp dụng), Q-47…Q-60 |
+| Answered | 58 | Q-01…Q-46 (trừ 5 câu Không áp dụng), Q-47…Q-63 |
 | Không áp dụng | 5 | Q-03, Q-04 (không còn tổ dân phố, Tổ phó); Q-27, Q-28, Q-29 (không còn khoản đóng góp) |
-| Open | 0 | Nhóm câu hỏi **để sau** (Q-51, Q-54…Q-60) đã chốt ngày 01/12/2026 |
-| **Tổng** | **60** | |
+| Open | 0 | Nhóm câu hỏi **để sau** (Q-51, Q-54…Q-60) đã chốt ngày 01/12/2026; Q-61 đến Q-63 phát sinh và chốt ngày 11/12/2026 |
+| **Tổng** | **63** | |
 
 Toàn bộ 22 câu mức **Cao** ban đầu đã được trả lời hoặc xác định không áp dụng. Không còn câu hỏi nào **chặn** việc thiết kế.
 

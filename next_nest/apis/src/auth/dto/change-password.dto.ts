@@ -3,7 +3,7 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // Độ mạnh của mật khẩu mới kiểm tra ở AuthService để trả đúng mã WEAK_PASSWORD
 export class ChangePasswordDto {
-  @ApiProperty({ description: 'Mật khẩu hiện tại', example: 'Abc@12345' })
+  @ApiProperty({ description: 'Mật khẩu hiện tại', example: 'ashes1234' })
   @IsNotEmpty({ message: 'Mật khẩu hiện tại không được để trống' })
   @IsString({ message: 'Mật khẩu hiện tại không hợp lệ' })
   @MaxLength(200, { message: 'Mật khẩu hiện tại không hợp lệ' })

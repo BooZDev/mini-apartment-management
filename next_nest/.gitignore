@@ -3,6 +3,9 @@
 #doc
 docs/*
 !docs/01*
+!docs/02*
+!docs/03*
+!docs/README.md
 source
 template
 report/**/src

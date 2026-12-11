@@ -10,7 +10,7 @@ cp .env.example .env        # điền DATABASE_URL, JWT_SECRET
 pnpm start:dev              # http://localhost:3001/api/v1, Swagger: /server-api
 ```
 
-Chưa có Supabase thì chạy `pnpm db:test`: CSDL trong bộ nhớ, đủ migration và tài khoản mẫu (mật khẩu `Abc@12345`), cổng 54329. Khi đó đặt `DATABASE_SSL=false`, `DATABASE_POOL_MAX=1`, `COOKIE_SECURE=false`.
+Chưa có Supabase thì chạy `pnpm db:test`: CSDL trong bộ nhớ, đủ migration và tài khoản mẫu (mật khẩu `ashes1234`), cổng 54329. Khi đó đặt `DATABASE_SSL=false`, `DATABASE_POOL_MAX=1`, `COOKIE_SECURE=false`.
 
 ## Chạy bằng Docker
 
@@ -51,7 +51,7 @@ pnpm start:dev    # cửa sổ 2
 pnpm db:demo      # cửa sổ 3: khoảng 15 giây; API khác địa chỉ thì thêm địa chỉ, ví dụ pnpm db:demo http://localhost:3101
 ```
 
-Mật khẩu mọi tài khoản là `Abc@12345`, riêng `nguoithue_p302` dùng mật khẩu tạm in ở cuối lệnh.
+Mật khẩu mọi tài khoản là `ashes1234`, riêng `nguoithue_p302` dùng mật khẩu tạm in ở cuối lệnh.
 
 | Tài khoản | Vai trò | Dùng để thử |
 |---|---|---|

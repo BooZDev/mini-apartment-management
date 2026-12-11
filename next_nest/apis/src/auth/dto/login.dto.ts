@@ -8,7 +8,7 @@ export class LoginDto {
   @MaxLength(50, { message: 'Tên đăng nhập tối đa 50 ký tự' })
   username: string;
 
-  @ApiProperty({ description: 'Mật khẩu', example: 'Abc@12345' })
+  @ApiProperty({ description: 'Mật khẩu', example: 'ashes1234' })
   @IsNotEmpty({ message: 'Mật khẩu không được để trống' })
   @IsString({ message: 'Mật khẩu không hợp lệ' })
   @MaxLength(200, { message: 'Mật khẩu không hợp lệ' })

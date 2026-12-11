@@ -34,7 +34,7 @@ describe('password.util', () => {
   });
 
   it('so được mật khẩu băm cost 10 của dữ liệu mẫu', async () => {
-    const seedHash = '$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe';
-    await expect(comparePassword('Abc@12345', seedHash)).resolves.toBe(true);
+    const seedHash = '$2b$10$rf74jJ5z697FTFJwItlQS.JSw.9StmWZyVLTWvjOTdhqJYRsHG70W';
+    await expect(comparePassword('ashes1234', seedHash)).resolves.toBe(true);
   });
 });
