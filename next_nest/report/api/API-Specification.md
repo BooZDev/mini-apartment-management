@@ -1,6 +1,6 @@
 # Đặc tả API phần mềm quản lý chung cư mini cho thuê
 
-Phiên bản 0.15, ngày 02/12/2026.
+Phiên bản 0.16, ngày 11/12/2026.
 
 Tài liệu mô tả API giữa ứng dụng giao diện (Next.js) và máy chủ ứng dụng (NestJS): endpoint, dữ liệu vào ra, quyền, lỗi và quy tắc xử lý.
 
@@ -246,6 +246,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | MTR-04 | GET | `/meter-replacements` | Danh sách phiếu thay công tơ | MANAGER, OWNER, ACCOUNTANT |
 | MTR-05 | POST | `/meter-replacements/{replacementId}/approve` | Duyệt phiếu thay công tơ | OWNER |
 | MTR-06 | POST | `/meter-replacements/{replacementId}/reject` | Từ chối phiếu thay công tơ | OWNER |
+| MTR-07 | POST | `/meter-replacements/{replacementId}/withdraw` | Người lập rút lại phiếu còn chờ duyệt | MANAGER |
 
 ### 3.8. Kỳ hóa đơn, hóa đơn
 
@@ -273,6 +274,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | ADJ-02 | GET | `/adjustments` | Danh sách phiếu điều chỉnh | ACCOUNTANT, MANAGER, OWNER |
 | ADJ-03 | POST | `/adjustments/{adjustmentId}/approve` | Duyệt phiếu | MANAGER, OWNER |
 | ADJ-04 | POST | `/adjustments/{adjustmentId}/reject` | Từ chối phiếu | MANAGER, OWNER |
+| ADJ-05 | POST | `/adjustments/{adjustmentId}/withdraw` | Người lập rút lại phiếu còn chờ duyệt | ACCOUNTANT |
 
 ### 3.10. Thanh toán, hoàn tiền
 
@@ -281,6 +283,11 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | REF-01 | POST | `/invoices/{invoiceId}/refunds` | Lập phiếu hoàn tiền trả thừa: trả lại hoặc cấn trừ sang hóa đơn khác | ACCOUNTANT |
 | REF-02 | GET | `/refunds` | Danh sách phiếu hoàn tiền | ACCOUNTANT, MANAGER, OWNER |
 | REF-03 | GET | `/refunds/{refundId}` | Chi tiết phiếu hoàn tiền | ACCOUNTANT, MANAGER, OWNER |
+| REF-04 | POST | `/refunds/{refundId}/cancellation-requests` | Gửi yêu cầu hủy phiếu hoàn tiền | ACCOUNTANT |
+| REF-05 | GET | `/refund-cancellation-requests` | Danh sách yêu cầu hủy phiếu hoàn tiền | ACCOUNTANT, MANAGER, OWNER |
+| REF-06 | POST | `/refund-cancellation-requests/{requestId}/approve` | Duyệt hủy phiếu hoàn tiền | MANAGER, OWNER |
+| REF-07 | POST | `/refund-cancellation-requests/{requestId}/reject` | Từ chối hủy phiếu hoàn tiền | MANAGER, OWNER |
+| REF-08 | POST | `/refund-cancellation-requests/{requestId}/withdraw` | Người gửi rút lại yêu cầu còn chờ duyệt | ACCOUNTANT |
 | PAY-01 | POST | `/payments` | Ghi nhận thanh toán | ACCOUNTANT |
 | PAY-02 | GET | `/payments` | Danh sách thanh toán | ACCOUNTANT, MANAGER, OWNER |
 | PAY-03 | GET | `/payments/{paymentId}` | Chi tiết thanh toán | ACCOUNTANT, MANAGER, OWNER |
@@ -289,6 +296,7 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | PAY-06 | GET | `/cancellation-requests` | Danh sách yêu cầu hủy | ACCOUNTANT, MANAGER, OWNER |
 | PAY-07 | POST | `/cancellation-requests/{requestId}/approve` | Duyệt hủy | MANAGER, OWNER |
 | PAY-08 | POST | `/cancellation-requests/{requestId}/reject` | Từ chối hủy | MANAGER, OWNER |
+| PAY-09 | POST | `/cancellation-requests/{requestId}/withdraw` | Người gửi rút lại yêu cầu còn chờ duyệt | ACCOUNTANT |
 
 ### 3.11. Báo cáo, thu chi, tìm kiếm
 
@@ -352,13 +360,14 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 | `InvoiceStatus` | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERDUE`, `OVERPAID` | Chưa thanh toán, thanh toán một phần, đã thanh toán, quá hạn, trả thừa chờ hoàn tiền. `OVERDUE` **tính khi đọc** (mục 4.3) |
 | `PaymentMethod` | `CASH`, `BANK_TRANSFER`, `DEPOSIT`, `CREDIT` | Tiền mặt, chuyển khoản, cấn trừ tiền cọc khi thanh lý (chỉ do CTR-04 tạo), cấn trừ tiền trả thừa của một hóa đơn khác cùng hợp đồng (chỉ do REF-01 tạo). `DEPOSIT` và `CREDIT` không hủy được |
 | `RefundMethod` | `CASH`, `BANK_TRANSFER`, `OFFSET` | Trả lại người thuê bằng tiền mặt; bằng chuyển khoản; cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng |
+| `RefundStatus` | `VALID`, `PENDING_CANCELLATION`, `CANCELLED` | Hợp lệ; đang chờ duyệt hủy (vẫn tính vào số đã hoàn); đã hủy |
 | `InvoiceType` | `MONTHLY`, `SETTLEMENT`, `RENT_CYCLE` | Hóa đơn tháng; hóa đơn thanh lý khi kết thúc hợp đồng; hóa đơn tiền phòng thu trước theo chu kỳ nhiều tháng (mục 5.8) |
 | `PaymentStatus` | `VALID`, `PENDING_CANCELLATION`, `CANCELLED` | Hợp lệ; đang chờ duyệt hủy (vẫn được tính); đã hủy |
-| `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED` | Dùng cho phiếu điều chỉnh, yêu cầu hủy, yêu cầu thay đổi người ở, phiếu thay công tơ |
+| `ApprovalStatus` | `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN` | Dùng cho phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn, yêu cầu thay đổi người ở, phiếu thay công tơ. `WITHDRAWN`: người gửi rút lại khi còn chờ duyệt; không dùng cho yêu cầu thay đổi người ở |
 | `RequestType` | `OCCUPANT_CHANGE`, `MAINTENANCE` | Thay đổi người ở; sửa chữa, phản ánh |
 | `OccupantChangeAction` | `ADD`, `MOVE_OUT`, `UPDATE` | Thêm người, người rời đi, sửa thông tin |
 | `MaintenanceStatus` | `NEW`, `IN_PROGRESS`, `DONE`, `REJECTED` | Mới, đang xử lý, hoàn thành, từ chối |
-| `NotificationType` | `INVOICE_ISSUED`, `INVOICE_DUE_SOON`, `INVOICE_OVERDUE`, `REQUEST_PROCESSED` | Hóa đơn mới, sắp đến hạn, quá hạn, yêu cầu đã xử lý |
+| `NotificationType` | `INVOICE_ISSUED`, `INVOICE_DUE_SOON`, `INVOICE_OVERDUE`, `REQUEST_PROCESSED`, `APPROVAL_REQUESTED`, `APPROVAL_DECIDED` | Hóa đơn mới, sắp đến hạn, quá hạn, yêu cầu đã xử lý; có phiếu cần duyệt; phiếu đã được duyệt hoặc bị từ chối (mục 5.13) |
 | `PreviewRoomStatus` | `READY`, `SKIPPED`, `ALREADY_ISSUED` | Trạng thái một phòng trong bản xem trước |
 | `SkipReason` | `METER_REPLACEMENT_PENDING`, `MISSING_METER_READING`, `MISSING_PRICE` | Lý do phòng chưa phát hành được |
 | `ReportType` | `debts`, `revenue`, `profit`, `occupancy` | Dùng ở RPT-05 (chữ thường vì nằm trên đường dẫn) |
@@ -535,7 +544,7 @@ Gồm toàn bộ trường của OccupantSummary, thêm:
 | `newStartReading` | integer | Chỉ số đầu của công tơ mới lúc lắp |
 | `reason` | string | |
 | `status` | ApprovalStatus | |
-| `requestedBy`, `decidedBy` | đối tượng \| null | `id`, `fullName`; `decidedBy` là `null` khi chờ duyệt |
+| `requestedBy`, `decidedBy` | đối tượng \| null | `id`, `fullName`; `decidedBy` là `null` khi chờ duyệt, là người lập khi `WITHDRAWN` |
 | `requestedAt`, `decidedAt` | datetime \| null | |
 | `decisionNote` | string \| null | |
 
@@ -635,7 +644,7 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `status` | ApprovalStatus | |
 | `requestedBy` | đối tượng | `id`, `fullName` |
 | `requestedAt` | datetime | |
-| `decidedBy` | đối tượng \| null | |
+| `decidedBy` | đối tượng \| null | Người duyệt, từ chối; là người lập khi `WITHDRAWN` |
 | `decidedAt` | datetime \| null | |
 | `decisionNote` | string \| null | |
 
@@ -658,6 +667,7 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `recordedAt` | datetime | |
 | `cancelledAt` | datetime \| null | |
 | `cancelReason` | string \| null | |
+| `cancellationRequest` | CancellationRequest \| null | Chỉ có ở PAY-03: yêu cầu hủy gần nhất của thanh toán (mọi trạng thái), `null` khi chưa từng có |
 
 #### Receipt: Biên lai
 
@@ -691,8 +701,12 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `referenceCode` | string \| null | Mã giao dịch chuyển khoản |
 | `refundedOn` | date | Ngày trả lại hoặc cấn trừ |
 | `note` | string \| null | |
+| `status` | RefundStatus | |
+| `cancelledAt` | datetime \| null | Có khi `CANCELLED` |
+| `cancelReason` | string \| null | Lý do của yêu cầu hủy được duyệt |
 | `recordedBy` | đối tượng | `id`, `fullName`; không trả cho người thuê |
 | `recordedAt` | datetime | |
+| `cancellationRequest` | RefundCancellationRequest \| null | Chỉ có ở REF-03: yêu cầu hủy gần nhất của phiếu, `null` khi chưa từng có |
 
 #### CancellationRequest: Yêu cầu hủy thanh toán
 
@@ -701,6 +715,18 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `id` | id | |
 | `paymentId`, `receiptNumber`, `invoiceCode` | id, string, string | |
 | `amount` | money | Số tiền của thanh toán |
+| `reason` | string | |
+| `status` | ApprovalStatus | |
+| `requestedBy`, `requestedAt`, `decidedBy`, `decidedAt`, `decisionNote` | | Như Adjustment |
+
+#### RefundCancellationRequest: Yêu cầu hủy phiếu hoàn tiền
+
+| Trường | Kiểu | Mô tả |
+|---|---|---|
+| `id` | id | |
+| `refundId`, `refundNumber`, `invoiceCode` | id, string, string | Phiếu hoàn và hóa đơn trả thừa của phiếu |
+| `amount` | money | Số tiền của phiếu hoàn |
+| `method` | RefundMethod | Cách hoàn của phiếu |
 | `reason` | string | |
 | `status` | ApprovalStatus | |
 | `requestedBy`, `requestedAt`, `decidedBy`, `decidedAt`, `decisionNote` | | Như Adjustment |
@@ -729,7 +755,7 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 | `id` | id | |
 | `type` | NotificationType | |
 | `title`, `message` | string | |
-| `relatedType` | string \| null | `INVOICE` hoặc `REQUEST` |
+| `relatedType` | string \| null | `INVOICE`, `REQUEST`, `ADJUSTMENT`, `PAYMENT_CANCELLATION`, `REFUND_CANCELLATION` hoặc `METER_REPLACEMENT` |
 | `relatedId` | id \| null | |
 | `isRead` | boolean | |
 | `createdAt` | datetime | |
@@ -760,14 +786,14 @@ Gồm toàn bộ trường của InvoiceSummary, thêm:
 
 ### 4.3. Cách tính số tiền của hóa đơn
 
-Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh, thêm phiếu hoàn tiền; máy chủ đọc kết quả, không tự ghi.
+Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh, thêm hoặc đổi trạng thái phiếu hoàn tiền; máy chủ đọc kết quả, không tự ghi.
 
 | Đại lượng | Cách tính |
 |---|---|
 | `adjustmentTotal` | Tổng `amount` của các phiếu điều chỉnh `APPROVED` |
 | `amountDue` | `totalAmount + adjustmentTotal`; không nhỏ hơn 0 |
 | `paidAmount` | Tổng `amount` của thanh toán `VALID` và `PENDING_CANCELLATION` |
-| `refundedAmount` | Tổng `amount` của các phiếu hoàn tiền; không lớn hơn `paidAmount` |
+| `refundedAmount` | Tổng `amount` của các phiếu hoàn tiền `VALID` và `PENDING_CANCELLATION`; không lớn hơn `paidAmount` |
 | `balance` | `amountDue - (paidAmount - refundedAmount)` nếu dương, ngược lại 0 |
 | `refundDue` | `(paidAmount - refundedAmount) - amountDue` nếu dương, ngược lại 0 |
 | `status` | `OVERPAID` nếu `refundDue > 0`; nếu không: `PAID` nếu `balance = 0`; nếu không: `OVERDUE` nếu hôm nay sau `dueDate`; nếu không: `PARTIALLY_PAID` nếu `paidAmount - refundedAmount > 0`; còn lại `UNPAID` |
@@ -782,8 +808,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 |---|---|
 | `INVOICES_ISSUED` | BIL-05 |
 | `PAYMENT_CREATED` | PAY-01 |
-| `PAYMENT_CANCELLATION_REQUESTED`, `PAYMENT_CANCELLED`, `PAYMENT_CANCELLATION_REJECTED` | PAY-05, PAY-07, PAY-08 |
-| `ADJUSTMENT_CREATED`, `ADJUSTMENT_APPROVED`, `ADJUSTMENT_REJECTED` | ADJ-01, ADJ-03, ADJ-04 |
+| `PAYMENT_CANCELLATION_REQUESTED`, `PAYMENT_CANCELLED`, `PAYMENT_CANCELLATION_REJECTED`, `PAYMENT_CANCELLATION_WITHDRAWN` | PAY-05, PAY-07, PAY-08, PAY-09 |
+| `ADJUSTMENT_CREATED`, `ADJUSTMENT_APPROVED`, `ADJUSTMENT_REJECTED`, `ADJUSTMENT_WITHDRAWN` | ADJ-01, ADJ-03, ADJ-04, ADJ-05 |
 | `CHARGE_TYPE_CREATED`, `CHARGE_TYPE_UPDATED`, `PRICE_CREATED`, `PRICE_DELETED` | CHG-02, CHG-03, CHG-05, CHG-06 |
 | `EXTRA_CHARGE_CREATED`, `EXTRA_CHARGE_DELETED` | BIL-06, BIL-07 |
 | `BILLING_PERIOD_DELETED` | BIL-09 |
@@ -794,7 +820,8 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `CONTRACT_CREATED`, `CONTRACT_UPDATED`, `CONTRACT_RENEWED`, `CONTRACT_ENDED`, `OCCUPANT_CREATED`, `OCCUPANT_UPDATED`, `OCCUPANT_MOVED_OUT` | CTR-02, CTR-06, CTR-07, CTR-04, OCC-02, OCC-04, OCC-05, REQ-03 |
 | `SETTLEMENT_ISSUED`, `DEPOSIT_APPLIED` | CTR-04 |
 | `REFUND_CREATED` | REF-01 |
-| `METER_REPLACEMENT_CREATED`, `METER_REPLACEMENT_APPROVED`, `METER_REPLACEMENT_REJECTED` | MTR-03, MTR-05, MTR-06 |
+| `REFUND_CANCELLATION_REQUESTED`, `REFUND_CANCELLED`, `REFUND_CANCELLATION_REJECTED`, `REFUND_CANCELLATION_WITHDRAWN` | REF-04, REF-06, REF-07, REF-08 |
+| `METER_REPLACEMENT_CREATED`, `METER_REPLACEMENT_APPROVED`, `METER_REPLACEMENT_REJECTED`, `METER_REPLACEMENT_WITHDRAWN` | MTR-03, MTR-05, MTR-06, MTR-07 |
 | `RENT_CYCLE_INVOICE_ISSUED` | CTR-02; tác vụ định kỳ hằng ngày (người thực hiện là hệ thống) |
 | `USER_CREATED`, `USER_ROLES_CHANGED`, `USER_LOCKED`, `USER_UNLOCKED`, `PASSWORD_RESET` | USR-02, USR-05, USR-06, USR-07, USR-08 |
 
@@ -1507,7 +1534,7 @@ Công tơ hỏng được thay mới, hoặc công tơ quay vòng về 0, thì c
 
 #### MTR-04 Danh sách phiếu thay công tơ
 
-`GET /api/v1/meter-replacements`. Vai trò: MANAGER, OWNER, ACCOUNTANT. Tham số: `status`, `roomId`, `period`, `meterType`, `page`, `pageSize`; mới nhất trước. Phản hồi `200` **MeterReplacement[]**.
+`GET /api/v1/meter-replacements`. Vai trò: MANAGER, OWNER, ACCOUNTANT. Tham số: `status` (ApprovalStatus), `roomId`, `period`, `meterType`, `page`, `pageSize`; mới nhất trước. Phản hồi `200` **MeterReplacement[]**.
 
 #### MTR-05 Duyệt, MTR-06 Từ chối phiếu thay công tơ
 
@@ -1522,6 +1549,20 @@ Công tơ hỏng được thay mới, hoặc công tơ quay vòng về 0, thì c
 **Phản hồi**: `200` **MeterReplacement**; khi duyệt có thêm `readingCleared` (boolean): `true` khi chỉ số của kỳ đã ghi trước đó bị xóa để ghi lại theo công tơ mới.
 
 **Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người lập phiếu, ví dụ tài khoản vừa là Chủ nhà vừa là Quản lý), `METER_READING_LOCKED` (409: kiểm tra lại khi duyệt).
+
+#### MTR-07 Rút lại phiếu thay công tơ
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/meter-replacements/{replacementId}/withdraw` |
+| Vai trò | MANAGER; chỉ người lập phiếu |
+| Ghi nhật ký | Có (`METER_REPLACEMENT_WITHDRAWN`) |
+
+Không có dữ liệu vào. **Phản hồi**: `200` **MeterReplacement** với `status = WITHDRAWN`, `decidedBy` là người lập.
+
+**Lỗi**: `NOT_REQUESTER` (403: không phải người lập phiếu), `REQUEST_ALREADY_PROCESSED` (409: phiếu không còn chờ duyệt).
+
+**Quy tắc xử lý**: phiếu đã rút không còn giữ chỗ như phiếu bị từ chối: kỳ đó ghi chỉ số, lập hóa đơn lại như bình thường, và lập được phiếu mới cho cùng phòng, công tơ, kỳ.
 
 
 ### 5.8. Kỳ hóa đơn, hóa đơn
@@ -1800,6 +1841,18 @@ Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể 
 
 **Quy tắc xử lý**: duyệt thì `amountDue`, `balance`, `refundDue`, `status` của hóa đơn được tính lại ngay, trong cùng giao dịch.
 
+#### ADJ-05 Rút lại phiếu điều chỉnh
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/adjustments/{adjustmentId}/withdraw` |
+| Vai trò | ACCOUNTANT; chỉ người lập phiếu |
+| Ghi nhật ký | Có (`ADJUSTMENT_WITHDRAWN`) |
+
+Không có dữ liệu vào. **Phản hồi**: `200` **Adjustment** với `status = WITHDRAWN`, `decidedBy` là người lập. Phiếu đã rút không ảnh hưởng hóa đơn; muốn điều chỉnh lại thì lập phiếu mới.
+
+**Lỗi**: `NOT_REQUESTER` (403: không phải người lập phiếu), `REQUEST_ALREADY_PROCESSED` (409: phiếu không còn chờ duyệt).
+
 ### 5.10. Thanh toán
 
 #### PAY-01 Ghi nhận thanh toán
@@ -1861,7 +1914,7 @@ Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể 
 
 #### PAY-03 Chi tiết thanh toán
 
-`GET /api/v1/payments/{paymentId}`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Phản hồi `200` **Payment**.
+`GET /api/v1/payments/{paymentId}`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Phản hồi `200` **Payment** kèm `cancellationRequest`: yêu cầu hủy gần nhất (lý do, người gửi, người duyệt), `null` khi chưa từng có.
 
 #### PAY-04 Biên lai
 
@@ -1900,6 +1953,18 @@ Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể 
 **Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người gửi yêu cầu), `PAYMENT_HAS_REFUND` (409: kiểm tra lại khi duyệt).
 
 **Quy tắc xử lý**: duyệt → thanh toán `CANCELLED`, ghi `cancelledAt`, `cancelReason`; hóa đơn tính lại số còn nợ và trạng thái; doanh thu không còn tính thanh toán này. Từ chối → thanh toán trở về `VALID`. Không có thao tác xóa thanh toán.
+
+#### PAY-09 Rút lại yêu cầu hủy thanh toán
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/cancellation-requests/{requestId}/withdraw` |
+| Vai trò | ACCOUNTANT; chỉ người gửi yêu cầu |
+| Ghi nhật ký | Có (`PAYMENT_CANCELLATION_WITHDRAWN`) |
+
+Không có dữ liệu vào. **Phản hồi**: `200` **CancellationRequest** với `status = WITHDRAWN`. Thanh toán trở về `VALID`; muốn hủy lại thì gửi yêu cầu mới (PAY-05).
+
+**Lỗi**: `NOT_REQUESTER` (403: không phải người gửi yêu cầu), `REQUEST_ALREADY_PROCESSED` (409: yêu cầu không còn chờ duyệt).
 
 #### REF-01 Lập phiếu hoàn tiền
 
@@ -1944,17 +2009,67 @@ Xử lý tiền trả thừa của một hóa đơn `OVERPAID`: trả lại ngư
 4. `OFFSET`: tạo **Payment** `method = CREDIT` ở hóa đơn được cấn trừ, `paidOn = refundedOn`, người nộp là người đứng tên, số tiền bằng `amount`, có số biên lai như PAY-01; ghi `creditPaymentId`.
 5. Ghi nhật ký trong cùng giao dịch.
 
-Phiếu hoàn tiền không sửa, không xóa, và bản này chưa có thao tác hủy. Số tiền luôn bị giới hạn bởi `refundDue` nên không hoàn quá số trả thừa.
+Phiếu hoàn tiền không sửa, không xóa; phiếu lập sai được hủy qua yêu cầu hủy có duyệt (REF-04 đến REF-08). Số tiền luôn bị giới hạn bởi `refundDue` nên không hoàn quá số trả thừa.
 
 **Ví dụ**: hóa đơn tiền phòng `TP-20270201-P102` trả đủ 9.000.000; phiếu điều chỉnh -3.000.000 được duyệt nên `refundDue` 3.000.000. Hóa đơn thanh lý `TL-20270315-P102` còn nợ 500.000. Kế toán lập REF-01 `OFFSET` 500.000 sang hóa đơn thanh lý (hóa đơn này thành `PAID`), rồi REF-01 `CASH` 2.500.000 cho người thuê (hóa đơn tiền phòng thành `PAID`).
 
 #### REF-02 Danh sách phiếu hoàn tiền, REF-03 Chi tiết phiếu hoàn tiền
 
-`GET /api/v1/refunds`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Tham số: `invoiceId`, `contractId`, `roomId`, `method`, `fromDate`, `toDate` (theo `refundedOn`), `page`, `pageSize`, `sort` (mặc định `-refundedOn`). Phản hồi `200` **Refund[]**.
+`GET /api/v1/refunds`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Tham số: `invoiceId`, `contractId`, `roomId`, `method`, `status` (RefundStatus), `fromDate`, `toDate` (theo `refundedOn`), `page`, `pageSize`, `sort` (mặc định `-refundedOn`). Phản hồi `200` **Refund[]**.
 
-`GET /api/v1/refunds/{refundId}`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Phản hồi `200` **Refund**, dùng để xem và in phiếu. Lỗi `RESOURCE_NOT_FOUND` (404).
+`GET /api/v1/refunds/{refundId}`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Phản hồi `200` **Refund** kèm `cancellationRequest` (yêu cầu hủy gần nhất), dùng để xem và in phiếu. Lỗi `RESOURCE_NOT_FOUND` (404).
 
-Người thuê xem phiếu hoàn tiền trong chi tiết hóa đơn (TEN-03), không có `recordedBy`.
+Người thuê xem phiếu hoàn tiền trong chi tiết hóa đơn (TEN-03), không có `recordedBy`; phiếu đã hủy vẫn hiện, có `status = CANCELLED`.
+
+#### REF-04 Gửi yêu cầu hủy phiếu hoàn tiền
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/refunds/{refundId}/cancellation-requests` |
+| Vai trò | ACCOUNTANT |
+| Ghi nhật ký | Có (`REFUND_CANCELLATION_REQUESTED`) |
+
+**Dữ liệu vào**: `reason` (string, 5 đến 500 ký tự, bắt buộc).
+
+**Phản hồi**: `201` **RefundCancellationRequest**. Phiếu chuyển `PENDING_CANCELLATION` và **vẫn được tính** vào số đã hoàn cho đến khi duyệt.
+
+**Lỗi**: `REFUND_ALREADY_CANCELLED` (409), `REFUND_CANCELLATION_ALREADY_PENDING` (409), `REFUND_TARGET_HAS_REFUND` (409: phiếu `OFFSET` mà bỏ khoản `CREDIT` thì số đã trả còn lại của hóa đơn được cấn trừ nhỏ hơn số hóa đơn đó đã hoàn).
+
+#### REF-05 Danh sách yêu cầu hủy phiếu hoàn tiền
+
+`GET /api/v1/refund-cancellation-requests`. Vai trò: ACCOUNTANT, MANAGER, OWNER. Tham số: `status`, `page`, `pageSize`; mới nhất trước. Phản hồi `200` **RefundCancellationRequest[]**.
+
+#### REF-06 Duyệt hủy, REF-07 Từ chối hủy phiếu hoàn tiền
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/refund-cancellation-requests/{requestId}/approve`; `POST /api/v1/refund-cancellation-requests/{requestId}/reject` |
+| Vai trò | MANAGER, OWNER |
+| Ghi nhật ký | Có (`REFUND_CANCELLED`, `REFUND_CANCELLATION_REJECTED`) |
+
+**Dữ liệu vào**: `note` (string; không bắt buộc khi duyệt, **bắt buộc** khi từ chối, tối đa 500 ký tự).
+
+**Phản hồi**: `200` **RefundCancellationRequest**.
+
+**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người gửi yêu cầu), `REFUND_TARGET_HAS_REFUND` (409: kiểm tra lại khi duyệt).
+
+**Quy tắc xử lý** (một giao dịch; khóa hóa đơn theo thứ tự `id` như REF-01, rồi tới phiếu)
+1. Duyệt: phiếu `CANCELLED`, ghi `cancelledAt`, `cancelReason` (lý do của yêu cầu). Hóa đơn trả thừa tính lại: `refundedAmount` giảm, `refundDue` tăng lại tương ứng; Kế toán lập lại phiếu đúng bằng REF-01.
+2. Phiếu `OFFSET`: thanh toán `CREDIT` đi kèm ở hóa đơn được cấn trừ chuyển `CANCELLED` (lý do "Hủy cùng phiếu hoàn PH-…"); hóa đơn đó nợ lại số tiền cấn trừ. Thanh toán `CREDIT` chỉ hủy được theo cách này.
+3. Từ chối: phiếu trở về `VALID`.
+4. Báo cáo doanh thu (RPT-02) không trừ phiếu hoàn đã hủy.
+
+#### REF-08 Rút lại yêu cầu hủy phiếu hoàn tiền
+
+| Mục | Nội dung |
+|---|---|
+| Endpoint | `POST /api/v1/refund-cancellation-requests/{requestId}/withdraw` |
+| Vai trò | ACCOUNTANT; chỉ người gửi yêu cầu |
+| Ghi nhật ký | Có (`REFUND_CANCELLATION_WITHDRAWN`) |
+
+Không có dữ liệu vào. **Phản hồi**: `200` **RefundCancellationRequest** với `status = WITHDRAWN`; phiếu trở về `VALID`.
+
+**Lỗi**: `NOT_REQUESTER` (403), `REQUEST_ALREADY_PROCESSED` (409).
 
 ### 5.11. Báo cáo, thu chi, tìm kiếm
 
@@ -2147,8 +2262,11 @@ Mọi vai trò.
 | `INVOICE_DUE_SOON` | Tác vụ định kỳ hằng ngày: còn 3 ngày đến hạn và còn nợ | Người thuê |
 | `INVOICE_OVERDUE` | Tác vụ định kỳ: ngày đầu tiên sau hạn mà còn nợ | Người thuê |
 | `REQUEST_PROCESSED` | REQ-03, REQ-04, REQ-05 | Người gửi yêu cầu |
+| `APPROVAL_REQUESTED` | ADJ-01, PAY-05, REF-04 | Mọi tài khoản đang hoạt động có vai trò MANAGER hoặc OWNER, trừ người gửi |
+| `APPROVAL_REQUESTED` | MTR-03 | Mọi tài khoản đang hoạt động có vai trò OWNER, trừ người lập |
+| `APPROVAL_DECIDED` | ADJ-03, ADJ-04, PAY-07, PAY-08, REF-06, REF-07, MTR-05, MTR-06 | Người gửi phiếu; người tự từ chối phiếu của mình thì không nhận |
 
-Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể cả khi tác vụ định kỳ chạy lại.
+Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể cả khi tác vụ định kỳ chạy lại. Rút lại phiếu (ADJ-05, PAY-09, REF-08, MTR-07) không tạo thông báo. Thông báo duyệt phiếu chỉ hiện trong ứng dụng; email chỉ gửi người thuê. `relatedType` của thông báo duyệt phiếu cho biết loại phiếu (`ADJUSTMENT`, `PAYMENT_CANCELLATION`, `REFUND_CANCELLATION`, `METER_REPLACEMENT`), `relatedId` là mã phiếu hoặc yêu cầu.
 
 #### AUD-01 Tra cứu nhật ký
 
@@ -2174,7 +2292,8 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `FORBIDDEN` | 403 | "Bạn không có quyền thực hiện thao tác này" | Mọi endpoint |
 | `ACCOUNT_LOCKED` | 403 | "Tài khoản đã bị khóa" | AUTH-01 |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | "Bạn cần đổi mật khẩu trước khi tiếp tục" | Mọi endpoint trừ AUTH-02 đến AUTH-05 |
-| `SELF_APPROVAL_NOT_ALLOWED` | 403 | "Bạn không thể tự duyệt yêu cầu do chính mình gửi" | ADJ-03, PAY-07, MTR-05 |
+| `SELF_APPROVAL_NOT_ALLOWED` | 403 | "Bạn không thể tự duyệt yêu cầu do chính mình gửi" | ADJ-03, PAY-07, REF-06, MTR-05 |
+| `NOT_REQUESTER` | 403 | "Chỉ người gửi mới rút lại được" | ADJ-05, PAY-09, REF-08, MTR-07 |
 | `TENANT_READ_ONLY` | 403 | "Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem" | TEN-07, USR-09 |
 | `RESOURCE_NOT_FOUND` | 404 | "Không tìm thấy dữ liệu" | Mọi endpoint có `{id}` |
 | `PERIOD_NOT_FOUND` | 404 | "Kỳ hóa đơn không tồn tại" | MTR-02, BIL-04, BIL-05, BIL-09 |
@@ -2217,10 +2336,13 @@ Mỗi (hóa đơn, loại thông báo) chỉ tạo **một** thông báo, kể c
 | `NO_REFUND_DUE` | 409 | "Hóa đơn không có tiền trả thừa" | REF-01 |
 | `AMOUNT_EXCEEDS_REFUND_DUE` | 409 | "Số tiền vượt quá số tiền trả thừa" (kèm số trả thừa) | REF-01 |
 | `PAYMENT_HAS_REFUND` | 409 | "Hóa đơn đã hoàn tiền, không hủy được thanh toán này" | PAY-05, PAY-07 |
-| `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, PAY-07, PAY-08, REQ-03, REQ-04, MTR-05, MTR-06 |
+| `REQUEST_ALREADY_PROCESSED` | 409 | "Yêu cầu đã được xử lý" | ADJ-03, ADJ-04, ADJ-05, PAY-07, PAY-08, PAY-09, REF-06, REF-07, REF-08, REQ-03, REQ-04, MTR-05, MTR-06, MTR-07 |
 | `PAYMENT_ALREADY_CANCELLED` | 409 | "Thanh toán đã bị hủy" | PAY-05 |
 | `PAYMENT_NOT_CANCELLABLE` | 409 | "Khoản cấn trừ không hủy được, hãy dùng phiếu điều chỉnh rồi hoàn tiền trả thừa" | PAY-05 |
 | `CANCELLATION_ALREADY_PENDING` | 409 | "Thanh toán này đang có yêu cầu hủy chờ duyệt" | PAY-05 |
+| `REFUND_ALREADY_CANCELLED` | 409 | "Phiếu hoàn tiền đã bị hủy" | REF-04 |
+| `REFUND_CANCELLATION_ALREADY_PENDING` | 409 | "Phiếu hoàn tiền này đang có yêu cầu hủy chờ duyệt" | REF-04 |
+| `REFUND_TARGET_HAS_REFUND` | 409 | "Hóa đơn được cấn trừ đã hoàn tiền, không hủy được phiếu cấn trừ này" | REF-04, REF-06 |
 | `CATEGORY_NAME_TAKEN` | 409 | "Tên loại chi đã tồn tại" | EXP-02 |
 | `INVALID_REQUEST_TYPE` | 409 | "Thao tác không áp dụng cho loại yêu cầu này" | REQ-03, REQ-04, REQ-05 |
 | `INVALID_STATUS_TRANSITION` | 409 | "Không chuyển được sang trạng thái này" | REQ-05 |
