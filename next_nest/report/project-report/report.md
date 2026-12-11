@@ -108,7 +108,7 @@ Bảng 1.5: Các bên liên quan
 | Người thuê | Người dùng bên ngoài, truy cập từ xa | Xem hợp đồng, hóa đơn, lịch sử thanh toán; gửi yêu cầu |
 | Quản trị hệ thống | Người dùng kỹ thuật | Tài khoản nhân viên, vai trò |
 | Cơ quan công an địa phương | Bên ngoài | Thông tin khai báo tạm trú của người ở khi cần |
-| Nhóm phát triển, giảng viên | Phát triển, đánh giá | Hoàn thành sản phẩm, báo cáo, bảo vệ |
+| Nhóm phát triển | Phát triển, bảo trì | Hoàn thành sản phẩm đúng hạn, bàn giao tài liệu |
 
 ### 1.6. Ràng buộc
 
@@ -187,7 +187,7 @@ Bảng 1.9: Kế hoạch và kết quả các sprint
 | Sprint 1: Thiết kế | 28/10 đến 10/11 | Tiêu chí chấp nhận chi tiết, thiết kế giao diện, CSDL, API, test case hộp đen | Xong 5/6 việc đúng hạn; thiết kế giao diện xong ở tuần đầu Sprint 2 |
 | Sprint 2: Lập trình vòng 1 | 11/11 đến 29/11 | Tài khoản, phòng, người ở, hợp đồng, bảng giá | Xong 7/7 story cam kết (32 story point), làm thêm 5 story; tốc độ 42 story point |
 | Sprint 3: Lập trình vòng 2 | 30/11 đến 13/12 | 19 story cam kết (77 story point): chỉ số, hóa đơn, thanh toán, báo cáo, cổng người thuê; bản triển khai | Cài đặt đủ 19 story cam kết và 3 story mức Could (US-21, US-28, US-34); toàn bộ unit test và kịch bản API đạt (mục 5.7) |
-| Dự phòng | 14/12 đến 20/12 | Trình bày, sửa lỗi phát sinh, nộp bài | |
+| Dự phòng | 14/12 đến 20/12 | Trình bày, sửa lỗi phát sinh, bàn giao | |
 
 Biểu đồ Gantt dưới đây thể hiện các việc chính và các mốc của từng sprint. Việc thiết kế giao diện được vẽ theo thời gian thực tế, kéo sang tuần đầu Sprint 2.
 
@@ -814,7 +814,7 @@ Bảng 2.37: Yêu cầu chức năng
 | FR-06 | Quản trị hệ thống tạo tài khoản nhân viên, gán một hoặc nhiều vai trò; khóa, mở khóa | Must |
 | FR-07 | Tạo tài khoản người thuê khi nhập hợp đồng | Must |
 | FR-08 | Tài khoản người thuê chỉ đọc 30 ngày sau khi hợp đồng kết thúc rồi khóa | Should |
-| FR-09 | Quản lý đặt lại mật khẩu, trừ tài khoản Quản trị hệ thống và Chủ nhà | Should |
+| FR-09 | Quản lý đặt lại mật khẩu cho người thuê; tài khoản nhân viên do Quản trị hệ thống đặt lại; không đặt lại cho chính mình hoặc tài khoản đang khóa | Should |
 | FR-10 | Thêm, sửa phòng; đặt, bỏ trạng thái bảo trì | Must |
 | FR-11 | Trạng thái trống, đang thuê tự cập nhật theo hợp đồng | Must |
 | FR-12 | Thêm, sửa người ở; ghi ngày vào ở, ngày rời đi; kiểm tra trường bắt buộc | Must |
@@ -2730,14 +2730,12 @@ Bảng 6.3: Rủi ro chính và hướng giảm thiểu
 
 ## Tài liệu tham khảo
 
-1. Nhóm chuyên môn Nhập môn Công nghệ phần mềm, *Bộ bài tập Nhập môn Công nghệ phần mềm*, Đại học Bách khoa Hà Nội.
-2. Nhóm chuyên môn Nhập môn Công nghệ phần mềm, *Hướng dẫn bài tập: Giới thiệu một số tài liệu trong quy trình phát triển phần mềm*, Đại học Bách khoa Hà Nội.
-3. R. Pressman, *Software Engineering: A Practitioner's Approach*, 8th ed., McGraw-Hill, 2016.
-4. I. Sommerville, *Software Engineering*, 10th ed., Addison-Wesley, 2017.
-5. Supabase, *Pricing*, https://supabase.com/pricing.
-6. Supabase, *Free project pausing*, https://supabase.com/docs/guides/platform/free-project-pausing.
-7. Vercel, *Next.js Documentation*, https://nextjs.org/docs.
-8. NestJS, *NestJS Documentation*, https://docs.nestjs.com.
+1. R. Pressman, *Software Engineering: A Practitioner's Approach*, 8th ed., McGraw-Hill, 2016.
+2. I. Sommerville, *Software Engineering*, 10th ed., Addison-Wesley, 2017.
+3. Supabase, *Pricing*, https://supabase.com/pricing.
+4. Supabase, *Free project pausing*, https://supabase.com/docs/guides/platform/free-project-pausing.
+5. Vercel, *Next.js Documentation*, https://nextjs.org/docs.
+6. NestJS, *NestJS Documentation*, https://docs.nestjs.com.
 
 ## Phụ lục A. Hướng dẫn cài đặt và chạy
 

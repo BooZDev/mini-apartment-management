@@ -49,7 +49,7 @@ gantt
     Hạn nộp                            :milestone, 2026-12-20, 0d
 ```
 
-**Lịch trình bày**: các nhóm báo cáo ở tuần 14 đến 16. Nếu nhóm trình bày trước 13/12, demo trên bản triển khai mới nhất kèm tài liệu thiết kế.
+**Lịch trình bày**: ngày 15/12/2026, demo trên bản triển khai mới nhất kèm tài liệu thiết kế.
 
 ---
 
@@ -268,7 +268,7 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 | 06/12 đến 11/12 | Kiểm thử theo test case, kiểm thử hồi quy trên bản triển khai, đủ vai trò (đợt 1 từ 06/12, đợt 2 từ 09/12); ghi kết quả; lập danh sách lỗi và checklist hồi quy |
 | **08/12 (Thứ Ba)** | **Mốc 2**: kiểm tra đợt 2; story nào không kịp 10/12 thì cắt theo thứ tự ở mục 9 |
 | 09/12 đến 12/12 | Tài liệu: báo cáo (cài đặt, kiểm thử), hướng dẫn sử dụng, hướng dẫn cài đặt và triển khai |
-| 10/12 đến 12/12 | Slide cuối kỳ, kịch bản demo, quay video demo |
+| 10/12 đến 12/12 | Slide trình bày, kịch bản demo, quay video demo |
 | **11/12 (Thứ Sáu)** | **Chốt mã**: sau mốc này chỉ sửa lỗi, không thêm tính năng |
 | 11/12 đến 12/12 | Triển khai bản cuối; chạy thử khôi phục từ bản `pg_dump` |
 | **13/12 (Chủ Nhật)** | Sprint Review, Retrospective; đóng dự án |
@@ -281,8 +281,8 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 3. Có danh sách lỗi đã tìm, đã sửa và checklist kiểm thử hồi quy.
 4. Báo cáo cập nhật phần cài đặt và kiểm thử của Sprint 3; có hướng dẫn sử dụng, hướng dẫn cài đặt và triển khai.
 5. Có đường dẫn demo kèm tài khoản mẫu cho từng vai trò.
-6. Slide cuối kỳ và video demo xong.
-7. Checklist của học phần và file Excel cập nhật số liệu cuối.
+6. Slide trình bày và video demo xong.
+7. File Excel kế hoạch dự án cập nhật số liệu cuối.
 
 ### 6.5. Kết quả Sprint 3 (cập nhật 11/12/2026, ngày chốt mã)
 
@@ -298,7 +298,7 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 | Mở phiếu thu từ chi tiết hóa đơn, duyệt yêu cầu hủy ngay trong hộp chi tiết | US-18, US-20 |
 | Rút lại phiếu chờ duyệt; hủy phiếu hoàn tiền qua yêu cầu có duyệt; thông báo phiếu chờ duyệt và kết quả duyệt | Q-61, Q-62, Q-63 (chốt 11/12/2026) |
 
-**Kiểm thử**: 64 bộ unit test (663 test) và 488 kịch bản API đầu cuối đạt toàn bộ; kết quả các test case giao diện ghi trong báo cáo bài tập lớn (chương 5).
+**Kiểm thử**: 64 bộ unit test (663 test) và 488 kịch bản API đầu cuối đạt toàn bộ; kết quả các test case giao diện ghi trong báo cáo dự án (chương 5).
 
 **Triển khai**: giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend.
 
@@ -311,8 +311,8 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 | 3 | Danh sách lỗi, checklist kiểm thử hồi quy | Nhóm xác nhận |
 | 4 | Báo cáo có phần cài đặt, kiểm thử; hướng dẫn sử dụng, cài đặt và triển khai | Đạt (báo cáo chương 4, 5, phụ lục A, B) |
 | 5 | Đường dẫn demo kèm tài khoản mẫu cho từng vai trò | Nhóm xác nhận |
-| 6 | Slide cuối kỳ và video demo | Đang làm |
-| 7 | Checklist của học phần và file Excel cập nhật số liệu cuối | Đang làm |
+| 6 | Slide trình bày và video demo | Đang làm |
+| 7 | File Excel kế hoạch dự án cập nhật số liệu cuối | Đang làm |
 
 **Chưa làm so với kế hoạch**: CI GitHub Actions (K4), sao lưu `pg_dump` hằng ngày. Sprint Review, Retrospective diễn ra ngày 13/12.
 
@@ -323,7 +323,7 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 1. Đạt toàn bộ Acceptance Criteria của story.
 2. Mã được đưa vào qua pull request, PM duyệt, gồm các mục bảo mật: kiểm tra quyền ở máy chủ, không có bí mật trong mã.
 3. Người kiểm thử (không phải người làm story) đã chạy test case tương ứng và ghi kết quả; CI chạy qua.
-4. Tuân thủ quy ước viết mã đã thống nhất (Bộ bài tập Chương 8).
+4. Tuân thủ quy ước viết mã đã thống nhất.
 5. Đã chạy trên bản triển khai, không chỉ trên máy cá nhân.
 6. Cập nhật tài liệu nếu story làm thay đổi yêu cầu hoặc thiết kế.
 7. Cập nhật trạng thái trên bảng Scrum và trong file Excel (cột STATUS).
@@ -337,9 +337,9 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 | Sprint Planning | Khoảng 1,5 đến 2 giờ | Đầu sprint |
 | Daily Scrum | 15 phút | Có thể cập nhật bằng tin nhắn nếu không gặp được hằng ngày |
 | Mốc kiểm tra Sprint 3 | Khoảng 1 giờ | 05/12 và 08/12, demo trên bản triển khai |
-| Sprint Review | Khoảng 1 giờ | Demo; mời giảng viên nếu được |
+| Sprint Review | Khoảng 1 giờ | Demo trên bản triển khai |
 | Retrospective | Khoảng 45 phút | |
-| Báo cáo tiến độ | Hằng tuần | Theo cách liên lạc trong tuyên ngôn dự án (Bộ bài tập Chương 4) |
+| Báo cáo tiến độ | Hằng tuần | Qua kênh liên lạc chung của nhóm |
 
 ---
 
@@ -368,4 +368,4 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 
 Nếu chính story Must bị chậm ở mốc 05/12: US-23 thu gọn (lấy tổng thu từ màn công nợ), US-14 thu gọn (nhập trực tiếp số kWh, số khối đã dùng).
 
-**Lõi không được cắt**: US-15, US-18, US-22, US-29, cùng các story đã xong ở Sprint 2. Chuỗi này phủ bốn luồng của học phần (đăng nhập, tạo khoản thu, thu phí, thống kê) và cổng người thuê.
+**Lõi không được cắt**: US-15, US-18, US-22, US-29, cùng các story đã xong ở Sprint 2. Chuỗi này phủ luồng nghiệp vụ chính (đăng nhập, lập hóa đơn, ghi nhận thanh toán, công nợ) và cổng người thuê.

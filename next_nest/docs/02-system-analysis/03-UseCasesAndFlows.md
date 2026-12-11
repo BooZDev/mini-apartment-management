@@ -1,6 +1,6 @@
-# 03 – Tác nhân, use case, luồng xử lý và trạng thái
+# 03. Tác nhân, use case, luồng xử lý và trạng thái
 
-> Mục 3 của quy trình phân tích. **v0.2 – 27/10/2026**. Luồng mô tả bằng văn bản và Mermaid, không dùng pseudocode.
+> Mục 3 của quy trình phân tích. **v0.2, 27/10/2026**. Luồng mô tả bằng văn bản và Mermaid, không dùng pseudocode.
 
 ---
 
@@ -14,7 +14,7 @@
 | Kế toán (KT) | Chính, tài chính | Back-office | [QĐ Q-01] |
 | Người thuê (NT) | Chính, bên ngoài | Cổng người thuê, chủ yếu trên điện thoại | [QĐ Q-02] |
 | Tác vụ định kỳ của hệ thống | Phụ | Nội bộ | Gửi nhắc sắp hạn, báo quá hạn; ẩn dữ liệu cá nhân quá 1 năm (BR-27, BR-34, BR-37) |
-| Dịch vụ gửi email | Phụ, bên ngoài | – | Could (BR-34) |
+| Dịch vụ gửi email | Phụ, bên ngoài | Không | Could (BR-34) |
 
 Một người có thể giữ nhiều vai trò (BR-02). Người gửi yêu cầu không được tự duyệt; Quản lý khác hoặc Chủ nhà duyệt (D-16). Với phiếu do nhân viên gửi, người gửi rút lại được khi phiếu còn chờ duyệt (Q-61); người duyệt được báo khi có phiếu mới, người gửi được báo kết quả (Q-63).
 
@@ -78,7 +78,7 @@ flowchart LR
 
 ## 3. Đặc tả các use case chính
 
-### 3.1. UC-11 – Lập và phát hành hóa đơn tháng
+### 3.1. UC-11: Lập và phát hành hóa đơn tháng
 
 | Mục | Nội dung |
 |---|---|
@@ -88,9 +88,9 @@ flowchart LR
 | **Luồng chính** | 1. KT lên lịch kỳ thu: tháng thu, ngày thu, hạn thanh toán (BR-20); QL chọn kỳ đã lên lịch. 2. Hệ thống lấy các phòng đang thuê, bảng giá hiệu lực, chỉ số, số người ở, dịch vụ đăng ký. 3. Hệ thống tính từng dòng và tổng (làm tròn, BR-22) và hiển thị **bản xem trước**. 4. QL kiểm tra, thêm khoản phát sinh nếu cần (US-16). 5. QL xác nhận phát hành. 6. Hệ thống lưu hóa đơn, sinh mã, ghi nhật ký, tạo thông báo |
 | **Luồng thay thế** | A1. Phòng trống hoặc bảo trì: bỏ qua (AC-15-03). A2. Hợp đồng bắt đầu giữa tháng: tiền phòng và khoản cố định tháng đầu tính theo số ngày ở; người ở thêm giữa tháng tính từ kỳ sau (Q-49, AC-15-13) |
 | **Luồng lỗi** | E1. Phòng thiếu chỉ số: liệt kê, không phát hành cho phòng đó (AC-15-04, R-07). E2. Phòng đã có hóa đơn kỳ này: bỏ qua, không tạo trùng (AC-15-05) |
-| Tình huống biên | B1. QL thoát ở bước 3–4: không phát hành gì (AC-15-06). B2. Chủ nhà đổi giá trong lúc QL đang xem trước: hóa đơn dùng giá hiệu lực của kỳ, không dùng giá có ngày hiệu lực sau kỳ. B3. Hai quản lý cùng phát hành một kỳ: chỉ một hóa đơn mỗi phòng (NFR-08) |
+| Tình huống biên | B1. QL thoát ở bước 3-4: không phát hành gì (AC-15-06). B2. Chủ nhà đổi giá trong lúc QL đang xem trước: hóa đơn dùng giá hiệu lực của kỳ, không dùng giá có ngày hiệu lực sau kỳ. B3. Hai quản lý cùng phát hành một kỳ: chỉ một hóa đơn mỗi phòng (NFR-08) |
 
-### 3.2. UC-13 – Ghi nhận thanh toán
+### 3.2. UC-13: Ghi nhận thanh toán
 
 | Mục | Nội dung |
 |---|---|
@@ -102,17 +102,17 @@ flowchart LR
 | **Luồng lỗi** | E1. Thiếu hóa đơn hoặc người nộp (AC-18-04). E2. Hóa đơn đã trả đủ (AC-18-05). E3. Nộp vượt (AC-18-06). E4. Ngày sau hôm nay (AC-18-07) |
 | Tình huống biên | B1. Hai kế toán đồng thời (T-1, AC-18-09). B2. Bấm lưu hai lần hoặc mạng chập chờn (NFR-10). B3. Hóa đơn vừa được điều chỉnh (T-3, AC-18-10). B4. Hóa đơn quá hạn: vẫn nhận (AC-18-08) |
 
-### 3.3. UC-15 – Xem công nợ
+### 3.3. UC-15: Xem công nợ
 
 | Mục | Nội dung |
 |---|---|
 | Tác nhân | Kế toán (Chủ nhà xem tổng hợp) |
-| Luồng chính | KT mở công nợ → danh sách phòng còn nợ (tính theo hợp đồng, gồm cả hợp đồng đã kết thúc), tổng nợ, số hóa đơn chưa đủ, đánh dấu quá hạn (AC-22-01) |
+| Luồng chính | KT mở công nợ, hệ thống hiện danh sách phòng còn nợ (tính theo hợp đồng, gồm cả hợp đồng đã kết thúc), tổng nợ, số hóa đơn chưa đủ, đánh dấu quá hạn (AC-22-01) |
 | Thay thế | Lọc quá hạn (AC-22-02); mở chi tiết hóa đơn của một phòng |
 | Lỗi | Không có nợ: danh sách rỗng (AC-22-03) |
 | Biên | Thanh toán bị hủy làm nợ tăng lại (AC-22-05); chuyển quá hạn khi qua hạn (AC-22-04) |
 
-### 3.4. UC-05 – Nhập hợp đồng đã ký giấy
+### 3.4. UC-05: Nhập hợp đồng đã ký giấy
 
 | Mục | Nội dung |
 |---|---|
@@ -123,7 +123,7 @@ flowchart LR
 | Lỗi | Trùng thời gian với hợp đồng khác của phòng (AC-07-02); ngày không hợp lệ (AC-07-03); thiếu trường bắt buộc (AC-07-04) |
 | Biên | Người đứng tên đã từng thuê trước đây: tạo hồ sơ và tài khoản mới; Q-53 (chuyển phòng) |
 
-### 3.5. Mô hình chung "Yêu cầu – Duyệt" (UC-08, UC-12, UC-14, UC-19)
+### 3.5. Mô hình chung "Yêu cầu và duyệt" (UC-08, UC-12, UC-14, UC-19)
 
 | Loại yêu cầu | Người gửi | Người duyệt / xử lý | Hệ quả khi được duyệt |
 |---|---|---|---|
@@ -170,7 +170,7 @@ stateDiagram-v2
     DaKetThuc: Đã kết thúc
 ```
 
-Tài khoản người thuê: **hoạt động** khi hợp đồng chưa kết thúc → **chỉ đọc** trong 30 ngày sau khi kết thúc → **khóa** (D-17).
+Tài khoản người thuê: **hoạt động** khi hợp đồng chưa kết thúc, sau đó **chỉ đọc** trong 30 ngày sau khi kết thúc, rồi **khóa** (D-17).
 
 ### 4.3. Hóa đơn
 

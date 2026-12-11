@@ -1,25 +1,25 @@
-# 10 – Khuyến nghị, quyết định và tổng kết
+# 10. Khuyến nghị, quyết định và tổng kết
 
-> Mục 9 và 10 của quy trình phân tích. **v0.2 – 27/10/2026**, bài toán chung cư mini cho thuê. **Cập nhật 11/12/2026**: thêm Phần C (hiện trạng).
+> Mục 9 và 10 của quy trình phân tích. **v0.2, 27/10/2026**, bài toán chung cư mini cho thuê. **Cập nhật 11/12/2026**: thêm Phần C (hiện trạng).
 > File này **không** chuyển sang thiết kế chi tiết hay lập trình.
 
 ---
 
-# Phần A – Đề xuất và kế hoạch ở mức phân tích (mục 9)
+# Phần A: Đề xuất và kế hoạch ở mức phân tích (mục 9)
 
 ## A1. Khuyến nghị
 
 | # | Khuyến nghị | Lý do |
 |---|---|---|
 | K-01 | Quyết định **D-16, D-17** (đã thực hiện 09/11/2026) | Hai điểm từng còn mở ảnh hưởng tới quy tắc nghiệp vụ (R-04, R-05) |
-| K-02 | Lập **bảng thuật ngữ**: phòng, hợp đồng, người đứng tên, người ở, khoản thu, đơn giá, kỳ hóa đơn, hóa đơn, dòng hóa đơn, phiếu điều chỉnh, thanh toán, số còn nợ, công nợ | Bảng thuật ngữ là phần bắt buộc của SRS [C7]; tránh dùng lẫn "khoản thu" và "hóa đơn" |
+| K-02 | Lập **bảng thuật ngữ**: phòng, hợp đồng, người đứng tên, người ở, khoản thu, đơn giá, kỳ hóa đơn, hóa đơn, dòng hóa đơn, phiếu điều chỉnh, thanh toán, số còn nợ, công nợ | Bảng thuật ngữ là phần bắt buộc của SRS; tránh dùng lẫn "khoản thu" và "hóa đơn" |
 | K-03 | Giữ phạm vi MVP đúng **13 story Must (62 SP)**; chỉ thêm Should khi Must đã xong | RK-16 (điểm 9) |
-| K-04 | Làm theo thứ tự phụ thuộc: tài khoản → phòng → người ở → hợp đồng → bảng giá → chỉ số → hóa đơn → thanh toán → công nợ, doanh thu → cổng người thuê | `03-UseCasesAndFlows.md` mục 5 |
+| K-04 | Làm theo thứ tự phụ thuộc: tài khoản; phòng; người ở; hợp đồng; bảng giá; chỉ số; hóa đơn; thanh toán; công nợ, doanh thu; cổng người thuê | `03-UseCasesAndFlows.md` mục 5 |
 | K-05 | Chốt ba nguyên tắc dữ liệu tiền **trước khi thiết kế CSDL**: (a) chụp lại giá trị vào dòng hóa đơn; (b) số còn nợ có một nguồn duy nhất; (c) không sửa, xóa, chỉ điều chỉnh hoặc hủy có duyệt | RK-07, RK-08, RK-09 |
 | K-06 | Thiết kế **kiểm tra quyền theo phòng** cho người thuê như một cơ chế chung, không viết riêng từng màn hình | RK-01; có test case cho mọi màn hình của người thuê |
 | K-07 | Ghi **nhật ký** ngay từ story đầu tiên có thao tác tiền (Sprint 2) | FR-46 Must; không bổ sung ngược được |
 | K-08 | Chọn và **thử triển khai** dịch vụ hosting, CSDL trong Sprint 1 (bằng bài luyện tập, không phải mã dự án) | RK-15; phát hiện giới hạn gói miễn phí sớm |
-| K-09 | Làm **mẫu thử giao diện** cho luồng lập hóa đơn, ghi nhận thanh toán, cổng người thuê; đánh giá theo [C7] mục 7.8 | Người dùng chưa quen phần mềm (P8) |
+| K-09 | Làm **mẫu thử giao diện** cho luồng lập hóa đơn, ghi nhận thanh toán, cổng người thuê | Người dùng chưa quen phần mềm (P8) |
 | K-10 | Chuẩn bị **bộ dữ liệu mẫu** theo luồng demo (20 phòng, 3 tháng, có trả một phần, có quá hạn) và ví dụ tính tay P101 | RK-13; dùng làm dữ liệu kiểm thử |
 
 ## A2. Quyết định
@@ -40,9 +40,9 @@
 | **D-10** | Dữ liệu ban đầu | Dữ liệu mới; nhóm chuẩn bị dữ liệu mẫu | Q-39 |
 | **D-11** | Thông báo | Trong ứng dụng (Should); email (Could); SMS, Zalo để sau | Q-26, Q-30 |
 | **D-12** | Dữ liệu cá nhân | Chỉ QL xem; nhật ký xem, xuất; ẩn sau 1 năm | Q-36, Q-45 |
-| **D-13** | Lịch trình | Tuần 9 → 16; Sprint 0 (1 tuần), Sprint 1 không code (2 tuần), Sprint 2–3 (2 tuần), Sprint 4 (1 tuần); 8 thành viên | Q-47 |
-| **D-14** | Chủ đề | **Quản lý chung cư mini cho thuê ASHES**; giảng viên đồng ý; đáp ứng 4 luồng của học phần | Q-01…Q-46 |
-| **D-15** | Tiêu chí thành công, vận hành | Demo trọn luồng; lập hóa đơn cả tòa dưới 10 phút; test case Chương 9 đạt; bản triển khai thật, CI, sao lưu hằng ngày | Q-43, Q-46 |
+| **D-13** | Lịch trình | 26/10 đến 20/12/2026; Sprint 0 (1 tuần), Sprint 1 không code (2 tuần), Sprint 2-3 (2 tuần), Sprint 4 (1 tuần); 8 thành viên | Q-47 |
+| **D-14** | Bài toán | **Quản lý chung cư mini cho thuê ASHES** | Q-01…Q-46 |
+| **D-15** | Tiêu chí thành công, vận hành | Demo trọn luồng; lập hóa đơn cả tòa dưới 10 phút; toàn bộ test case đạt; bản triển khai thật, CI, sao lưu hằng ngày | Q-43, Q-46 |
 | **D-16** | Tự duyệt (09/11/2026) | Người gửi yêu cầu **không được tự duyệt**; Quản lý khác hoặc Chủ nhà duyệt | BR-25, BR-31 |
 | **D-17** | Tài khoản khi hợp đồng kết thúc (09/11/2026) | Chỉ đọc thêm 30 ngày kể từ ngày kết thúc rồi khóa, dù còn nợ hay đã trả hết | BR-04 |
 | **D-18** | Nhập hợp đồng (09/11/2026) | Hợp đồng ký giấy trước, QL nhập lên web sau; ngày bắt đầu có thể ở quá khứ hoặc tương lai; phòng chỉ đang thuê từ ngày bắt đầu | BR-11, BR-12 |
@@ -80,7 +80,7 @@ flowchart LR
 
 ---
 
-# Phần B – Tổng kết (mục 10)
+# Phần B: Tổng kết (mục 10)
 
 ## B1. Những gì đã hiểu rõ
 
@@ -92,9 +92,8 @@ flowchart LR
 | 4 | Thanh toán một phần, nhiều lần; không sửa, xóa tiền; điều chỉnh, hủy có duyệt; nhật ký | [QĐ Q-19, Q-21, Q-24] |
 | 5 | Báo cáo bắt buộc: công nợ, doanh thu tháng | [QĐ Q-37] |
 | 6 | Bảo vệ dữ liệu cá nhân: chỉ QL xem CCCD; ẩn sau 1 năm | [QĐ Q-36, Q-45] |
-| 7 | Bốn luồng của học phần vẫn được giữ: đăng nhập, tạo khoản thu, thu phí, thống kê | [GT][C9]; `BusinessProblem.md` |
-| 8 | Nền tảng, triển khai, CI, sao lưu; tiêu chí thành công đo được | [QĐ Q-41…Q-46] |
-| 9 | Lịch trình 8 tuần, 8 thành viên, 5 sprint | [QĐ Q-47] |
+| 7 | Nền tảng, triển khai, CI, sao lưu; tiêu chí thành công đo được | [QĐ Q-41…Q-46] |
+| 8 | Lịch trình 8 tuần, 8 thành viên, 5 sprint | [QĐ Q-47] |
 
 ## B2. Giả định đang sử dụng
 
@@ -104,16 +103,16 @@ flowchart LR
 | A-02 | Tên tòa và tên ứng dụng là ASHES | `BusinessProblem.md` |
 | A-03 | Khoảng 20 phòng, dưới 50 người dùng đồng thời | `BusinessProblem.md`, `02-NonFunctionalRequirements.md` |
 | A-04 | Q-48…Q-60 dùng mặc định tạm | `BusinessProblem.md`, `BusinessRules.md` mục 2 |
-| – | Năng lực khoảng 10–12 SP một cặp mỗi sprint | `08-FeasibilityAndIssues.md` mục 1.1 |
-| – | Giờ Việt Nam cho mọi mốc thời gian; tiền là số nguyên đồng | `04-ConceptualArchitecture.md` mục 5 |
-| – | AC-15-04: phòng thiếu chỉ số không được phát hành, các phòng khác vẫn phát hành | `AcceptanceCriteria.md` (R-07) |
+| Không | Năng lực khoảng 10-12 SP một cặp mỗi sprint | `08-FeasibilityAndIssues.md` mục 1.1 |
+| Không | Giờ Việt Nam cho mọi mốc thời gian; tiền là số nguyên đồng | `04-ConceptualArchitecture.md` mục 5 |
+| Không | AC-15-04: phòng thiếu chỉ số không được phát hành, các phòng khác vẫn phát hành | `AcceptanceCriteria.md` (R-07) |
 
 ## B3. Thiếu hoặc mâu thuẫn còn lại
 
 | # | Vấn đề | R |
 |---|---|---|
 | 1 | 9 câu để sau đang dùng mặc định tạm | R-06 |
-| 2 | Test case "mã khoản thu trùng" của Chương 9 không còn áp dụng | R-08 |
+| 2 | Kiểm tra "mã khoản thu trùng" không còn áp dụng vì mã do hệ thống tự sinh | R-08 |
 | 3 | Chính sách mật khẩu, phiên, đăng nhập sai chưa được nhóm xác nhận | R-09 |
 | 4 | Giới hạn của gói hosting miễn phí chưa kiểm tra | R-10 |
 
@@ -160,7 +159,7 @@ Không còn câu hỏi mở. Các câu **để sau** (Q-48…Q-60) đã chốt n
 
 ---
 
-# Phần C – Hiện trạng (11/12/2026)
+# Phần C: Hiện trạng (11/12/2026)
 
 | Hạng mục | Hiện trạng |
 |---|---|

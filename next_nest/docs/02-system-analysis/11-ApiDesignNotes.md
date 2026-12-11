@@ -1,10 +1,10 @@
-# 11 – Ghi chú thiết kế API
+# 11. Ghi chú thiết kế API
 
 > Phần tách ra từ `report/api/API-Specification.md` ngày 09/11/2026, để tài liệu API chỉ còn nội dung về API. Mã endpoint (`PAY-01`…) và cụm "mục x" trong các bảng dưới là của tài liệu API.
 
 ---
 
-## 1. Endpoint → story, mức ưu tiên
+## 1. Endpoint, story, mức ưu tiên
 
 | Mã | Story | Mức |
 |---|---|---|
@@ -120,7 +120,7 @@
 
 ---
 
-## 2. Ánh xạ Acceptance Criteria → endpoint
+## 2. Ánh xạ Acceptance Criteria sang endpoint
 
 Dùng để viết test case API (Sprint 1, việc 2.10). Số AC theo `report/us/detailed/` (cập nhật 10/11/2026) và `AcceptanceCriteria.md`. Cột *Kết quả mong đợi* ghi mã HTTP và mã lỗi hoặc giá trị cần kiểm tra.
 
@@ -250,32 +250,32 @@ Dùng để viết test case API (Sprint 1, việc 2.10). Số AC theo `report/u
 |---|---|---|---|
 | API-D01 | Phiên bằng cookie `HttpOnly` thay vì token lưu ở trình duyệt | Mã của trang không đọc được phiên, giảm hậu quả của lỗi chèn mã (RK-06) | Nhóm chốt 10/11/2026 |
 | API-D02 | Người thuê dùng nhóm `/me/…`; truy cập dữ liệu phòng khác trả `404` | Không cần tham số phòng, giảm rủi ro RK-01; không lộ dữ liệu có tồn tại | Test case AC-29-02 kiểm tra `404` thay vì `403` |
-| API-D03 | `OVERDUE` tính khi đọc | Luôn đúng, không phụ thuộc tác vụ định kỳ (`08-FeasibilityAndIssues.md` mục 8) | – |
+| API-D03 | `OVERDUE` tính khi đọc | Luôn đúng, không phụ thuộc tác vụ định kỳ (`08-FeasibilityAndIssues.md` mục 8) | Không |
 | API-D04 | Đơn giá của kỳ = đơn giá có `effectiveFrom` muộn nhất không sau ngày chốt | Khớp AC-13-01, AC-15-07. Giá đổi giữa tháng áp dụng từ kỳ sau | Nhóm đã xác nhận (API-Q6) |
 | API-D05 | Ngày chốt = ngày muộn hơn giữa ngày đầu tháng thu và ngày bắt đầu hợp đồng; không phụ thuộc ngày thu | Khớp AC-15-08, AC-08-04: người ở thêm giữa tháng tính từ kỳ sau; hợp đồng bắt đầu giữa tháng dùng ngày bắt đầu làm ngày chốt | Q-49 đã chốt: tháng đầu tính theo ngày ở (API-D21) |
 | API-D06 | Khoản thu có cờ `isMandatory`; khoản không bắt buộc chỉ áp khi hợp đồng đăng ký | Phân biệt điện, nước, vệ sinh (mọi phòng) với wifi, gửi xe (tùy phòng) | Nhóm đã đồng ý; đã ghi vào BR-17, E08 |
-| API-D07 | Ghi chỉ số theo lô: lưu tất cả hoặc không lưu dòng nào | Đơn giản, dễ kiểm thử; QL sửa dòng lỗi rồi gửi lại | – |
+| API-D07 | Ghi chỉ số theo lô: lưu tất cả hoặc không lưu dòng nào | Đơn giản, dễ kiểm thử; QL sửa dòng lỗi rồi gửi lại | Không |
 | API-D08 | Quản lý chỉ đặt lại mật khẩu cho tài khoản người thuê | Tránh Quản lý chiếm tài khoản nhân viên khác | Đã chốt 23/11/2026; đã ghi vào BR-06 |
-| API-D09 | CCCD chỉ trả ở OCC-03, mỗi lần xem đều ghi nhật ký | Giảm lộ dữ liệu cá nhân (RK-02); nhật ký có ý nghĩa | – |
-| API-D10 | `Idempotency-Key` bắt buộc với ghi nhận thanh toán | NFR-10, RK-08 | – |
+| API-D09 | CCCD chỉ trả ở OCC-03, mỗi lần xem đều ghi nhật ký | Giảm lộ dữ liệu cá nhân (RK-02); nhật ký có ý nghĩa | Không |
+| API-D10 | `Idempotency-Key` bắt buộc với ghi nhận thanh toán | NFR-10, RK-08 | Không |
 | API-D11 | CCCD không trùng với người ở khác có **thời gian ở giao nhau**, thay cho "người ở chưa bị ẩn" (I-11) | Người thuê cũ quay lại, hoặc chuyển phòng, vẫn nhập được hợp đồng | Nhóm đã đồng ý; đã sửa I-11 |
 | API-D12 | Công nợ tính theo **hợp đồng**, hiển thị theo phòng | Nợ thuộc người đứng tên; phòng có thể đã đổi người thuê | Nhóm đã đồng ý; đã ghi vào US-22, BR-32 |
-| API-D13 | `UPCOMING`, `ACTIVE` và trạng thái phòng tính khi đọc theo `startDate` | Luôn đúng, không phụ thuộc tác vụ định kỳ, giống API-D03 | – |
+| API-D13 | `UPCOMING`, `ACTIVE` và trạng thái phòng tính khi đọc theo `startDate` | Luôn đúng, không phụ thuộc tác vụ định kỳ, giống API-D03 | Không |
 | API-D14 | Kiểm tra **thời gian hợp đồng không giao nhau** thay vì "phòng đã có hợp đồng hiệu lực" | Hợp đồng giấy của người thuê mới có thể nhập trước khi người cũ trả phòng | I-03 đã đổi theo |
-| API-D15 | Cho sửa hợp đồng đã nhập (CTR-06); sau khi có hóa đơn khóa `startDate`, `monthlyRent` | Nhập lại từ bản giấy nên dễ sai; hóa đơn đã phát hành phải giữ nguyên | – |
+| API-D15 | Cho sửa hợp đồng đã nhập (CTR-06); sau khi có hóa đơn khóa `startDate`, `monthlyRent` | Nhập lại từ bản giấy nên dễ sai; hóa đơn đã phát hành phải giữ nguyên | Không |
 | API-D16 | `billingDate` chỉ để ghi nhận và in trên hóa đơn; không tự phát hành, không chặn phát hành | Quản lý vẫn xem trước rồi phát hành (US-15) | Muốn tự phát hành hoặc nhắc Quản lý thì thêm tác vụ định kỳ |
 | API-D17 | Một bộ thiết lập lịch thu cho cả tòa (SET-01, SET-02) | Hệ thống quản lý một tòa (BR-10) | Nhiều tòa thì gắn thiết lập theo tòa |
 | API-D18 | Chủ nhà được duyệt cùng Quản lý (ADJ-03, ADJ-04, PAY-07, PAY-08) | Đã chặn tự duyệt, nên tòa chỉ có một Quản lý vẫn phải có người duyệt (R-04) | Đã ghi vào BR-25, BR-31 |
-| API-D19 | Chỉ đọc 30 ngày áp dụng cho mọi hợp đồng kết thúc, tính từ `endedOn`, tính khi đọc | Không phụ thuộc việc đã trả hết nợ hay chưa; không cần tác vụ định kỳ | – |
+| API-D19 | Chỉ đọc 30 ngày áp dụng cho mọi hợp đồng kết thúc, tính từ `endedOn`, tính khi đọc | Không phụ thuộc việc đã trả hết nợ hay chưa; không cần tác vụ định kỳ | Không |
 | API-D20 | Chỉ số bàn giao nhập cùng hợp đồng (CTR-02), là chỉ số cũ của kỳ đầu | Người thuê mới chỉ trả phần dùng từ lúc nhận phòng, không gánh phần dùng khi phòng trống; số có sẵn trên biên bản bàn giao | Phần dùng của người cũ từ lần ghi cuối đến lúc trả phòng chưa tính (tính ở hóa đơn thanh lý, API-D22) |
 | API-D22 | Thanh lý khi kết thúc hợp đồng (CTR-04, CTR-08): hóa đơn thanh lý riêng (`invoiceType = SETTLEMENT`), chỉ số trả phòng lưu ở hợp đồng, tiền cọc cấn trừ bằng thanh toán `DEPOSIT` | Đúng cách chủ nhà chốt điện nước, trừ cọc khi trả phòng; giữ nguyên một hóa đơn tháng mỗi phòng mỗi kỳ | Nhóm chốt 18/11/2026 (Q-48) |
 | API-D23 | Số phải trả, đã trả, còn nợ, trạng thái hóa đơn do CSDL tự tính bằng trigger; máy chủ không ghi | Một nguồn duy nhất, không sót ở ba thao tác tiền (thanh toán, hủy, điều chỉnh); chặn thu vượt khi ghi đồng thời | Nhóm chốt 18/11/2026 |
 | API-D21 | Tháng đầu của hợp đồng tính tiền phòng và khoản cố định theo số ngày ở; dòng hóa đơn ghi `daysCharged`, `daysInPeriod` | Công bằng với người vào giữa tháng, đúng cách nhiều nhà cho thuê ghi trong hợp đồng (Q-49) | Trả phòng giữa tháng tính theo ngày ở hóa đơn thanh lý (API-D22) |
 | API-D24 | Đóng trước nhiều kỳ (Q-56, BR-26): hóa đơn tiền phòng theo chu kỳ là loại riêng `RENT_CYCLE`, không thuộc kỳ tháng, lập ở CTR-02 và bởi tác vụ định kỳ; chu kỳ tính riêng trong từng đoạn của hợp đồng (đoạn gốc, mỗi lần gia hạn); hoàn tiền phòng khi kết thúc sớm bằng phiếu điều chỉnh rồi phiếu hoàn tiền (API-D25) | Theo khuôn hóa đơn thanh lý nên kỳ tháng giữ nguyên quy trình; kỳ tháng có thể chưa được lên lịch lúc cần lập (5 ngày trước chu kỳ) | Gắn hóa đơn chu kỳ vào kỳ tháng thì phải bỏ ràng buộc mỗi phòng một hóa đơn mỗi kỳ. Chốt 01/12/2026 |
 | API-D25 | Hoàn tiền trả thừa (BR-39): phiếu điều chỉnh giảm được làm số phải trả nhỏ hơn số đã trả; hóa đơn thành `OVERPAID` với `refundDue`; phiếu hoàn tiền (REF-01) trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng bằng thanh toán `CREDIT`; doanh thu RPT-02 trừ tiền trả lại | Trước đây trigger chặn mọi phiếu làm số phải trả nhỏ hơn số đã trả và khoản cấn trừ cọc không hủy được, nên hóa đơn đã trả đủ có sai sót không có cách sửa (kiểm chứng ngày 01/12/2026). Một cơ chế dùng chung cho mọi loại hóa đơn, gồm cả hoàn tiền phòng của BR-26 | Phiếu hoàn tiền chưa có thao tác hủy; cần thì làm theo khuôn hủy thanh toán (PAY-05 đến PAY-08). Chốt 01/12/2026 |
-| API-D26 | Rút lại phiếu còn chờ duyệt (Q-61): `POST .../withdraw` cho phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ, yêu cầu hủy phiếu hoàn; trạng thái mới `WITHDRAWN`; người khác người gửi nhận `NOT_REQUESTER` | Sửa nhầm ngay mà không chờ người duyệt từ chối; giữ dấu vết như phiếu bị từ chối | – |
-| API-D27 | Hủy phiếu hoàn tiền qua yêu cầu (Q-62, BR-39): bảng `refund_cancellation_requests`, duyệt, từ chối như hủy thanh toán; duyệt hủy phiếu cấn trừ thì hủy luôn thanh toán `CREDIT` ở hóa đơn được cấn trừ | Phiếu hoàn không sửa, không xóa; cùng quy trình với hủy thanh toán để dễ học | – |
-| API-D28 | Thông báo duyệt phiếu (Q-63): `APPROVAL_REQUESTED` cho người có quyền duyệt (trừ người gửi), `APPROVAL_DECIDED` cho người gửi; ghi trong cùng giao dịch với thao tác | Phiếu không bị bỏ quên khi tòa có nhiều người duyệt | – |
+| API-D26 | Rút lại phiếu còn chờ duyệt (Q-61): `POST .../withdraw` cho phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ, yêu cầu hủy phiếu hoàn; trạng thái mới `WITHDRAWN`; người khác người gửi nhận `NOT_REQUESTER` | Sửa nhầm ngay mà không chờ người duyệt từ chối; giữ dấu vết như phiếu bị từ chối | Không |
+| API-D27 | Hủy phiếu hoàn tiền qua yêu cầu (Q-62, BR-39): bảng `refund_cancellation_requests`, duyệt, từ chối như hủy thanh toán; duyệt hủy phiếu cấn trừ thì hủy luôn thanh toán `CREDIT` ở hóa đơn được cấn trừ | Phiếu hoàn không sửa, không xóa; cùng quy trình với hủy thanh toán để dễ học | Không |
+| API-D28 | Thông báo duyệt phiếu (Q-63): `APPROVAL_REQUESTED` cho người có quyền duyệt (trừ người gửi), `APPROVAL_DECIDED` cho người gửi; ghi trong cùng giao dịch với thao tác | Phiếu không bị bỏ quên khi tòa có nhiều người duyệt | Không |
 
 ### 3.2. Điểm đã được nhóm trả lời (09/11/2026)
 
@@ -290,7 +290,7 @@ Dùng để viết test case API (Sprint 1, việc 2.10). Số AC theo `report/u
 | API-Q6 | Đơn giá có hiệu lực giữa tháng? | Theo mặc định: áp dụng từ kỳ sau | BIL-04 |
 | API-Q7 | Mã chuyển khoản có bắt buộc không? | Không | PAY-01 |
 | API-Q8 | Có lưu ảnh chụp hợp đồng giấy trên hệ thống không? | Không lưu | Không có endpoint tải lên |
-| – | Lưu ý của nhóm: hợp đồng ký giấy trước, Quản lý mới thêm lên web | Hệ thống nhập lại hợp đồng đã ký: có số hợp đồng, ngày ký; cho phép nhập muộn; cho sửa lỗi nhập | CTR-02, CTR-06 |
+| Không | Lưu ý của nhóm: hợp đồng ký giấy trước, Quản lý mới thêm lên web | Hệ thống nhập lại hợp đồng đã ký: có số hợp đồng, ngày ký; cho phép nhập muộn; cho sửa lỗi nhập | CTR-02, CTR-06 |
 
 Không còn câu hỏi nào đang mở ở tài liệu này.
 
@@ -298,7 +298,7 @@ Không còn câu hỏi nào đang mở ở tài liệu này.
 
 ## 4. Truy vết
 
-### 4.1. Nhóm giao diện (IF) → endpoint
+### 4.1. Nhóm giao diện (IF) và endpoint
 
 | IF | Endpoint |
 |---|---|
@@ -316,7 +316,7 @@ Không còn câu hỏi nào đang mở ở tài liệu này.
 | IF-12 Yêu cầu của người thuê | TEN-01…TEN-08, REQ-01…REQ-05 |
 | IF-13 Thông báo, nhật ký | NTF-01…NTF-03, AUD-01, SYS-01 |
 
-### 4.2. Story Must → endpoint
+### 4.2. Story Must và endpoint
 
 | Story | Endpoint | Sprint |
 |---|---|---|
@@ -335,12 +335,3 @@ Không còn câu hỏi nào đang mở ở tài liệu này.
 | US-29 Người thuê xem hóa đơn | TEN-01…TEN-04 | 3 |
 
 Ngoài ra SYS-01 (kiểm tra máy chủ) làm ngay từ Sprint 2 để phục vụ triển khai.
-
-### 4.3. Bốn luồng của học phần
-
-| Luồng | Endpoint chính |
-|---|---|
-| (1) Đăng nhập | AUTH-01 |
-| (2) Tạo khoản thu | CHG-02, CHG-05, BIL-02, BIL-04, BIL-05 |
-| (3) Thu phí | PAY-01 |
-| (4) Thống kê | RPT-01, RPT-02 |

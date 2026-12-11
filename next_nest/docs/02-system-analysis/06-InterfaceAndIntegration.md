@@ -1,6 +1,6 @@
-# 06 – Phân tích giao diện chức năng và tích hợp
+# 06. Phân tích giao diện chức năng và tích hợp
 
-> Mục 6 của quy trình phân tích. **v0.2 – 27/10/2026**.
+> Mục 6 của quy trình phân tích. **v0.2, 27/10/2026**.
 > Với kiến trúc đã chọn (D-01, `04-ConceptualArchitecture.md`), "giao diện chức năng" là **API giữa ứng dụng Next.js và máy chủ NestJS**. Ở bước phân tích chỉ xác định **nhóm** giao diện: mục đích, bên gọi, dữ liệu vào ra, lỗi nghiệp vụ.
 > **Không** có đường dẫn, định dạng thông điệp, mã trạng thái hay đặc tả triển khai. Những nội dung đó thuộc bước thiết kế (Sprint 1, tài liệu thiết kế API).
 
@@ -73,7 +73,7 @@
 | Bên gọi | CN (ghi); QL, KT (đọc) |
 | Đầu vào | Tên, cách tính, đơn giá, ngày hiệu lực |
 | Đầu ra | Bảng giá hiện hành và lịch sử đơn giá |
-| Lỗi nghiệp vụ | Tên khoản thu đã tồn tại (test case thay cho "mã trùng" của Chương 9, R-08); đơn giá âm hoặc quá lớn; ngày hiệu lực trùng với đơn giá đã có |
+| Lỗi nghiệp vụ | Tên khoản thu đã tồn tại (mã do hệ thống tự sinh nên không kiểm tra mã trùng, R-08); đơn giá âm hoặc quá lớn; ngày hiệu lực trùng với đơn giá đã có |
 | FR | FR-21 |
 
 ### IF-07. Chỉ số
@@ -125,7 +125,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục đích | Công nợ theo phòng; doanh thu tháng; khoản chi; thu – chi – lợi nhuận; lấp đầy; tìm kiếm; xuất Excel |
+| Mục đích | Công nợ theo phòng; doanh thu tháng; khoản chi; thu, chi, lợi nhuận; lấp đầy; tìm kiếm; xuất Excel |
 | Bên gọi | KT (công nợ, khoản chi); CN (mọi báo cáo); QL (lấp đầy, tìm kiếm) |
 | Đầu vào | Khoảng thời gian, bộ lọc (quá hạn, phòng), từ khóa tìm kiếm |
 | Đầu ra | Bảng số liệu; tổng phải **khớp** với danh sách chi tiết |
@@ -164,20 +164,20 @@
 | Nhóm giao diện | QT | CN | QL | KT | NT |
 |---|---|---|---|---|---|
 | IF-01 Xác thực | ✔ | ✔ | ✔ | ✔ | ✔ |
-| IF-02 Tài khoản nhân viên | Ghi | – | Đặt lại mật khẩu | – | Chỉ của mình |
-| IF-03 Phòng | – | Đọc | Ghi | Đọc | – |
-| IF-04 Hợp đồng | – | Đọc | Ghi | Đọc | Đọc (của mình) |
-| IF-05 Người ở | – | Số liệu tổng hợp | Ghi | Tên + phòng | Họ tên người cùng phòng |
-| IF-06 Bảng giá | – | Ghi | Đọc | Đọc | – |
-| IF-07 Chỉ số | – | Đọc | Ghi | Đọc | – |
-| IF-08 Hóa đơn | – | Đọc | Ghi (lập, phát hành) | Lên lịch kỳ thu; đọc | Đọc (phòng mình) |
-| IF-09 Điều chỉnh | – | Đọc, duyệt | Duyệt | Lập phiếu | – |
-| IF-10 Thanh toán | – | Đọc, duyệt hủy | Duyệt hủy | Ghi, yêu cầu hủy | Đọc (phòng mình) |
-| IF-11 Báo cáo, thu chi | – | ✔ | Lấp đầy, tìm kiếm | Công nợ, khoản chi | – |
-| IF-12 Yêu cầu | – | – | Xử lý | – | Gửi, theo dõi |
-| IF-13 Nhật ký | – | Đọc | – | – | – |
+| IF-02 Tài khoản nhân viên | Ghi | Không | Đặt lại mật khẩu | Không | Chỉ của mình |
+| IF-03 Phòng | Không | Đọc | Ghi | Đọc | Không |
+| IF-04 Hợp đồng | Không | Đọc | Ghi | Đọc | Đọc (của mình) |
+| IF-05 Người ở | Không | Số liệu tổng hợp | Ghi | Tên + phòng | Họ tên người cùng phòng |
+| IF-06 Bảng giá | Không | Ghi | Đọc | Đọc | Không |
+| IF-07 Chỉ số | Không | Đọc | Ghi | Đọc | Không |
+| IF-08 Hóa đơn | Không | Đọc | Ghi (lập, phát hành) | Lên lịch kỳ thu; đọc | Đọc (phòng mình) |
+| IF-09 Điều chỉnh | Không | Đọc, duyệt | Duyệt | Lập phiếu | Không |
+| IF-10 Thanh toán | Không | Đọc, duyệt hủy | Duyệt hủy | Ghi, yêu cầu hủy | Đọc (phòng mình) |
+| IF-11 Báo cáo, thu chi | Không | ✔ | Lấp đầy, tìm kiếm | Công nợ, khoản chi | Không |
+| IF-12 Yêu cầu | Không | Không | Xử lý | Không | Gửi, theo dõi |
+| IF-13 Nhật ký | Không | Đọc | Không | Không | Không |
 
-Ký hiệu "–": không có quyền. Người gửi **không được tự duyệt** (IF-09, IF-10; D-16).
+Ô "Không": không có quyền. Người gửi **không được tự duyệt** (IF-09, IF-10; D-16).
 
 ---
 
@@ -204,7 +204,7 @@ Ký hiệu "–": không có quyền. Người gửi **không được tự duy�
 | Dịch vụ gửi email | Thông báo cho người thuê qua email (Resend); đặt lại mật khẩu không gửi qua email | Could (đã làm, US-34) | [QĐ Q-07, Q-30] | Thư vào hộp thư rác; giới hạn số thư |
 | File Excel | Xuất báo cáo, danh sách người ở | Could | [QĐ Q-34, Q-37] | Lộ dữ liệu khi file rời hệ thống (ghi nhật ký) |
 | Ngân hàng | Nhận chuyển khoản; KT xác nhận thủ công | Thủ công | [QĐ Q-23] | Chưa đối soát tự động (R-16) |
-| Cổng thanh toán trực tuyến | Người thuê trả tiền trực tuyến | **Không** (để sau) | [QĐ Q-02] | – |
-| SMS, Zalo | Thông báo | **Không** (để sau) | [QĐ Q-30] | – |
+| Cổng thanh toán trực tuyến | Người thuê trả tiền trực tuyến | **Không** (để sau) | [QĐ Q-02] | Không |
+| SMS, Zalo | Thông báo | **Không** (để sau) | [QĐ Q-30] | Không |
 
 **Kết luận**: MVP chỉ phụ thuộc vào **hạ tầng** (CSDL, nơi chạy ứng dụng, CI). Không có tích hợp nghiệp vụ bắt buộc với hệ thống bên ngoài. Đây là điểm thuận lợi cho tính khả thi.

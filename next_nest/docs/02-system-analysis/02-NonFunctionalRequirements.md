@@ -1,8 +1,8 @@
-# 02 – Yêu cầu phi chức năng
+# 02. Yêu cầu phi chức năng
 
-> Mục 2 của quy trình phân tích (phần phi chức năng). **v0.2 – 27/10/2026**.
-> Thay đổi lớn so với v0.1: hệ thống thành **ứng dụng web có cổng cho người thuê truy cập từ internet** [QĐ Q-02, Q-41, Q-42]. Vì vậy yêu cầu bảo mật nặng hơn nhiều so với ứng dụng desktop nội bộ.
-> **Loại**: **Có căn cứ** = từ quyết định của nhóm, quy tắc hoặc tài liệu học phần. **Đề xuất** = người phân tích đưa ra, nhóm xác nhận ở Sprint 1.
+> Mục 2 của quy trình phân tích (phần phi chức năng). **v0.2, 27/10/2026**.
+> Hệ thống là **ứng dụng web có cổng cho người thuê truy cập từ internet** [QĐ Q-02, Q-41, Q-42], vì vậy yêu cầu bảo mật được đặt nặng.
+> **Loại**: **Có căn cứ** = từ quyết định của nhóm, quy tắc nghiệp vụ hoặc kế hoạch dự án. **Đề xuất** = người phân tích đưa ra, nhóm xác nhận ở Sprint 1.
 
 ## 1. Bối cảnh tải
 
@@ -23,9 +23,9 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 
 | ID | Yêu cầu | Căn cứ | Loại |
 |---|---|---|---|
-| NFR-01 | Thao tác thường dùng phản hồi trong khoảng 2 giây | – | Đề xuất |
+| NFR-01 | Thao tác thường dùng phản hồi trong khoảng 2 giây | Không | Đề xuất |
 | NFR-02 | Toàn bộ việc lập hóa đơn tháng cho cả tòa (gồm ghi chỉ số) hoàn thành **dưới 10 phút** thao tác; bước tính và phát hành dưới 10 giây | [QĐ Q-46] | Có căn cứ |
-| NFR-03 | Trang hóa đơn của người thuê tải trong khoảng 3 giây trên mạng di động | – | Đề xuất |
+| NFR-03 | Trang hóa đơn của người thuê tải trong khoảng 3 giây trên mạng di động | Không | Đề xuất |
 
 ### 2.2. Khả năng mở rộng
 
@@ -42,7 +42,7 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 | NFR-07 | Không ghi nhận vượt số còn nợ, kể cả khi nhiều người thao tác đồng thời | BR-33, Q-57, T-1 | Có căn cứ |
 | NFR-08 | Phát hành hóa đơn: mỗi phòng hoặc được phát hành trọn vẹn, hoặc không có gì; không tạo trùng hóa đơn trong một kỳ | AC-15-05, AC-15-06 | Có căn cứ |
 | NFR-09 | Không xóa dữ liệu tiền; mọi thay đổi đi qua điều chỉnh hoặc hủy có duyệt và có nhật ký | BR-25, BR-31, BR-36 | Có căn cứ |
-| NFR-10 | Ghi nhận thanh toán an toàn khi bị gửi lại (bấm hai lần, mạng chập chờn) | – | Đề xuất |
+| NFR-10 | Ghi nhận thanh toán an toàn khi bị gửi lại (bấm hai lần, mạng chập chờn) | Không | Đề xuất |
 
 ### 2.4. Tính sẵn sàng, phục hồi
 
@@ -57,13 +57,13 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 | ID | Yêu cầu | Căn cứ | Loại |
 |---|---|---|---|
 | NFR-14 | Mọi truy cập qua **HTTPS** | Ứng dụng truy cập từ internet | Đề xuất (nên coi là bắt buộc) |
-| NFR-15 | Mật khẩu lưu dạng băm một chiều, không thể đọc ngược | – | Đề xuất |
+| NFR-15 | Mật khẩu lưu dạng băm một chiều, không thể đọc ngược | Không | Đề xuất |
 | NFR-16 | Mật khẩu tối thiểu 8 ký tự; buộc đổi mật khẩu ở lần đăng nhập đầu tiên với mật khẩu được cấp | R-09 | Đề xuất |
 | NFR-17 | Giới hạn số lần đăng nhập sai liên tiếp | R-09 | Đề xuất |
 | NFR-18 | Phiên làm việc hết hạn sau một thời gian không hoạt động | R-09 | Đề xuất |
 | NFR-19 | Kiểm tra quyền **ở phía máy chủ** cho mọi yêu cầu, gồm quyền **theo phòng** của người thuê | BR-07, R-02 | Có căn cứ |
 | NFR-20 | Thông báo đăng nhập sai không tiết lộ tên đăng nhập có tồn tại hay không | BR-05 | Có căn cứ |
-| NFR-21 | Không đưa bí mật (mật khẩu CSDL, khóa ký phiên) vào mã nguồn hay repo | – | Đề xuất |
+| NFR-21 | Không đưa bí mật (mật khẩu CSDL, khóa ký phiên) vào mã nguồn hay repo | Không | Đề xuất |
 
 ### 2.6. Quyền riêng tư
 
@@ -78,13 +78,13 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 
 | ID | Yêu cầu | Căn cứ | Loại |
 |---|---|---|---|
-| NFR-26 | Giao diện tiếng Việt; tiền VNĐ có dấu chấm phân cách hàng nghìn; ngày dd/mm/yyyy | – | Đề xuất |
-| NFR-27 | Người dùng mới làm được luồng lập hóa đơn → ghi nhận thanh toán sau một buổi hướng dẫn | [TLĐ] persona | Đề xuất |
-| NFR-28 | Thông báo lỗi tiếng Việt, nói rõ cần sửa gì | [C9] | Có căn cứ |
-| NFR-29 | Hỏi xác nhận trước thao tác không hoàn tác được (phát hành hóa đơn, duyệt hủy thanh toán) | [C7] Bảng 7-4 (chịu lỗi) | Đề xuất |
+| NFR-26 | Giao diện tiếng Việt; tiền VNĐ có dấu chấm phân cách hàng nghìn; ngày dd/mm/yyyy | Không | Đề xuất |
+| NFR-27 | Người dùng mới làm được luồng từ lập hóa đơn đến ghi nhận thanh toán sau một buổi hướng dẫn | Không | Đề xuất |
+| NFR-28 | Thông báo lỗi tiếng Việt, nói rõ cần sửa gì | Không | Đề xuất |
+| NFR-29 | Hỏi xác nhận trước thao tác không hoàn tác được (phát hành hóa đơn, duyệt hủy thanh toán) | Không | Đề xuất |
 | NFR-30 | Giao diện người thuê dùng tốt trên điện thoại | [QĐ Q-42] | Có căn cứ |
 | NFR-31 | Điều khiển được bằng bàn phím, độ tương phản đủ (mong muốn) | [QĐ Q-44] | Có căn cứ |
-| NFR-32 | Chạy trên phiên bản hiện hành của các trình duyệt phổ biến trên máy tính và điện thoại | – | Đề xuất |
+| NFR-32 | Chạy trên phiên bản hiện hành của các trình duyệt phổ biến trên máy tính và điện thoại | Không | Đề xuất |
 
 ### 2.8. Triển khai, vận hành, bảo trì, kiểm thử
 
@@ -92,11 +92,11 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 |---|---|---|---|
 | NFR-33 | CI chạy kiểm thử tự động mỗi lần đưa mã lên nhánh chính | [QĐ Q-41] | Có căn cứ |
 | NFR-34 | Có bản triển khai thật; cấu hình tách theo môi trường (phát triển, triển khai) | [QĐ Q-41, Q-46] | Có căn cứ |
-| NFR-35 | Máy chủ ghi log lỗi đủ để tìm nguyên nhân | – | Đề xuất |
-| NFR-36 | Toàn bộ mã bằng TypeScript; quy ước viết mã thống nhất, có công cụ kiểm tra tự động | [QĐ Q-41]; [C8] | Có căn cứ |
-| NFR-37 | Quản lý mã nguồn bằng Git; mọi thay đổi qua pull request có review | [C5]; Definition of Done | Có căn cứ |
-| NFR-38 | Kiểm thử tự động cho quy tắc tính hóa đơn và ghi nhận thanh toán; bộ test case hộp đen theo Chương 9 | [C9] | Có căn cứ |
-| NFR-39 | Tài liệu bàn giao: SRS, thiết kế, kiểm thử, hướng dẫn sử dụng, hướng dẫn triển khai | [C4] | Có căn cứ |
+| NFR-35 | Máy chủ ghi log lỗi đủ để tìm nguyên nhân | Không | Đề xuất |
+| NFR-36 | Toàn bộ mã bằng TypeScript; quy ước viết mã thống nhất, có công cụ kiểm tra tự động | [QĐ Q-41] | Có căn cứ |
+| NFR-37 | Quản lý mã nguồn bằng Git; mọi thay đổi qua pull request có review | Definition of Done | Có căn cứ |
+| NFR-38 | Kiểm thử tự động cho quy tắc tính hóa đơn và ghi nhận thanh toán; bộ test case hộp đen cho từng story | Definition of Done | Có căn cứ |
+| NFR-39 | Tài liệu bàn giao: SRS, thiết kế, kiểm thử, hướng dẫn sử dụng, hướng dẫn triển khai | `SprintPlan.md` mục 6.4 | Có căn cứ |
 
 ---
 
@@ -110,8 +110,8 @@ Tải **nhỏ**. Rủi ro chính nằm ở **bảo mật**, **toàn vẹn tiền
 | Sẵn sàng, phục hồi | 2 | 1 |
 | Bảo mật | 2 | 6 |
 | Quyền riêng tư | 3 | 1 |
-| Sử dụng, trợ năng, tương thích | 3 | 4 |
+| Sử dụng, trợ năng, tương thích | 2 | 5 |
 | Triển khai, bảo trì, kiểm thử | 6 | 1 |
-| **Tổng** | **22** | **17** |
+| **Tổng** | **21** | **18** |
 
 **Cần nhóm xác nhận ở Sprint 1**: NFR-14…NFR-18 (bảo mật đăng nhập, phiên), NFR-21, NFR-25. Với ứng dụng có người thuê truy cập từ internet, nên coi các yêu cầu này là **bắt buộc**.

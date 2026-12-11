@@ -1,7 +1,7 @@
-# 07 – Bảo mật và rủi ro
+# 07. Bảo mật và rủi ro
 
-> Mục 7 của quy trình phân tích. **v0.2 – 27/10/2026**. Biện pháp giảm thiểu chỉ nêu **ở mức thiết kế**, chưa phải giải pháp kỹ thuật.
-> Thay đổi lớn so với v0.1: hệ thống là **ứng dụng web truy cập từ internet**, có **người thuê** đăng nhập [QĐ Q-02, Q-41, Q-42]. Bề mặt tấn công lớn hơn nhiều so với ứng dụng desktop trong văn phòng.
+> Mục 7 của quy trình phân tích. **v0.2, 27/10/2026**. Biện pháp giảm thiểu chỉ nêu **ở mức thiết kế**, chưa phải giải pháp kỹ thuật.
+> Hệ thống là **ứng dụng web truy cập từ internet**, có **người thuê** đăng nhập [QĐ Q-02, Q-41, Q-42], nên bề mặt tấn công lớn.
 > **Chưa có bằng chứng nào cho thấy hệ thống sẽ an toàn.** File này chỉ liệt kê các rủi ro **đã nhận diện được** ở giai đoạn phân tích. Cần đánh giá lại sau thiết kế và kiểm thử.
 
 ---
@@ -52,10 +52,10 @@ flowchart LR
 
 | Ranh giới | Mô tả | Điểm cần chú ý |
 |---|---|---|
-| B1 | Trình duyệt ↔ ứng dụng, qua internet | Mọi thứ từ trình duyệt đều có thể bị sửa: tham số, mã phòng, vai trò. Chỉ dùng HTTPS (NFR-14) |
-| B2 | Next.js ↔ NestJS | NestJS **không tin** bất kỳ kiểm tra nào ở giao diện; tự xác thực và phân quyền cho mọi yêu cầu (NFR-19) |
-| B3 | NestJS ↔ CSDL | Chỉ máy chủ ứng dụng có thông tin truy cập CSDL; CSDL không mở trực tiếp ra internet |
-| B4 | Repo, CI ↔ hạ tầng | Bí mật cấu hình không nằm trong repo (NFR-21); chỉ người được giao mới có quyền triển khai |
+| B1 | Trình duyệt và ứng dụng, qua internet | Mọi thứ từ trình duyệt đều có thể bị sửa: tham số, mã phòng, vai trò. Chỉ dùng HTTPS (NFR-14) |
+| B2 | Next.js và NestJS | NestJS **không tin** bất kỳ kiểm tra nào ở giao diện; tự xác thực và phân quyền cho mọi yêu cầu (NFR-19) |
+| B3 | NestJS và CSDL | Chỉ máy chủ ứng dụng có thông tin truy cập CSDL; CSDL không mở trực tiếp ra internet |
+| B4 | Repo, CI và hạ tầng | Bí mật cấu hình không nằm trong repo (NFR-21); chỉ người được giao mới có quyền triển khai |
 | B5 | Dữ liệu rời hệ thống | File xuất và email: ghi nhật ký, chỉ chứa dữ liệu cần thiết |
 
 ---
@@ -66,18 +66,18 @@ flowchart LR
 |---|---|---|---|
 | Xác thực | BR-01, BR-05 | Chưa chốt chính sách mật khẩu, số lần sai, thời gian hết phiên (R-09) | Mật khẩu băm một chiều; tối thiểu 8 ký tự; đổi mật khẩu lần đầu; giới hạn đăng nhập sai (NFR-15…NFR-17) |
 | Phân quyền | BR-02, BR-07…BR-09 | Ma trận quyền đã được nhóm xác nhận ngày 10/11/2026 (`06` mục 2) | Mặc định **không có quyền**; kiểm tra vai trò **và** quyền sở hữu dữ liệu ở máy chủ |
-| Phiên | – | Điện thoại dùng chung của người thuê (R-17) | Hết phiên khi không hoạt động; đăng xuất rõ ràng (NFR-18) |
+| Phiên | Không | Điện thoại dùng chung của người thuê (R-17) | Hết phiên khi không hoạt động; đăng xuất rõ ràng (NFR-18) |
 | Dữ liệu nhạy cảm | BR-09, BR-37 | Cách "ẩn" dữ liệu sau 1 năm | Lọc trường theo vai trò; không trả CCCD cho vai trò khác QL; ẩn theo `05` mục 7 |
-| Dữ liệu đầu vào | – | – | Kiểm tra mọi dữ liệu vào ở máy chủ; không ghép trực tiếp dữ liệu người dùng vào câu truy vấn hay nội dung hiển thị |
-| Nhật ký | BR-36 | – | Ghi trong cùng giao dịch với thao tác tiền; không sửa, xóa được từ ứng dụng |
-| Bí mật cấu hình | – | Nhóm 8 người mới học Git | Biến môi trường; danh sách file không đưa lên repo; rà soát trong pull request |
-| Sao lưu | Q-43 | – | Bản sao lưu được bảo vệ như dữ liệu gốc; chạy thử khôi phục (NFR-13) |
+| Dữ liệu đầu vào | Không | Không | Kiểm tra mọi dữ liệu vào ở máy chủ; không ghép trực tiếp dữ liệu người dùng vào câu truy vấn hay nội dung hiển thị |
+| Nhật ký | BR-36 | Không | Ghi trong cùng giao dịch với thao tác tiền; không sửa, xóa được từ ứng dụng |
+| Bí mật cấu hình | Không | Nhóm 8 người mới học Git | Biến môi trường; danh sách file không đưa lên repo; rà soát trong pull request |
+| Sao lưu | Q-43 | Không | Bản sao lưu được bảo vệ như dữ liệu gốc; chạy thử khôi phục (NFR-13) |
 
 ---
 
 ## 4. Sổ rủi ro
 
-**Thang đánh giá**: Xác suất (XS) và Tác động (TĐ) theo **Thấp (1) / Vừa (2) / Cao (3)**, như Bảng 4-2, 4-3 ở [C4]. **Điểm = XS × TĐ**: 1–2 **Thấp**; 3–4 **Trung bình**; 6–9 **Cao**.
+**Thang đánh giá**: Xác suất (XS) và Tác động (TĐ) theo **Thấp (1) / Vừa (2) / Cao (3)**. **Điểm = XS × TĐ**: 1-2 **Thấp**; 3-4 **Trung bình**; 6-9 **Cao**.
 
 ### 4.1. Bảo mật và quyền riêng tư
 
@@ -121,7 +121,7 @@ flowchart LR
 | RK-16 | Phạm vi vượt năng lực: 13 story Must (62 SP), 4 tuần lập trình, phần lớn thành viên chưa biết code | 3 | 3 | **9** | Cao | Chỉ cam kết Must; thứ tự cắt giảm; đo velocity ở Sprint 2 | R-01, `PrioritizedBacklog.md` mục 4 |
 | RK-17 | Thành viên học TypeScript, NestJS, Next.js chậm hơn dự kiến | 3 | 2 | 6 | Cao | Sprint 1 có luồng đào tạo; ghép cặp có người đã biết lập trình; bài luyện tập bắt buộc | `SprintPlan.md` |
 | RK-18 | Xung đột mã khi 8 người cùng làm | 2 | 2 | 4 | TB | Chia việc theo module (`04` mục 3); pull request nhỏ; review bắt buộc | NFR-37 |
-| RK-19 | Tài liệu phân tích, thiết kế lệch với mã khi yêu cầu thay đổi | 2 | 2 | 4 | TB | Cập nhật tài liệu là một mục của Definition of Done; dùng ma trận truy vết (`09`) | – |
+| RK-19 | Tài liệu phân tích, thiết kế lệch với mã khi yêu cầu thay đổi | 2 | 2 | 4 | TB | Cập nhật tài liệu là một mục của Definition of Done; dùng ma trận truy vết (`09`) | Không |
 
 ---
 
@@ -141,7 +141,7 @@ flowchart LR
 4. **RK-08**: thanh toán trùng, vượt. Xử lý bằng **giao dịch** và chống gửi lặp.
 5. **RK-17**: học công nghệ chậm. Xử lý bằng **Sprint 1** đào tạo và ghép cặp.
 
-So với v0.1: rủi ro "chọn sai nền tảng" và "thiếu dữ liệu ban đầu" đã **hết** (Q-41, Q-39 đã trả lời). Thay vào đó là rủi ro **bảo mật internet** (RK-01…RK-06).
+Rủi ro "chọn sai nền tảng" và "thiếu dữ liệu ban đầu" không còn vì Q-41, Q-39 đã trả lời. Rủi ro lớn nhất là **bảo mật internet** (RK-01…RK-06).
 
 ---
 
@@ -155,4 +155,4 @@ So với v0.1: rủi ro "chọn sai nền tảng" và "thiếu dữ liệu ban �
 | Bí mật cấu hình | Đọc từ biến môi trường; API báo lỗi khi khởi động ở production nếu còn tài khoản dùng mật khẩu mẫu của dữ liệu thử | |
 | Vận hành | Bản triển khai Vercel, Railway, Supabase | **CI tự động** và **sao lưu tự động** ra ngoài Supabase chưa làm (RK-15) |
 
-Lần rà soát bảo mật ngày 11/12/2026 cho phần rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu không phát hiện lỗ hổng mức cao hoặc trung bình; các lần rà trước ghi ở báo cáo bài tập lớn, mục 5.8.
+Lần rà soát bảo mật ngày 11/12/2026 cho phần rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu không phát hiện lỗ hổng mức cao hoặc trung bình; các lần rà trước ghi ở báo cáo dự án (`report/project-report/report.md`), mục 5.8.

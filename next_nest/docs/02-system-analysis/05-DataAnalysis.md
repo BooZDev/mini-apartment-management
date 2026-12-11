@@ -1,6 +1,6 @@
-# 05 – Phân tích dữ liệu
+# 05. Phân tích dữ liệu
 
-> Mục 5 của quy trình phân tích. **v0.2 – 27/10/2026**. Mô hình **ở mức khái niệm**: thực thể, thuộc tính quan trọng, quan hệ, vòng đời, toàn vẹn. Không có kiểu dữ liệu vật lý, SQL hay migration.
+> Mục 5 của quy trình phân tích. **v0.2, 27/10/2026**. Mô hình **ở mức khái niệm**: thực thể, thuộc tính quan trọng, quan hệ, vòng đời, toàn vẹn. Không có kiểu dữ liệu vật lý, SQL hay migration.
 > Theo yêu cầu, phân tích này **không** dựa trên lược đồ cũ trong `next_nest/supabase/`.
 
 ---
@@ -10,7 +10,7 @@
 | Mã | Thực thể | Thuộc tính quan trọng | Nguồn |
 |---|---|---|---|
 | E01 | Tài khoản | Tên đăng nhập, mật khẩu (băm), họ tên, SĐT, email, trạng thái (hoạt động / chỉ đọc / khóa), bắt buộc đổi mật khẩu | BR-03, BR-06, NFR-16 |
-| E02 | Vai trò của tài khoản | Tài khoản – vai trò (nhiều – nhiều) | BR-02 |
+| E02 | Vai trò của tài khoản | Tài khoản và vai trò (nhiều-nhiều) | BR-02 |
 | E03 | Tòa nhà / cấu hình | Tên tòa, địa chỉ, ngày thu mặc định, số ngày đến hạn thanh toán mặc định, quy tắc làm tròn | BR-10, BR-20, Q-60 |
 | E04 | Phòng | Mã phòng, tầng, diện tích, giá niêm yết, trạng thái | BR-10 |
 | E05 | Người ở | Họ tên, ngày sinh, giới tính, quê quán, SĐT, CCCD, tình trạng tạm trú, tài khoản (nếu có), đã ẩn hay chưa | BR-14, BR-16, BR-37 |
@@ -62,12 +62,12 @@ erDiagram
 
 | Quan hệ | Bội số | Quy tắc |
 |---|---|---|
-| Phòng – hợp đồng hiệu lực | Mỗi phòng có **tối đa 1** hợp đồng hiệu lực tại một thời điểm | BR-11 |
-| Hợp đồng – người ở | Mỗi hợp đồng có ≥ 1 người ở (người đứng tên luôn là một người ở) | BR-13 |
-| Phòng, kỳ – hóa đơn | Mỗi (phòng, kỳ) có **tối đa 1** hóa đơn | AC-15-05 |
-| Hóa đơn – thanh toán | 1 – n (cho trả nhiều lần) | BR-27 |
-| Người ở – tài khoản | 0..1 – 0..1 (chỉ người đứng tên được cấp tài khoản) | BR-03 |
-| Khoản thu – đơn giá | 1 – n theo ngày hiệu lực | BR-18 |
+| Phòng và hợp đồng hiệu lực | Mỗi phòng có **tối đa 1** hợp đồng hiệu lực tại một thời điểm | BR-11 |
+| Hợp đồng và người ở | Mỗi hợp đồng có ≥ 1 người ở (người đứng tên luôn là một người ở) | BR-13 |
+| Phòng, kỳ và hóa đơn | Mỗi (phòng, kỳ) có **tối đa 1** hóa đơn | AC-15-05 |
+| Hóa đơn và thanh toán | 1-n (cho trả nhiều lần) | BR-27 |
+| Người ở và tài khoản | 0..1 với 0..1 (chỉ người đứng tên được cấp tài khoản) | BR-03 |
+| Khoản thu và đơn giá | 1-n theo ngày hiệu lực | BR-18 |
 
 ---
 
@@ -76,15 +76,15 @@ erDiagram
 | Thực thể | Tạo bởi | Sửa | Kết thúc | Xóa? |
 |---|---|---|---|---|
 | Tài khoản | QT (nhân viên), hệ thống khi tạo hợp đồng (người thuê) | QT; chủ tài khoản (thông tin cá nhân) | Khóa | **Không**, chỉ khóa |
-| Phòng | QL | QL | – | Chỉ khi chưa từng có hợp đồng |
+| Phòng | QL | QL | Không | Chỉ khi chưa từng có hợp đồng |
 | Người ở | QL; NT qua yêu cầu | QL | Rời đi; **ẩn sau 1 năm** (BR-37) | Không xóa; ẩn |
 | Hợp đồng | QL, nhập từ hợp đồng giấy đã ký | Sửa lỗi nhập; đã có hóa đơn thì không đổi ngày bắt đầu, giá thuê | Kết thúc | Không |
-| Bảng giá | CN | Thêm đơn giá mới có hiệu lực; không sửa đơn giá đã dùng | – | Không |
-| Chỉ số | QL | Chỉ khi hóa đơn kỳ đó chưa phát hành (Q-51) | – | Không |
+| Bảng giá | CN | Thêm đơn giá mới có hiệu lực; không sửa đơn giá đã dùng | Không | Không |
+| Chỉ số | QL | Chỉ khi hóa đơn kỳ đó chưa phát hành (Q-51) | Không | Không |
 | Hóa đơn | Hệ thống (QL phát hành) | **Không sửa** sau phát hành; chỉ điều chỉnh | Đã thanh toán | Không |
 | Thanh toán | KT | **Không sửa** | Đã hủy (duyệt) | Không |
 | Yêu cầu | Người gửi | Người duyệt (trạng thái) | Đã duyệt / từ chối / hoàn thành | Không |
-| Nhật ký | Hệ thống | Không | – | Không |
+| Nhật ký | Hệ thống | Không | Không | Không |
 
 ---
 
@@ -92,7 +92,7 @@ erDiagram
 
 | # | Quy tắc | Căn cứ | Nơi bảo đảm |
 |---|---|---|---|
-| I-01 | Tên đăng nhập duy nhất | – | CSDL |
+| I-01 | Tên đăng nhập duy nhất | Không | CSDL |
 | I-02 | Mã phòng duy nhất | AC-06-02 | CSDL |
 | I-03 | Thời gian các hợp đồng của một phòng không giao nhau (mỗi thời điểm tối đa một hợp đồng hiệu lực) | BR-11 | CSDL và nghiệp vụ |
 | I-04 | Ngày kết thúc hợp đồng sau ngày bắt đầu | AC-07-03 | Nghiệp vụ |
@@ -130,13 +130,13 @@ erDiagram
 | Dữ liệu | Mức nhạy cảm | QT | CN | QL | KT | NT |
 |---|---|---|---|---|---|---|
 | Mật khẩu | Rất cao | Không ai đọc được | | | | |
-| CCCD, ngày sinh, quê quán | Cao | – | – | ✔ | – | Chỉ của mình |
-| Họ tên, SĐT người ở | Trung bình | – | Tổng hợp | ✔ | Tên + phòng | Họ tên người cùng phòng |
-| Hóa đơn, thanh toán | Trung bình | – | ✔ | ✔ | ✔ | Chỉ phòng mình |
-| Doanh thu, chi phí, lợi nhuận | Trung bình | – | ✔ | – | ✔ (thu chi) | – |
-| Nhật ký | Trung bình | – | ✔ | – | – | – |
+| CCCD, ngày sinh, quê quán | Cao | Không | Không | ✔ | Không | Chỉ của mình |
+| Họ tên, SĐT người ở | Trung bình | Không | Tổng hợp | ✔ | Tên + phòng | Họ tên người cùng phòng |
+| Hóa đơn, thanh toán | Trung bình | Không | ✔ | ✔ | ✔ | Chỉ phòng mình |
+| Doanh thu, chi phí, lợi nhuận | Trung bình | Không | ✔ | Không | ✔ (thu chi) | Không |
+| Nhật ký | Trung bình | Không | ✔ | Không | Không | Không |
 
-Căn cứ: BR-07…BR-09, BR-36. Ô "–" nghĩa là không có quyền.
+Căn cứ: BR-07…BR-09, BR-36. Ô "Không" nghĩa là không có quyền.
 
 ---
 
