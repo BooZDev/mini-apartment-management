@@ -100,7 +100,7 @@ function ContractFields({ room, contractId, contract }: { room: Room; contractId
       deposit: Number(read("deposit")),
       initialReadings,
     }
-    // AC-07-04: chỉ rõ từng trường bắt buộc còn thiếu
+    // Chỉ rõ từng trường bắt buộc còn thiếu
     const invalid: Record<string, string> = {}
     const need = (key: string, value: string) => {
       if (!value) invalid[key] = "Vui lòng nhập trường này"

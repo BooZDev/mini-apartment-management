@@ -24,8 +24,8 @@ import type { InvoiceAdjustment } from "@/lib/types/billing"
 const NOTE_MAX = 500
 
 /**
- * ADJ-03 duyệt phiếu điều chỉnh (hỏi xác nhận vì đổi số phải trả và không hoàn tác được, ghi chú không bắt buộc)
- * và ADJ-04 từ chối (bắt buộc lý do).
+ * Duyệt phiếu điều chỉnh (hỏi xác nhận vì đổi số phải trả và không hoàn tác được, ghi chú không bắt buộc)
+ * và từ chối (bắt buộc lý do).
  */
 export function AdjustmentDecisionDialog({
   open,

@@ -23,7 +23,7 @@ import type { Payment } from "@/lib/types/payments"
 const REASON_MIN = 5
 const REASON_MAX = 500
 
-/** PAY-05: Kế toán gửi yêu cầu hủy một phiếu thu ghi sai, chờ Quản lý hoặc Chủ nhà duyệt. */
+/** Kế toán gửi yêu cầu hủy một phiếu thu ghi sai, chờ Quản lý hoặc Chủ nhà duyệt. */
 export function RequestCancellationDialog({
   payment,
   open,

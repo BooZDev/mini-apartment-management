@@ -38,7 +38,7 @@ const DEFAULT_VALUES: UserFormInput = {
 
 const FORM_FIELDS = new Set(["username", "fullName", "phone", "email", "roles"])
 
-/** US-04: tạo tài khoản nhân viên và gán một hoặc nhiều vai trò (USR-02). */
+/** Tạo tài khoản nhân viên và gán một hoặc nhiều vai trò. */
 export function UserFormDialog({
   open,
   onOpenChange,
@@ -81,7 +81,7 @@ function UserFormDialogContent({
     const code = errorCode(err)
     const msg = errorMessage(err, "Không thể tạo tài khoản")
 
-    // AC-04-02: tên đăng nhập đã tồn tại
+    // Tên đăng nhập đã tồn tại
     if (code === "USERNAME_TAKEN") {
       setError("username", { message: msg })
       setServerError(msg)

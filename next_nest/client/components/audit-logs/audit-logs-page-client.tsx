@@ -44,7 +44,7 @@ const RANGE_ERROR_ID = "audit-range-error"
 type ActorFilter = { id: string; name: string }
 type EntityFilter = { id: string; label: string }
 
-/** US-33 (AUD-01): chỉ Chủ nhà xem nhật ký thao tác về tiền, xem và xuất dữ liệu cá nhân. */
+/** Chỉ Chủ nhà xem nhật ký thao tác về tiền, xem và xuất dữ liệu cá nhân. */
 export function AuditLogsPageClient() {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => hasAnyRole(user.roles, ["OWNER"])}>

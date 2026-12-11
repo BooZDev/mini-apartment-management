@@ -16,7 +16,6 @@ import { RoomsService } from './rooms.service';
 export class RoomsController {
   constructor(private readonly roomsService: RoomsService) {}
 
-  // ROOM-01 Danh sách phòng
   @Get()
   @ApiOperation({
     summary: 'Danh sách phòng',
@@ -26,7 +25,6 @@ export class RoomsController {
     return this.roomsService.findAll(query);
   }
 
-  // ROOM-02 Thêm phòng
   @Roles(Role.MANAGER)
   @Post()
   @ApiOperation({ summary: 'Thêm phòng', description: 'ROOM-02. Cần quyền MANAGER' })
@@ -35,7 +33,6 @@ export class RoomsController {
     return this.roomsService.create(dto, ctx);
   }
 
-  // ROOM-03 Chi tiết phòng
   @Get(':roomId')
   @ApiOperation({ summary: 'Chi tiết phòng', description: 'ROOM-03. Cần quyền MANAGER, OWNER hoặc ACCOUNTANT' })
   @ApiParam({ name: 'roomId', description: 'ID phòng' })
@@ -43,7 +40,6 @@ export class RoomsController {
     return this.roomsService.findOne(roomId);
   }
 
-  // ROOM-04 Sửa phòng, đặt hoặc bỏ bảo trì
   @Roles(Role.MANAGER)
   @Patch(':roomId')
   @ApiOperation({

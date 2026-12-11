@@ -8,7 +8,7 @@ import { SchedulerService } from './scheduler.service';
 
 @Module({
   imports: [ScheduleModule.forRoot(), BillingModule, OccupantsModule],
-  // US-34: tác vụ định kỳ cần ConfigService nên đặt cùng các tác vụ lịch khác
+  // Tác vụ định kỳ cần ConfigService nên đặt cùng các tác vụ lịch khác
   providers: [SchedulerService, NotificationEmailService, ResendEmailClient],
   exports: [SchedulerService],
 })

@@ -69,7 +69,7 @@ export class BillingCalculatorService {
   constructor(private readonly rentCycles: RentCycleService) {}
 
   /**
-   * Phòng được lập hóa đơn trong kỳ (BIL-04 bước 1): hợp đồng chưa kết thúc, bắt đầu không sau
+   * Phòng được lập hóa đơn trong kỳ: hợp đồng chưa kết thúc, bắt đầu không sau
    * ngày cuối kỳ. Phòng có cả hợp đồng cũ chưa thanh lý và hợp đồng mới thì lấy hợp đồng mới.
    */
   billableContracts(manager: EntityManager, period: string, roomId?: string) {
@@ -92,7 +92,7 @@ export class BillingCalculatorService {
     return row;
   }
 
-  // BIL-04 bước 2 đến 7: dòng hóa đơn tháng của một hợp đồng
+  // Dòng hóa đơn tháng của một hợp đồng
   async monthlyLines(manager: EntityManager, contract: BillableContract, period: string) {
     const missing: MissingData = { reasons: new Set(), items: [] };
     const firstDay = firstDayOf(period);
@@ -105,7 +105,7 @@ export class BillingCalculatorService {
         : null;
 
     const charges = await this.applicableCharges(manager, contract.id, period, cutoff);
-    // Ngày đã thu trước theo chu kỳ (BR-26) không tính tiền phòng ở hóa đơn tháng
+    // Ngày đã thu trước theo chu kỳ không tính tiền phòng ở hóa đơn tháng
     const segments = await this.rentCycles.segments(manager, contract.id, contract);
     const rentRule = this.rentRule(segments, cutoff, lastDayOf(period), period);
     const lines = await this.fixedLines(manager, contract, charges, cutoff, days, '', missing, rentRule);
@@ -166,7 +166,7 @@ export class BillingCalculatorService {
   }
 
   /**
-   * CTR-08 bước 1 đến 4: dòng hóa đơn thanh lý. Tiền phòng, khoản cố định tính cho khoảng chưa
+   * Dòng hóa đơn thanh lý. Tiền phòng, khoản cố định tính cho khoảng chưa
    * có hóa đơn tháng; điện nước từ chỉ số đã lập hóa đơn gần nhất đến chỉ số trả phòng.
    */
   async settlementLines(
@@ -352,12 +352,12 @@ export class BillingCalculatorService {
       const initial = type === MeterType.ELECTRICITY ? contract.initial_electricity_reading : contract.initial_water_reading;
       const previous = billedRow?.current_reading ?? initial;
 
-      // Thay công tơ trong các kỳ chưa lập hóa đơn, đến ngày kết thúc (MTR-03)
+      // Thay công tơ trong các kỳ chưa lập hóa đơn, đến ngày kết thúc
       const replacements = await selectRows<ReplacementRow>(
         manager,
         `select status, period, replaced_on, old_final_reading, new_start_reading
            from public.meter_replacements
-          where room_id = $1 and meter_type = $2 and status <> 'REJECTED' and period >= $3
+          where room_id = $1 and meter_type = $2 and status in ('PENDING', 'APPROVED') and period >= $3
             and replaced_on between $4::date and $5::date
           order by replaced_on`,
         [

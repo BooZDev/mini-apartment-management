@@ -29,7 +29,6 @@ export class TenantPortalService {
     private readonly tenantRequestsService: TenantRequestsService,
   ) {}
 
-  // TEN-01 Phòng của tôi
   async room(user: CurrentUser) {
     const tenant = tenantOf(user);
     const row = await selectOne<{
@@ -66,7 +65,7 @@ export class TenantPortalService {
     };
   }
 
-  // TEN-02 Hóa đơn của tôi, gồm cả hóa đơn thanh lý
+  // Hóa đơn của tôi, gồm cả hóa đơn thanh lý
   invoices(user: CurrentUser, query: MyInvoicesQueryDto) {
     return this.invoicesService.findAll(
       Object.assign(new FindInvoicesDto(), { page: query.page, pageSize: query.pageSize, status: query.status }),
@@ -74,12 +73,12 @@ export class TenantPortalService {
     );
   }
 
-  // TEN-03 Chi tiết hóa đơn của tôi: hóa đơn phòng khác trả 404
+  // Hóa đơn phòng khác trả 404
   invoice(user: CurrentUser, invoiceId: string) {
     return loadInvoice(this.dataSource.manager, invoiceId, { tenantContractId: tenantOf(user).contractId });
   }
 
-  // TEN-04 Lịch sử thanh toán, không kèm người thu
+  // Lịch sử thanh toán không kèm người thu
   payments(user: CurrentUser, query: PaginationQueryDto) {
     return this.paymentsService.findAll(
       Object.assign(new FindPaymentsDto(), { page: query.page, pageSize: query.pageSize }),
@@ -87,22 +86,19 @@ export class TenantPortalService {
     );
   }
 
-  // TEN-05 Biên lai
   receipt(user: CurrentUser, paymentId: string) {
     return loadReceipt(this.dataSource.manager, paymentId, tenantOf(user).contractId);
   }
 
-  // TEN-06 Hợp đồng của tôi: người ở chỉ có họ tên
+  // Người ở chỉ có họ tên
   contract(user: CurrentUser) {
     return this.contractsService.findView(this.dataSource.manager, tenantOf(user).contractId, 'NAME_ONLY');
   }
 
-  // TEN-07 Gửi yêu cầu
   createRequest(user: CurrentUser, dto: CreateTenantRequestDto) {
     return this.tenantRequestsService.create(user, dto);
   }
 
-  // TEN-08 Yêu cầu đã gửi
   requests(user: CurrentUser, query: PaginationQueryDto) {
     return this.tenantRequestsService.findAll(
       Object.assign(new FindTenantRequestsDto(), { page: query.page, pageSize: query.pageSize }),

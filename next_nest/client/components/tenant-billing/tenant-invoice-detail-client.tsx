@@ -84,7 +84,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </Button>
       </div>
 
-      {/* Tiêu đề hóa đơn (M18) */}
+      {/* Tiêu đề hóa đơn */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +104,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </div>
       </div>
 
-      {/* 4 thẻ tóm tắt công nợ (M18) */}
+      {/* 4 thẻ tóm tắt công nợ */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
@@ -163,7 +163,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </Card>
       </div>
 
-      {/* Bảng kê chi tiết các khoản thu (M18) */}
+      {/* Bảng kê chi tiết các khoản thu */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
@@ -236,7 +236,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Lịch sử thanh toán của hóa đơn (M18) */}
+      {/* Lịch sử thanh toán của hóa đơn */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
@@ -305,7 +305,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Phiếu hoàn tiền trả thừa của hóa đơn (TEN-03, không có người lập phiếu) */}
+      {/* Phiếu hoàn tiền trả thừa của hóa đơn (không có người lập phiếu) */}
       {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
         <Card>
           <CardHeader className="pb-3">
@@ -337,6 +337,12 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                           <span className="text-xs text-muted-foreground">
                             · {REFUND_METHOD_LABELS[refund.method] ?? refund.method}
                           </span>
+                          {/* Người thuê chỉ thấy phiếu đã hủy; chờ duyệt hủy là việc nội bộ */}
+                          {refund.status === "CANCELLED" && (
+                            <Badge variant="outline" className="h-5 rounded-md px-1.5 text-xs font-medium line-through">
+                              Đã hủy
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {isOffset ? "Ngày cấn trừ" : "Ngày hoàn"}: {formatVnDate(refund.refundedOn)}
@@ -345,7 +351,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         </p>
                         {refund.targetInvoice && (
                           <p className="text-xs text-muted-foreground">
-                            Đã trừ vào hóa đơn{" "}
+                            {refund.status === "CANCELLED" ? "Khoản cấn trừ đã hủy, không còn trừ vào hóa đơn" : "Đã trừ vào hóa đơn"}{" "}
                             <Link
                               href={`/me/invoices/${refund.targetInvoice.id}`}
                               className="font-medium text-foreground underline underline-offset-4"
@@ -359,7 +365,13 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
                         )}
                       </div>
 
-                      <span className="text-base font-semibold tabular-nums">
+                      <span
+                        className={
+                          refund.status === "CANCELLED"
+                            ? "text-base font-semibold text-muted-foreground tabular-nums line-through"
+                            : "text-base font-semibold tabular-nums"
+                        }
+                      >
                         {formatVnd(-refund.amount)}
                       </span>
                     </div>

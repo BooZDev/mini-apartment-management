@@ -3,6 +3,7 @@
 import { AlertCircle, Check, Copy, ReceiptText } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { WithdrawDialog } from "@/components/approvals/withdraw-dialog"
 import { PaymentMethodBadge, PaymentStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -18,10 +19,12 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { useCurrentUser } from "@/hooks/use-auth"
-import { usePayment } from "@/hooks/use-payments"
+import { usePayment, useWithdrawCancellationRequest } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDate, formatVnDateTime } from "@/lib/format"
-import { canRecordPayments } from "@/lib/types/auth"
+import { canDecidePaymentCancellations, canRecordPayments } from "@/lib/types/auth"
+import type { CancellationRequest } from "@/lib/types/payments"
+import { CancellationDecisionDialog } from "./cancellation-decision-dialog"
 import { RequestCancellationDialog } from "./request-cancellation-dialog"
 
 export function PaymentDetailDialog({
@@ -40,11 +43,43 @@ export function PaymentDetailDialog({
 
   const payment = paymentQuery.data
   const [showCancelRequest, setShowCancelRequest] = useState(false)
-  // PAY-05: chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
+  // Chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
   const canRequestCancel =
     canRecordPayments(user?.roles) &&
     payment?.status === "VALID" &&
     (payment.method === "CASH" || payment.method === "BANK_TRANSFER")
+
+  // Ngay trong hộp chi tiết; người gửi không tự duyệt
+  const cancellation = payment?.cancellationRequest ?? null
+  const canDecide = canDecidePaymentCancellations(user?.roles)
+  const isOwnRequest = Boolean(cancellation && user && cancellation.requestedBy.id === user.id)
+  const [decision, setDecision] = useState<"approve" | "reject">("approve")
+  const [decisionOpen, setDecisionOpen] = useState(false)
+  // Giữ yêu cầu đang quyết định để hộp không đổi nội dung khi phiếu tải lại sau lúc duyệt
+  const [decisionRequest, setDecisionRequest] = useState<CancellationRequest | null>(null)
+  const openDecision = (next: "approve" | "reject") => {
+    if (!cancellation) return
+    setDecision(next)
+    setDecisionRequest(cancellation)
+    setDecisionOpen(true)
+  }
+  // Kế toán rút lại yêu cầu hủy của mình khi còn chờ duyệt
+  const canWithdraw = canRecordPayments(user?.roles) && isOwnRequest
+  const withdrawMutation = useWithdrawCancellationRequest()
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const openWithdraw = () => {
+    withdrawMutation.reset()
+    setWithdrawOpen(true)
+  }
+  const confirmWithdraw = () => {
+    if (!cancellation) return
+    withdrawMutation.mutate(cancellation.id, {
+      onSuccess: () => {
+        toast.success(`Đã rút lại yêu cầu hủy ${cancellation.receiptNumber}`)
+        setWithdrawOpen(false)
+      },
+    })
+  }
 
   const handleCopyReceipt = async (receiptNumber: string) => {
     try {
@@ -137,7 +172,7 @@ export function PaymentDetailDialog({
               </div>
             </div>
 
-            {/* Thông tin chi tiết (API Spec mục 4.2 Payment) */}
+            {/* Thông tin chi tiết */}
             <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div className="space-y-0.5">
                 <dt className="text-xs text-muted-foreground">Mã hóa đơn</dt>
@@ -195,8 +230,91 @@ export function PaymentDetailDialog({
                     Thời điểm hủy: <span className="tabular-nums">{formatVnDateTime(payment.cancelledAt)}</span>
                   </p>
                   {payment.cancelReason && (
-                    <p className="mt-1 text-xs">
+                    <p className="mt-1 text-xs wrap-anywhere">
                       <span className="text-muted-foreground">Lý do:</span> {payment.cancelReason}
+                    </p>
+                  )}
+                  {cancellation?.status === "APPROVED" && (
+                    <dl className="mt-2 grid gap-1 border-t border-status-danger/20 pt-2 text-xs">
+                      <div>
+                        <dt className="inline text-muted-foreground">Người gửi yêu cầu: </dt>
+                        <dd className="inline">
+                          {cancellation.requestedBy.fullName},{" "}
+                          <span className="tabular-nums">{formatVnDateTime(cancellation.requestedAt)}</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-muted-foreground">Người duyệt: </dt>
+                        <dd className="inline">
+                          {cancellation.decidedBy?.fullName ?? EMPTY},{" "}
+                          <span className="tabular-nums">{formatVnDateTime(cancellation.decidedAt)}</span>
+                        </dd>
+                      </div>
+                      {cancellation.decisionNote && (
+                        <div className="wrap-anywhere">
+                          <dt className="inline text-muted-foreground">Ghi chú duyệt: </dt>
+                          <dd className="inline">{cancellation.decisionNote}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Đang chờ duyệt hủy: người duyệt quyết định ngay tại đây, không phải sang tab Yêu cầu hủy */}
+            {payment.status === "PENDING_CANCELLATION" && cancellation?.status === "PENDING" && (
+              <>
+                <Separator />
+                <div className="rounded-xl border border-status-warning/30 bg-status-warning/10 p-3 text-sm">
+                  <p className="font-semibold">Đang chờ duyệt hủy</p>
+                  <p className="mt-1 text-xs whitespace-pre-wrap wrap-anywhere">
+                    <span className="text-muted-foreground">Lý do:</span> {cancellation.reason}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {cancellation.requestedBy.fullName} gửi lúc{" "}
+                    <span className="tabular-nums">{formatVnDateTime(cancellation.requestedAt)}</span>. Phiếu vẫn
+                    được tính vào số đã trả cho đến khi được duyệt.
+                  </p>
+                  {(canDecide || canWithdraw) && (
+                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                      {canDecide && isOwnRequest && (
+                        <p className="mr-auto text-xs text-muted-foreground">Cần người khác duyệt</p>
+                      )}
+                      {canWithdraw && (
+                        <Button type="button" variant="outline" size="sm" onClick={openWithdraw}>
+                          Rút lại yêu cầu
+                        </Button>
+                      )}
+                      {canDecide && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => openDecision("reject")}>
+                          Từ chối
+                        </Button>
+                      )}
+                      {canDecide && !isOwnRequest && (
+                        <Button type="button" size="sm" onClick={() => openDecision("approve")}>
+                          Duyệt hủy
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Yêu cầu gần nhất bị từ chối: Kế toán thấy lý do trước khi gửi lại */}
+            {payment.status === "VALID" && cancellation?.status === "REJECTED" && (
+              <>
+                <Separator />
+                <div className="rounded-xl border bg-muted/40 p-3 text-xs">
+                  <p className="text-sm font-semibold">Yêu cầu hủy gần nhất bị từ chối</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {cancellation.decidedBy?.fullName ?? EMPTY} từ chối lúc{" "}
+                    <span className="tabular-nums">{formatVnDateTime(cancellation.decidedAt)}</span>
+                  </p>
+                  {cancellation.decisionNote && (
+                    <p className="mt-1 whitespace-pre-wrap wrap-anywhere">
+                      <span className="text-muted-foreground">Lý do từ chối:</span> {cancellation.decisionNote}
                     </p>
                   )}
                 </div>
@@ -228,6 +346,27 @@ export function PaymentDetailDialog({
           payment={payment}
           open={showCancelRequest}
           onOpenChange={setShowCancelRequest}
+        />
+      )}
+
+      {canWithdraw && (
+        <WithdrawDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          title={`Rút lại yêu cầu hủy ${cancellation?.receiptNumber ?? ""}?`}
+          description="Yêu cầu chuyển sang Đã rút, phiếu thu trở lại Hợp lệ và vẫn được tính vào số đã trả. Muốn hủy lại thì gửi yêu cầu mới."
+          isPending={withdrawMutation.isPending}
+          error={withdrawMutation.error}
+          onConfirm={confirmWithdraw}
+        />
+      )}
+
+      {canDecide && (
+        <CancellationDecisionDialog
+          open={decisionOpen}
+          request={decisionRequest}
+          decision={decision}
+          onOpenChange={setDecisionOpen}
         />
       )}
     </Dialog>

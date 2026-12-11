@@ -29,7 +29,7 @@ type SegmentSource = {
   rent_cycle_months: number;
 };
 
-/** Hóa đơn tiền phòng thu trước theo chu kỳ (BR-26, đặc tả mục 5.8). */
+/** Hóa đơn tiền phòng thu trước theo chu kỳ. */
 @Injectable()
 export class RentCycleService {
   private readonly logger = new Logger(RentCycleService.name);
@@ -116,7 +116,7 @@ export class RentCycleService {
       priceId: null,
     }));
 
-    // Hạn như hóa đơn tháng: ngày lập (ngày bắt đầu chu kỳ) cộng số ngày đến hạn mặc định của tòa (SET-01) lúc lập
+    // Hạn như hóa đơn tháng: ngày lập (ngày bắt đầu chu kỳ) cộng số ngày đến hạn mặc định của tòa lúc lập
     const settings = await selectOne<{ default_payment_term_days: number }>(
       manager,
       `select default_payment_term_days from public.building_settings where id = 1`,
@@ -201,7 +201,7 @@ export class RentCycleService {
   }
 
   /**
-   * Tiền phòng đã lập trên hóa đơn chu kỳ cho những ngày sau `endedOn` (CTR-08 `unusedPrepaidRent`),
+   * Tiền phòng đã lập trên hóa đơn chu kỳ cho những ngày sau `endedOn` (`unusedPrepaidRent`),
    * chỉ để đối chiếu với điều khoản hoàn tiền của hợp đồng.
    */
   async unusedPrepaidRent(manager: EntityManager, contractId: string, endedOn: string) {

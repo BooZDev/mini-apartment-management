@@ -79,7 +79,7 @@ function MeterReadingsContent() {
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState("")
   const [pendingSave, setPendingSave] = useState<PendingMeterReadingSave | null>(null)
-  // Dòng điện hoặc nước đang lập phiếu thay công tơ (MTR-03)
+  // Dòng điện hoặc nước đang lập phiếu thay công tơ
   const [replacementRow, setReplacementRow] = useState<MeterReadingRow | null>(null)
 
   const selectedPeriod = selectedPeriodValue || periodsQuery.data?.[0]?.period || ""

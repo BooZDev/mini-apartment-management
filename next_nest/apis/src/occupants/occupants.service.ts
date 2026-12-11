@@ -53,7 +53,6 @@ export class OccupantsService {
     };
   }
 
-  // OCC-01 Danh sách người ở của phòng
   async findByRoom(roomId: string, query: FindOccupantsDto, user: CurrentUser) {
     const manager = this.dataSource.manager;
     if (!(await selectOne(manager, `select 1 from public.rooms where id = $1`, [roomId]))) {
@@ -70,7 +69,6 @@ export class OccupantsService {
     return rows.map((r) => toOccupantSummary(r, visibility));
   }
 
-  // OCC-02 Thêm người ở
   create(roomId: string, dto: CreateOccupantDto, ctx: RequestContext) {
     return this.dataSource.transaction((manager) => this.createIn(manager, roomId, dto, ctx));
   }
@@ -111,7 +109,7 @@ export class OccupantsService {
     return toOccupantDetail(await this.findRow(manager, occupantId));
   }
 
-  // OCC-03 Chi tiết người ở, có ghi nhật ký xem dữ liệu cá nhân
+  // Chi tiết người ở, có ghi nhật ký xem dữ liệu cá nhân
   findOne(id: string, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const row = await this.findRow(manager, id);
@@ -125,7 +123,6 @@ export class OccupantsService {
     });
   }
 
-  // OCC-04 Sửa người ở, tình trạng tạm trú
   update(id: string, dto: UpdateOccupantDto, ctx: RequestContext) {
     return this.dataSource.transaction((manager) => this.updateIn(manager, id, dto, ctx));
   }
@@ -133,7 +130,7 @@ export class OccupantsService {
   async updateIn(manager: EntityManager, id: string, dto: UpdateOccupantDto, ctx: RequestContext) {
     if (!(await lockRow(manager, 'occupants', id))) throw new AppException('RESOURCE_NOT_FOUND');
     const before = await this.findRow(manager, id);
-    // BR-37: hồ sơ đã ẩn không nhập lại dữ liệu cá nhân
+    // Hồ sơ đã ẩn không nhập lại dữ liệu cá nhân
     if (before.is_anonymized) throw new AppException('OCCUPANT_ANONYMIZED');
 
     const changes = definedOnly({
@@ -180,7 +177,6 @@ export class OccupantsService {
     return toOccupantDetail(await this.findRow(manager, id));
   }
 
-  // OCC-05 Ghi nhận người rời đi
   moveOut(id: string, dto: MoveOutDto, ctx: RequestContext) {
     return this.dataSource.transaction((manager) => this.moveOutIn(manager, id, dto, ctx));
   }
@@ -189,7 +185,7 @@ export class OccupantsService {
     if (!(await lockRow(manager, 'occupants', id))) throw new AppException('RESOURCE_NOT_FOUND');
     const row = await this.findRow(manager, id);
 
-    // Người đứng tên rời đi thì kết thúc hợp đồng (CTR-04)
+    // Người đứng tên rời đi thì kết thúc hợp đồng
     if (row.is_primary) throw new AppException('PRIMARY_TENANT_CANNOT_MOVE_OUT');
     if (row.move_out_date) throw new AppException('OCCUPANT_ALREADY_MOVED_OUT');
     if (dto.moveOutDate < row.move_in_date) {
@@ -207,7 +203,7 @@ export class OccupantsService {
     return toOccupantDetail(await this.findRow(manager, id));
   }
 
-  // OCC-06 Xuất danh sách người ở (hợp đồng chưa kết thúc) để khai báo tạm trú
+  // Xuất danh sách người ở (hợp đồng chưa kết thúc) để khai báo tạm trú
   export(query: ExportOccupantsDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const where = new WhereBuilder().add('c.ended_on is null').add('not o.is_anonymized');

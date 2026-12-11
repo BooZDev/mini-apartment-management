@@ -29,7 +29,6 @@ export class AuthService {
     private readonly sessionService: SessionService,
   ) {}
 
-  // AUTH-01 bước 1 đến 3
   async validateUser(username: string, password: string, ip: string) {
     await this.loginAttemptsService.assertNotLocked(username, ip);
 
@@ -52,7 +51,6 @@ export class AuthService {
     return { id: account.id };
   }
 
-  // AUTH-01 bước 4
   async login(userId: string, res: Response) {
     const [row] = await updateReturning<{ session_version: number }>(
       this.dataSource.manager,
@@ -63,7 +61,6 @@ export class AuthService {
     return this.usersService.findOne(userId);
   }
 
-  // AUTH-05 Làm mới phiên
   async refresh(req: Request, res: Response) {
     const result = await this.dataSource.transaction((manager) => this.sessionService.rotate(manager, req));
 
@@ -120,14 +117,14 @@ export class AuthService {
     };
   }
 
-  // AUTH-02 Đăng xuất: phiên đã hết hạn vẫn thành công
+  // Phiên đã hết hạn vẫn thành công
   async logout(req: Request, res: Response) {
     const sessionId = this.sessionService.sessionIdOf(req);
     if (sessionId) await this.sessionService.revoke(sessionId);
     this.sessionService.clearCookies(res);
   }
 
-  // AUTH-04 Đổi mật khẩu: hủy các phiên khác, giữ phiên hiện tại
+  // Hủy các phiên khác, giữ phiên hiện tại
   async changePassword(user: CurrentUser, dto: ChangePasswordDto, res: Response) {
     const current = await selectOne<{ password_hash: string }>(
       this.dataSource.manager,

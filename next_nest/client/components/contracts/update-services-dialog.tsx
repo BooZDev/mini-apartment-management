@@ -23,7 +23,7 @@ function defaultFromPeriod(contract: Contract) {
   return current < start ? start : current > end ? end : current
 }
 
-/** CTR-05: Quản lý thay danh sách dịch vụ đăng ký từ một kỳ; kỳ đã phát hành giữ nguyên. */
+/** Quản lý thay danh sách dịch vụ đăng ký từ một kỳ; kỳ đã phát hành giữ nguyên. */
 export function UpdateServicesDialog({ contract, onClose }: { contract: Contract; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [selection, setSelection] = useState<ServiceSelection>(() =>

@@ -22,8 +22,8 @@ function CenteredPage({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Trang cần đăng nhập: chưa đăng nhập thì chuyển sang màn đăng nhập rồi quay lại (AC-01-07);
- * đang dùng mật khẩu được cấp thì chặn (AUTH-04); vai trò không phù hợp thì báo không có quyền.
+ * Trang cần đăng nhập: chưa đăng nhập thì chuyển sang màn đăng nhập rồi quay lại;
+ * đang dùng mật khẩu được cấp thì chặn; vai trò không phù hợp thì báo không có quyền.
  */
 export function AuthGate({
   breadcrumbs,

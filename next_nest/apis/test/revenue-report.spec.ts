@@ -77,7 +77,7 @@ describe('US-23: GET /api/v1/reports/revenue (PGlite integration)', () => {
       await db.exec(fs.readFileSync(path.join(migrationsDir, file), 'utf8'));
     }
 
-    // Seed tối thiểu cho US-23
+    // Seed tối thiểu cho báo cáo doanh thu
     await db.exec(`
       insert into public.users (id, username, password_hash, full_name, status, must_change_password)
       values

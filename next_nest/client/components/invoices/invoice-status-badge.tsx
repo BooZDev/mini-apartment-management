@@ -6,11 +6,13 @@ import {
   INVOICE_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
+  REFUND_STATUS_LABELS,
   type ApprovalStatus,
   type InvoiceStatus,
   type InvoiceType,
   type PaymentMethod,
   type PaymentStatus,
+  type RefundStatus,
 } from "@/lib/types/billing"
 import { STATUS_TONE, type StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
@@ -27,6 +29,13 @@ const APPROVAL_STATUS_TONES: Record<ApprovalStatus, StatusTone> = {
   PENDING: "warning",
   APPROVED: "success",
   REJECTED: "neutral",
+  WITHDRAWN: "neutral",
+}
+
+const REFUND_STATUS_TONES: Record<RefundStatus, StatusTone> = {
+  VALID: "success",
+  PENDING_CANCELLATION: "warning",
+  CANCELLED: "neutral",
 }
 
 const PAYMENT_STATUS_TONES: Record<PaymentStatus, StatusTone> = {
@@ -79,6 +88,21 @@ export function ApprovalStatusBadge({ status }: { status: ApprovalStatus }) {
       className={cn("h-6 rounded-md px-2 text-xs font-medium", toneOf(APPROVAL_STATUS_TONES, status))}
     >
       {APPROVAL_STATUS_LABELS[status] ?? status}
+    </Badge>
+  )
+}
+
+export function RefundStatusBadge({ status }: { status: RefundStatus }) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "h-6 rounded-md px-2 text-xs font-medium",
+        toneOf(REFUND_STATUS_TONES, status),
+        status === "CANCELLED" && "line-through",
+      )}
+    >
+      {REFUND_STATUS_LABELS[status] ?? status}
     </Badge>
   )
 }

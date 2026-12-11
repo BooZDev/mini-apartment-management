@@ -5,7 +5,7 @@ import { STATUS_TONE } from "@/lib/status-tone"
 import { CALCULATION_METHOD_LABELS, type InvoiceLine } from "@/lib/types/billing"
 import { cn } from "@/lib/utils"
 
-/** Bảng chi tiết các dòng khoản thu, dùng chung cho Bản xem trước (BIL-04) và Chi tiết hóa đơn (INV-02). */
+/** Bảng chi tiết các dòng khoản thu, dùng chung cho Bản xem trước và Chi tiết hóa đơn. */
 export function InvoiceLinesTable({
   lines,
   subtotal,

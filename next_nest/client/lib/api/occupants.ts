@@ -9,7 +9,7 @@ import type {
   UpdateOccupantPayload,
 } from "@/lib/types/occupants"
 
-// OCC-01: MANAGER nhận đủ trường, ACCOUNTANT chỉ tên và phòng
+// MANAGER nhận đủ trường, ACCOUNTANT chỉ tên và phòng
 export async function getRoomOccupants(
   roomId: string,
   params: { includeMovedOut?: boolean; contractId?: string } = {},
@@ -21,31 +21,29 @@ export async function getRoomOccupants(
   return res.data.data
 }
 
-// OCC-02
 export async function createOccupant(roomId: string, payload: CreateOccupantPayload): Promise<OccupantDetail> {
   const res = await api.post<ApiData<OccupantDetail>>(`/rooms/${roomId}/occupants`, payload)
   return res.data.data
 }
 
-// OCC-03: mỗi lần gọi ghi nhật ký PERSONAL_DATA_VIEWED
+// Mỗi lần gọi ghi nhật ký PERSONAL_DATA_VIEWED
 export async function getOccupant(occupantId: string): Promise<OccupantDetail> {
   const res = await api.get<ApiData<OccupantDetail>>(`/occupants/${occupantId}`)
   return res.data.data
 }
 
-// OCC-04: chỉ gửi trường cần đổi
+// Chỉ gửi trường cần đổi
 export async function updateOccupant(occupantId: string, payload: UpdateOccupantPayload): Promise<OccupantDetail> {
   const res = await api.patch<ApiData<OccupantDetail>>(`/occupants/${occupantId}`, payload)
   return res.data.data
 }
 
-// OCC-05
 export async function moveOutOccupant(occupantId: string, payload: MoveOutPayload): Promise<OccupantDetail> {
   const res = await api.post<ApiData<OccupantDetail>>(`/occupants/${occupantId}/move-out`, payload)
   return res.data.data
 }
 
-// OCC-06: ghi nhật ký PERSONAL_DATA_EXPORTED
+// Ghi nhật ký PERSONAL_DATA_EXPORTED
 export async function exportOccupants(params: { roomId?: string; includeMovedOut?: boolean } = {}): Promise<void> {
   const res = await api.get<Blob>("/occupants/export", {
     params: { roomId: params.roomId, includeMovedOut: params.includeMovedOut ?? false },
@@ -64,7 +62,6 @@ export async function exportOccupants(params: { roomId?: string; includeMovedOut
   URL.revokeObjectURL(url)
 }
 
-// TEN-01
 export async function getTenantRoom(): Promise<TenantRoom> {
   const res = await api.get<ApiData<TenantRoom>>("/me/room")
   return res.data.data

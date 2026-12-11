@@ -29,7 +29,7 @@ import { UsersService } from 'src/users/users.service';
 
 jest.setTimeout(30_000);
 
-// Đăng nhập giả: người thao tác lấy từ header, không qua JWT (giống US-27)
+// Đăng nhập giả: người thao tác lấy từ header, không qua JWT
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -81,7 +81,7 @@ const IDS = {
   contract102: '00000000-0000-4000-8000-000000000032',
 };
 
-// Chỉ nối controller và service của US-04. Không dùng UsersModule thật vì nó còn kéo theo các provider
+// Chỉ nối controller và service quản lý tài khoản. Không dùng UsersModule thật vì nó còn kéo theo các provider
 // cần ConfigService (ví dụ DefaultAccountsWarning), không liên quan đến thao tác quản lý tài khoản.
 @Module({
   imports: [TypeOrmModule.forFeature([User, UserRole])],
@@ -493,7 +493,7 @@ describe('US-04: /api/v1/users (PGlite integration)', () => {
     expect(byBoth.body.data).toHaveLength(1);
     expect(byBoth.body.data[0]).toMatchObject({ username: 'chuquanly01', roles: ['MANAGER', 'OWNER'] });
 
-    // Chưa khóa tài khoản nào bằng API: chỉ có người thuê quá 30 ngày bị khóa (BR-04)
+    // Chưa khóa tài khoản nào bằng API: chỉ có người thuê quá 30 ngày bị khóa
     const locked = await http().get('/api/v1/users').query({ status: 'LOCKED' }).set(admin).expect(200);
     expect((locked.body.data as { username: string; status: string }[]).map((u) => u.username)).toEqual(['nguoithue_p102']);
 

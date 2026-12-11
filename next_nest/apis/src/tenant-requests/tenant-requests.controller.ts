@@ -14,14 +14,12 @@ import { TenantRequestsService } from './tenant-requests.service';
 export class TenantRequestsController {
   constructor(private readonly tenantRequestsService: TenantRequestsService) {}
 
-  // REQ-01 Danh sách yêu cầu của người thuê
   @Get()
   @ApiOperation({ summary: 'Danh sách yêu cầu của người thuê', description: 'REQ-01. Cần quyền MANAGER' })
   findAll(@Query() query: FindTenantRequestsDto) {
     return this.tenantRequestsService.findAll(query);
   }
 
-  // REQ-02 Chi tiết yêu cầu
   @Get(':requestId')
   @ApiOperation({ summary: 'Chi tiết yêu cầu', description: 'REQ-02. Cần quyền MANAGER. proposedData hiển thị đầy đủ để đối chiếu' })
   @ApiParam({ name: 'requestId', description: 'ID yêu cầu' })
@@ -29,7 +27,6 @@ export class TenantRequestsController {
     return this.tenantRequestsService.findOne(requestId);
   }
 
-  // REQ-03 Duyệt yêu cầu thay đổi người ở
   @Post(':requestId/approve')
   @HttpCode(200)
   @ApiOperation({
@@ -42,7 +39,6 @@ export class TenantRequestsController {
     return this.tenantRequestsService.approve(requestId, dto, ctx);
   }
 
-  // REQ-04 Từ chối yêu cầu thay đổi người ở
   @Post(':requestId/reject')
   @HttpCode(200)
   @ApiOperation({ summary: 'Từ chối yêu cầu thay đổi người ở', description: 'REQ-04. Cần quyền MANAGER; bắt buộc ghi phản hồi' })
@@ -52,7 +48,6 @@ export class TenantRequestsController {
     return this.tenantRequestsService.reject(requestId, dto, ctx);
   }
 
-  // REQ-05 Cập nhật trạng thái yêu cầu sửa chữa
   @Patch(':requestId/status')
   @ApiOperation({
     summary: 'Cập nhật trạng thái yêu cầu sửa chữa',

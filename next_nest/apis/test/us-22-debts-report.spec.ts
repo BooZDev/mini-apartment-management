@@ -316,7 +316,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
   const toQuery = (raw: Record<string, unknown> = {}) =>
     plainToInstance(DebtsQueryDto, raw);
 
-  // AC-22-01
   it('AC-22-01: danh sách công nợ mặc định ngày 11/11/2026 sắp giảm dần theo tổng nợ', async () => {
     const res = await controller.debts(toQuery());
 
@@ -337,7 +336,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     });
   });
 
-  // AC-22-02
   it('AC-22-02: lọc overdueOnly=true chỉ giữ P103, P105, P102; tắt lọc quay lại đủ 4 phòng', async () => {
     const filtered = await controller.debts(toQuery({ overdueOnly: 'true' }));
     expect(filtered.data.map((r) => r.roomCode)).toEqual(['P103', 'P105', 'P102']);
@@ -353,7 +351,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     expect(unfiltered.data).toHaveLength(4);
   });
 
-  // AC-22-03
   it('AC-22-03: không có công nợ trả data rỗng và meta.totals bằng 0', async () => {
     contracts.forEach((c) =>
       c.invoices.forEach((inv) => {
@@ -368,7 +365,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     });
   });
 
-  // AC-22-04
   it('AC-22-04: ngày 11/11 P105 quá hạn; ngày 10/11 (đúng hạn) P105 chưa quá hạn', async () => {
     const afterDue = await controller.debts(toQuery());
     expect(afterDue.data.find((r) => r.roomCode === 'P105')?.hasOverdue).toBe(true);
@@ -378,7 +374,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     expect(onDue.data.find((r) => r.roomCode === 'P105')?.hasOverdue).toBe(false);
   });
 
-  // AC-22-05
   it('AC-22-05: hủy TT-05 chờ duyệt chưa hiện P107; duyệt hủy thì P107 xuất hiện lại', async () => {
     const p107Inv = contracts.find((c) => c.roomCode === 'P107')!.invoices[0];
     p107Inv.payments[0].status = 'PENDING_CANCELLATION';
@@ -397,7 +392,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     });
   });
 
-  // AC-22-06 & AC-22-12
   it('AC-22-06 & AC-22-12: phân quyền RPT-01 cho phép ACCOUNTANT và OWNER, chặn TENANT và MANAGER', () => {
     expect(guard.canActivate(makeRoleContext([Role.ACCOUNTANT]))).toBe(true);
     expect(guard.canActivate(makeRoleContext([Role.OWNER]))).toBe(true);
@@ -405,7 +399,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     expect(() => guard.canActivate(makeRoleContext([Role.MANAGER]))).toThrow(AppException);
   });
 
-  // AC-22-07
   it('AC-22-07: hợp đồng đã kết thúc (P102 - ENDED) vẫn hiển thị trong công nợ', async () => {
     const res = await controller.debts(toQuery());
     expect(res.data.find((r) => r.roomCode === 'P102')).toMatchObject({
@@ -416,7 +409,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     });
   });
 
-  // AC-22-08
   it('AC-22-08: phòng nhiều hóa đơn (P103) cộng đúng totalBalance và overdueBalance', async () => {
     const res = await controller.debts(toQuery());
     expect(res.data.find((r) => r.roomCode === 'P103')).toMatchObject({
@@ -428,14 +420,12 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     });
   });
 
-  // AC-22-09
   it('AC-22-09: PAID (P104), OVERPAID (P106) và PENDING_CANCELLATION đủ tiền (P108) không tạo công nợ', async () => {
     const res = await controller.debts(toQuery());
     const rooms = res.data.map((r) => r.roomCode);
     expect(rooms).not.toEqual(expect.arrayContaining(['P104', 'P106', 'P108']));
   });
 
-  // AC-22-10
   it('AC-22-10: tìm kiếm không dấu/hoa thường, sắp xếp oldestDueDate, phân trang và validate DTO', async () => {
     expect((await controller.debts(toQuery({ q: 'binh' }))).data.map((r) => r.roomCode)).toEqual(['P105']);
     expect((await controller.debts(toQuery({ q: 'p103' }))).data.map((r) => r.roomCode)).toEqual(['P103']);
@@ -463,7 +453,6 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
     expect(invalidPage.length).toBeGreaterThan(0);
   });
 
-  // AC-22-11
   it('AC-22-11: ghi nhận thanh toán cập nhật P101 (trả đủ thì biến mất) và P105 (trả một phần thì vẫn quá hạn)', async () => {
     contracts
       .find((c) => c.roomCode === 'P101')!

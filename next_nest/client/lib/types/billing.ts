@@ -14,10 +14,10 @@ export type SkipReason = "METER_REPLACEMENT_PENDING" | "MISSING_METER_READING" |
 
 export type InvoiceType = "MONTHLY" | "SETTLEMENT" | "RENT_CYCLE"
 
-/** OVERPAID: trả thừa, chờ hoàn tiền (BR-39). */
+/** OVERPAID: trả thừa, chờ hoàn tiền. */
 export type InvoiceStatus = "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "OVERPAID"
 
-/** DEPOSIT: cấn trừ tiền cọc khi thanh lý; CREDIT: cấn trừ tiền trả thừa của hóa đơn khác (REF-01). */
+/** DEPOSIT: cấn trừ tiền cọc khi thanh lý; CREDIT: cấn trừ tiền trả thừa của hóa đơn khác. */
 export type PaymentMethod = "CASH" | "BANK_TRANSFER" | "DEPOSIT" | "CREDIT"
 
 /** OFFSET: cấn trừ tiền trả thừa sang hóa đơn còn nợ khác của cùng hợp đồng. */
@@ -25,14 +25,14 @@ export type RefundMethod = "CASH" | "BANK_TRANSFER" | "OFFSET"
 
 export type PaymentStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
 
-export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED"
+export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN"
 
 export type UserRef = {
   id: string
   fullName: string
 }
 
-/** Kỳ hóa đơn (BIL-01, BIL-02, BIL-03, BIL-08). */
+/** Kỳ hóa đơn. */
 export type BillingPeriod = {
   id: string
   period: string
@@ -60,7 +60,7 @@ export type UpdateBillingPeriodPayload = {
   dueDate?: string
 }
 
-/** Thiết lập lịch thu mặc định của tòa (SET-01, SET-02). */
+/** Thiết lập lịch thu mặc định của tòa. */
 export type BillingSettings = {
   defaultBillingDay: number
   defaultPaymentTermDays: number
@@ -73,7 +73,7 @@ export type UpdateBillingSettingsPayload = {
   defaultPaymentTermDays: number
 }
 
-/** Một dòng khoản thu trong bản xem trước hoặc hóa đơn đã chụp (BIL-04, INV-02). */
+/** Một dòng khoản thu trong bản xem trước hoặc hóa đơn đã chụp. */
 export type InvoiceLine = {
   chargeTypeId: string | null
   description: string
@@ -86,7 +86,7 @@ export type InvoiceLine = {
   currentReading: number | null
   daysCharged: number | null
   daysInPeriod: number | null
-  /** Chỉ có ở bản xem trước, trên dòng MANUAL lấy từ khoản phát sinh của kỳ: id để xóa (BIL-07). */
+  /** Chỉ có ở bản xem trước, trên dòng MANUAL lấy từ khoản phát sinh của kỳ: id để xóa. */
   extraChargeId?: string
 }
 
@@ -112,7 +112,7 @@ export type InvoicePreviewSummary = {
   readyTotalAmount: number
 }
 
-/** Bản xem trước hóa đơn của kỳ (BIL-04). */
+/** Bản xem trước hóa đơn của kỳ. */
 export type InvoicePreview = {
   periodId: string
   period: string
@@ -131,13 +131,13 @@ export type IssueSkippedRoom = {
   reason: PreviewRoomStatus | SkipReason | string
 }
 
-/** Kết quả phát hành hóa đơn (BIL-05). */
+/** Kết quả phát hành hóa đơn. */
 export type IssueInvoicesResult = {
   issued: InvoiceSummary[]
   skipped: IssueSkippedRoom[]
 }
 
-/** Hóa đơn tóm tắt (INV-01, BIL-05). */
+/** Hóa đơn tóm tắt. */
 export type InvoiceSummary = {
   id: string
   code: string
@@ -155,7 +155,7 @@ export type InvoiceSummary = {
   adjustmentTotal: number
   amountDue: number
   paidAmount: number
-  /** Tiền trả thừa đã hoàn hoặc đã cấn trừ (REF-01). */
+  /** Tiền trả thừa đã hoàn hoặc đã cấn trừ. */
   refundedAmount: number
   balance: number
   /** Tiền trả thừa còn chờ hoàn. */
@@ -202,7 +202,33 @@ export type InvoicePayment = {
   cancelReason: string | null
 }
 
-/** Chi tiết hóa đơn (INV-02). */
+/** Chi tiết hóa đơn. */
+/** Phiếu hoàn: đang chờ duyệt hủy vẫn tính vào số đã hoàn, đã hủy thì không. */
+export type RefundStatus = "VALID" | "PENDING_CANCELLATION" | "CANCELLED"
+
+/** Yêu cầu hủy phiếu hoàn tiền: Kế toán gửi, Quản lý hoặc Chủ nhà duyệt. */
+export type RefundCancellationRequest = {
+  id: string
+  refundId: string
+  refundNumber: string
+  invoiceCode: string
+  amount: number
+  method: RefundMethod
+  reason: string
+  status: ApprovalStatus
+  requestedBy: UserRef
+  requestedAt: string
+  decidedBy: UserRef | null
+  decidedAt: string | null
+  decisionNote: string | null
+}
+
+export type RefundCancellationRequestsQueryParams = {
+  status?: ApprovalStatus
+  page?: number
+  pageSize?: number
+}
+
 export type InvoiceRefund = {
   id: string
   refundNumber: string
@@ -217,11 +243,16 @@ export type InvoiceRefund = {
   referenceCode: string | null
   refundedOn: string
   note: string | null
+  status: RefundStatus
+  cancelledAt: string | null
+  cancelReason: string | null
   recordedBy?: UserRef
   recordedAt: string | null
+  /** Chỉ có ở chi tiết phiếu hoàn: yêu cầu hủy gần nhất, null nếu chưa từng có. */
+  cancellationRequest?: RefundCancellationRequest | null
 }
 
-/** Phiếu hoàn tiền (REF-02, REF-03): cùng dạng với phiếu trong chi tiết hóa đơn. */
+/** Phiếu hoàn tiền: cùng dạng với phiếu trong chi tiết hóa đơn. */
 export type Refund = InvoiceRefund
 
 export type RefundsQueryParams = {
@@ -229,6 +260,7 @@ export type RefundsQueryParams = {
   contractId?: string
   roomId?: string
   method?: RefundMethod
+  status?: RefundStatus
   fromDate?: string
   toDate?: string
   page?: number
@@ -236,7 +268,7 @@ export type RefundsQueryParams = {
   sort?: string
 }
 
-/** REF-01: `targetInvoiceId` chỉ gửi khi OFFSET, `recipientName` và `referenceCode` chỉ khi trả lại người thuê. */
+/** `targetInvoiceId` chỉ gửi khi OFFSET, `recipientName` và `referenceCode` chỉ khi trả lại người thuê. */
 export type CreateRefundPayload = {
   amount: number
   method: RefundMethod
@@ -339,6 +371,12 @@ export const REFUND_METHOD_LABELS: Record<RefundMethod, string> = {
   OFFSET: "Cấn trừ sang hóa đơn khác",
 }
 
+export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  VALID: "Hợp lệ",
+  PENDING_CANCELLATION: "Chờ duyệt hủy",
+  CANCELLED: "Đã hủy",
+}
+
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   VALID: "Hợp lệ",
   PENDING_CANCELLATION: "Chờ duyệt hủy",
@@ -349,6 +387,7 @@ export const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
   PENDING: "Chờ duyệt",
   APPROVED: "Đã duyệt",
   REJECTED: "Từ chối",
+  WITHDRAWN: "Đã rút",
 }
 
 /** `YYYY-MM` thành `MM/YYYY`. */
@@ -394,7 +433,7 @@ export function addIsoDays(isoDate: string, days: number): string {
   return `${y}-${m}-${d}`
 }
 
-/** Tính ngày thu và hạn thanh toán gợi ý từ thiết lập mặc định của tòa (SET-01). */
+/** Tính ngày thu và hạn thanh toán gợi ý từ thiết lập mặc định của tòa. */
 export function suggestBillingDates(
   period: string,
   settings?: Pick<BillingSettings, "defaultBillingDay" | "defaultPaymentTermDays"> | null,

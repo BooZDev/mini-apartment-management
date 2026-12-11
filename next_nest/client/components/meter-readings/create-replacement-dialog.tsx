@@ -46,7 +46,7 @@ function readingError(value: string, emptyMessage: string) {
 }
 
 /**
- * MTR-03: Quản lý lập phiếu khi công tơ hỏng được thay mới hoặc quay vòng về 0. Mở từ dòng điện hoặc nước
+ * Quản lý lập phiếu khi công tơ hỏng được thay mới hoặc quay vòng về 0. Mở từ dòng điện hoặc nước
  * của bảng ghi chỉ số, nên ngày thay giới hạn trong kỳ đang ghi.
  */
 export function CreateReplacementDialog({

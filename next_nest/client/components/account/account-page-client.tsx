@@ -142,7 +142,7 @@ function AccountContent({ user }: { user: User }) {
   )
 }
 
-/** USR-09: tự cập nhật số điện thoại và email; họ tên do người quản lý tài khoản sửa. */
+/** Tự cập nhật số điện thoại và email; họ tên do người quản lý tài khoản sửa. */
 function ProfileForm({ user }: { user: User }) {
   const readOnly = user.status === "READ_ONLY"
   const [serverError, setServerError] = useState<string | null>(null)

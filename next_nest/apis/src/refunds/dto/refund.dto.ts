@@ -12,6 +12,13 @@ export enum RefundMethod {
   OFFSET = 'OFFSET',
 }
 
+export enum RefundStatus {
+  VALID = 'VALID',
+  // Đang có yêu cầu hủy chờ duyệt: vẫn tính vào số đã hoàn
+  PENDING_CANCELLATION = 'PENDING_CANCELLATION',
+  CANCELLED = 'CANCELLED',
+}
+
 export class CreateRefundDto {
   @ApiProperty({ description: 'Số tiền (đồng), lớn hơn 0, không vượt số trả thừa', example: 150000 })
   @IsNotEmpty({ message: 'Số tiền không được để trống' })
@@ -78,6 +85,11 @@ export class FindRefundsDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(RefundMethod, { message: 'Cách hoàn tiền không hợp lệ' })
   method?: RefundMethod;
+
+  @ApiPropertyOptional({ description: 'Trạng thái phiếu', enum: RefundStatus })
+  @IsOptional()
+  @IsEnum(RefundStatus, { message: 'Trạng thái phiếu không hợp lệ' })
+  status?: RefundStatus;
 
   @ApiPropertyOptional({ description: 'Từ ngày hoàn tiền', example: '2026-12-01' })
   @IsOptional()

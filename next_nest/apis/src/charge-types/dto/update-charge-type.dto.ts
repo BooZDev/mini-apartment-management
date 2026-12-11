@@ -14,7 +14,7 @@ import { CalculationMethod } from '../enums/calculation-method.enum';
 
 const INVALID_NAME = { message: 'Hãy nhập vào 1 tên khoản thu hợp lệ!' };
 
-// CHG-03: cách tính, loại công tơ chỉ đổi được khi khoản thu chưa dùng trong hóa đơn
+// Cách tính, loại công tơ chỉ đổi được khi khoản thu chưa dùng trong hóa đơn
 export class UpdateChargeTypeDto {
   @ApiPropertyOptional({ description: 'Tên khoản thu, 1 đến 50 ký tự', example: 'Gửi xe máy' })
   @IsOptionalNotNull()

@@ -93,7 +93,6 @@ export class RoomsService {
     private readonly auditLogsService: AuditLogsService,
   ) {}
 
-  // ROOM-01 Danh sách phòng
   async findAll(query: FindRoomsDto) {
     const where = new WhereBuilder();
     where.param(vnToday());
@@ -118,14 +117,13 @@ export class RoomsService {
     return new Paginated(rows.map(toRoomResponse), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // ROOM-03 Chi tiết phòng
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<RoomRow>(manager, `${ROOM_SELECT} where r.id = $2`, [vnToday(), id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toRoomResponse(row);
   }
 
-  // ROOM-02 Thêm phòng, ghi nhật ký trong cùng giao dịch (BR-36)
+  // Thêm phòng, ghi nhật ký trong cùng giao dịch
   async create(dto: CreateRoomDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const values = {
@@ -148,14 +146,13 @@ export class RoomsService {
     });
   }
 
-  // ROOM-04 Sửa phòng, đặt hoặc bỏ bảo trì
   async update(id: string, dto: UpdateRoomDto, ctx: RequestContext) {
     if (dto.status !== undefined) throw new AppException('READ_ONLY_FIELD', [
       { field: 'status', code: 'READ_ONLY_FIELD', message: 'Trạng thái phòng do hợp đồng quyết định' },
     ]);
 
     return this.dataSource.transaction(async (manager) => {
-      // Khóa phòng để nhập hợp đồng (CTR-02) không chen vào giữa lúc kiểm tra và lúc ghi
+      // Khóa phòng để nhập hợp đồng không chen vào giữa lúc kiểm tra và lúc ghi
       if (!(await lockRow(manager, 'rooms', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const room = await manager.getRepository(Room).findOneByOrFail({ id });
 

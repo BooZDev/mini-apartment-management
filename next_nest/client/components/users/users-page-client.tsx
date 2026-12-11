@@ -328,7 +328,7 @@ function UsersContent({ currentUser }: { currentUser: User }) {
                   </TableRow>
                 ) : (
                   users.map((user) => {
-                    // USR-05 không áp dụng cho tài khoản người thuê (TENANT_ACCOUNT_NOT_EDITABLE)
+                    // Không áp dụng cho tài khoản người thuê (TENANT_ACCOUNT_NOT_EDITABLE)
                     const isTenant = user.roles.includes("TENANT") || user.tenant !== null
                     return (
                       <TableRow key={user.id} className="hover:bg-muted/40">

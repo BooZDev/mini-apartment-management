@@ -12,7 +12,6 @@ import { ExpensesService } from './expenses.service';
 export class ExpensesController {
   constructor(private readonly expensesService: ExpensesService) {}
 
-  // EXP-01 Danh sách loại chi
   @Roles(Role.OWNER, Role.ACCOUNTANT)
   @Get('expense-categories')
   @ApiOperation({ summary: 'Danh sách loại chi', description: 'EXP-01. Cần quyền OWNER hoặc ACCOUNTANT' })
@@ -20,7 +19,6 @@ export class ExpensesController {
     return this.expensesService.findCategories();
   }
 
-  // EXP-02 Thêm loại chi
   @Roles(Role.OWNER)
   @Post('expense-categories')
   @ApiOperation({ summary: 'Thêm loại chi', description: 'EXP-02. Cần quyền OWNER' })
@@ -29,7 +27,6 @@ export class ExpensesController {
     return this.expensesService.createCategory(dto);
   }
 
-  // EXP-03 Danh sách khoản chi
   @Roles(Role.ACCOUNTANT, Role.OWNER)
   @Get('expenses')
   @ApiOperation({ summary: 'Danh sách khoản chi', description: 'EXP-03. Cần quyền ACCOUNTANT hoặc OWNER' })
@@ -37,7 +34,6 @@ export class ExpensesController {
     return this.expensesService.findAll(query);
   }
 
-  // EXP-04 Ghi khoản chi
   @Roles(Role.ACCOUNTANT)
   @Post('expenses')
   @ApiOperation({ summary: 'Ghi khoản chi', description: 'EXP-04. Cần quyền ACCOUNTANT' })

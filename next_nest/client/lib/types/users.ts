@@ -1,9 +1,9 @@
 import type { Role, User } from "@/lib/types/auth"
 
-// USR-01..USR-05: User dùng chung khuôn với AUTH-03
+// User dùng chung khuôn với thông tin người dùng hiện tại
 export type { User }
 
-/** Vai trò nhân viên gán được ở USR-02, USR-05 (không có TENANT). */
+/** Vai trò nhân viên gán được khi tạo tài khoản hoặc gán lại vai trò (không có TENANT). */
 export type StaffRole = Exclude<Role, "TENANT">
 
 export const STAFF_ROLES = ["SYSTEM_ADMIN", "OWNER", "MANAGER", "ACCOUNTANT"] as const satisfies readonly StaffRole[]
@@ -19,7 +19,6 @@ export type UsersQueryParams = {
 
 export type UserSortField = "username" | "fullName" | "createdAt" | "lastLoginAt"
 
-// USR-02
 export type CreateUserPayload = {
   username: string
   fullName: string
@@ -28,25 +27,23 @@ export type CreateUserPayload = {
   roles: StaffRole[]
 }
 
-// USR-02: mật khẩu tạm chỉ trả một lần
+// Mật khẩu tạm chỉ trả một lần
 export type CreateUserResult = {
   user: User
   temporaryPassword: string
 }
 
-// USR-04: chỉ gửi trường cần đổi, null để xóa SĐT hoặc email
+// Chỉ gửi trường cần đổi, null để xóa SĐT hoặc email
 export type UpdateUserPayload = {
   fullName?: string
   phone?: string | null
   email?: string | null
 }
 
-// USR-06, USR-07
 export type LockUserPayload = {
   reason?: string | null
 }
 
-// USR-05
 export type UpdateRolesPayload = {
   roles: StaffRole[]
 }
@@ -62,7 +59,7 @@ export const USER_STATUS_OPTIONS = (Object.keys(USER_STATUS_LABELS) as User["sta
   label: USER_STATUS_LABELS[value],
 }))
 
-// USR-08: mật khẩu tạm chỉ trả một lần
+// Mật khẩu tạm chỉ trả một lần
 export type ResetPasswordResult = {
   temporaryPassword: string
 }

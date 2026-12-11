@@ -3,8 +3,8 @@ import { DEMO_HASH, DEMO_PASSWORD, startAuthApp, type AuthApp } from './support/
 const U = { admin: '00000000-0000-4000-8000-000000000101', accountant: '00000000-0000-4000-8000-000000000103' };
 
 /**
- * TC-04-21, TC-04-38 cần đăng nhập thật (cookie, phiên trong CSDL): tài khoản mới phải đổi mật khẩu tạm,
- * tài khoản bị khóa không đăng nhập được. Các ca còn lại của US-04 ở us-04-users.spec.ts.
+ * Các ca cần đăng nhập thật (cookie, phiên trong CSDL): tài khoản mới phải đổi mật khẩu tạm,
+ * tài khoản bị khóa không đăng nhập được. Các ca còn lại ở us-04-users.spec.ts.
  */
 describe('US-04: đăng nhập tài khoản nhân viên mới và tài khoản bị khóa (đăng nhập, phiên thật trên PGlite)', () => {
   let t: AuthApp;

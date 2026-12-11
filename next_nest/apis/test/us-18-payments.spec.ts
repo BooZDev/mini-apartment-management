@@ -13,6 +13,7 @@ import type { AppException } from 'src/common/exceptions/app.exception';
 import { createValidationPipe } from 'src/common/pipes/validation.pipe';
 import { addDays, compactDate, vnToday } from 'src/common/utils/date.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreatePaymentDto, PaymentMethod } from 'src/payments/dto/payment.dto';
 import { PaymentsController } from 'src/payments/payments.controller';
 import { PaymentsService } from 'src/payments/payments.service';
@@ -88,7 +89,7 @@ describe('US-18: ghi nhận thanh toán (PGlite)', () => {
       transaction: (work: (manager: unknown) => Promise<unknown>) =>
         db.transaction((tx) => work({ query: (sql: string, params?: unknown[]) => rows(tx, sql, params) })),
     } as unknown as DataSource;
-    service = new PaymentsService(source, new AuditLogsService(source), new IdempotencyService(source));
+    service = new PaymentsService(source, new AuditLogsService(source), new IdempotencyService(source), new NotificationsService(source));
   });
 
   afterAll(async () => {

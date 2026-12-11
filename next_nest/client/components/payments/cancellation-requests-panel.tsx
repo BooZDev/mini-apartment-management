@@ -2,6 +2,8 @@
 
 import { ChevronLeft, ChevronRight, FileX2 } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
+import { WithdrawDialog } from "@/components/approvals/withdraw-dialog"
 import { ApprovalStatusBadge } from "@/components/invoices/invoice-status-badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -9,10 +11,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useCancellationRequests } from "@/hooks/use-payments"
+import { useCancellationRequests, useWithdrawCancellationRequest } from "@/hooks/use-payments"
 import { errorMessage } from "@/lib/api"
 import { EMPTY, formatVnd, formatVnDateTime } from "@/lib/format"
-import { canDecidePaymentCancellations, type User } from "@/lib/types/auth"
+import { canDecidePaymentCancellations, canRecordPayments, type User } from "@/lib/types/auth"
 import { APPROVAL_STATUS_LABELS, type ApprovalStatus } from "@/lib/types/billing"
 import type { CancellationRequest } from "@/lib/types/payments"
 import { CancellationDecisionDialog } from "./cancellation-decision-dialog"
@@ -22,11 +24,12 @@ const STATUS_OPTIONS: { value: ApprovalStatus | typeof ALL_VALUE; label: string 
   { value: "PENDING", label: APPROVAL_STATUS_LABELS.PENDING },
   { value: "APPROVED", label: APPROVAL_STATUS_LABELS.APPROVED },
   { value: "REJECTED", label: APPROVAL_STATUS_LABELS.REJECTED },
+  { value: "WITHDRAWN", label: APPROVAL_STATUS_LABELS.WITHDRAWN },
   { value: ALL_VALUE, label: "Tất cả trạng thái" },
 ]
 const COLUMN_COUNT = 6
 
-/** US-20 (PAY-06): danh sách yêu cầu hủy phiếu thu; Quản lý, Chủ nhà duyệt hoặc từ chối, Kế toán theo dõi. */
+/** Danh sách yêu cầu hủy phiếu thu; Quản lý, Chủ nhà duyệt hoặc từ chối, Kế toán theo dõi. */
 export function CancellationRequestsPanel({
   user,
   onOpenPayment,
@@ -35,6 +38,8 @@ export function CancellationRequestsPanel({
   onOpenPayment: (paymentId: string) => void
 }) {
   const canDecide = canDecidePaymentCancellations(user.roles)
+  // Kế toán rút lại yêu cầu của mình khi còn chờ duyệt
+  const canWithdraw = canRecordPayments(user.roles)
   const [status, setStatus] = useState<string>("PENDING")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -44,6 +49,23 @@ export function CancellationRequestsPanel({
   const openDecision = (request: CancellationRequest, decision: "approve" | "reject") => {
     setTarget({ request, decision })
     setDecisionOpen(true)
+  }
+  const withdrawMutation = useWithdrawCancellationRequest()
+  const [withdrawTarget, setWithdrawTarget] = useState<CancellationRequest | null>(null)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const openWithdraw = (request: CancellationRequest) => {
+    withdrawMutation.reset()
+    setWithdrawTarget(request)
+    setWithdrawOpen(true)
+  }
+  const confirmWithdraw = () => {
+    if (!withdrawTarget) return
+    withdrawMutation.mutate(withdrawTarget.id, {
+      onSuccess: () => {
+        toast.success(`Đã rút lại yêu cầu hủy ${withdrawTarget.receiptNumber}`)
+        setWithdrawOpen(false)
+      },
+    })
   }
 
   const query = useCancellationRequests({
@@ -179,24 +201,33 @@ export function CancellationRequestsPanel({
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        {canDecide && request.status === "PENDING" ? (
+                        {request.status === "PENDING" && (canDecide || (canWithdraw && isOwnRequest)) ? (
                           <div className="flex flex-col items-end gap-1.5">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => openDecision(request, "reject")}
-                              >
-                                Từ chối
-                              </Button>
-                              {!isOwnRequest && (
+                            <div className="flex flex-wrap justify-end gap-2">
+                              {canWithdraw && isOwnRequest && (
+                                <Button type="button" variant="outline" size="sm" onClick={() => openWithdraw(request)}>
+                                  Rút lại
+                                </Button>
+                              )}
+                              {canDecide && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openDecision(request, "reject")}
+                                >
+                                  Từ chối
+                                </Button>
+                              )}
+                              {canDecide && !isOwnRequest && (
                                 <Button type="button" size="sm" onClick={() => openDecision(request, "approve")}>
                                   Duyệt
                                 </Button>
                               )}
                             </div>
-                            {isOwnRequest && <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>}
+                            {canDecide && isOwnRequest && (
+                              <p className="text-xs text-muted-foreground">Cần người khác duyệt</p>
+                            )}
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">{EMPTY}</span>
@@ -261,6 +292,18 @@ export function CancellationRequestsPanel({
           </div>
         )}
       </div>
+
+      {canWithdraw && (
+        <WithdrawDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          title={`Rút lại yêu cầu hủy ${withdrawTarget?.receiptNumber ?? ""}?`}
+          description="Yêu cầu chuyển sang Đã rút, phiếu thu trở lại Hợp lệ và vẫn được tính vào số đã trả. Muốn hủy lại thì gửi yêu cầu mới."
+          isPending={withdrawMutation.isPending}
+          error={withdrawMutation.error}
+          onConfirm={confirmWithdraw}
+        />
+      )}
 
       <CancellationDecisionDialog
         open={decisionOpen}

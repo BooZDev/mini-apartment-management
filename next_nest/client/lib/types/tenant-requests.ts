@@ -20,7 +20,7 @@ const STATUS_LABELS: Record<TenantRequestStatus, string> = {
   DONE: "Hoàn thành",
 }
 
-/** Nhãn trạng thái theo loại: yêu cầu sửa chữa dùng "Từ chối" (Q-55), thay đổi người ở dùng "Đã từ chối". */
+/** Nhãn trạng thái theo loại: yêu cầu sửa chữa dùng "Từ chối", thay đổi người ở dùng "Đã từ chối". */
 export function requestStatusLabel(type: TenantRequestType | null, status: TenantRequestStatus): string {
   if (status === "REJECTED" && type !== "OCCUPANT_CHANGE") return "Từ chối"
   return STATUS_LABELS[status] ?? status

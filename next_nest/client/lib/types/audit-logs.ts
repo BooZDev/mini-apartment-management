@@ -5,7 +5,7 @@ export type AuditActor = {
   fullName: string
 }
 
-/** AUD-01: một mục nhật ký, chỉ đọc. */
+/** Một mục nhật ký, chỉ đọc. */
 export type AuditLog = {
   id: string
   occurredAt: string
@@ -39,10 +39,16 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PAYMENT_CANCELLATION_REQUESTED: "Yêu cầu hủy thanh toán",
   PAYMENT_CANCELLED: "Duyệt hủy thanh toán",
   PAYMENT_CANCELLATION_REJECTED: "Từ chối hủy thanh toán",
+  PAYMENT_CANCELLATION_WITHDRAWN: "Rút lại yêu cầu hủy thanh toán",
   ADJUSTMENT_CREATED: "Tạo phiếu điều chỉnh",
   ADJUSTMENT_APPROVED: "Duyệt phiếu điều chỉnh",
   ADJUSTMENT_REJECTED: "Từ chối phiếu điều chỉnh",
+  ADJUSTMENT_WITHDRAWN: "Rút lại phiếu điều chỉnh",
   REFUND_CREATED: "Hoàn tiền cho người thuê",
+  REFUND_CANCELLATION_REQUESTED: "Yêu cầu hủy phiếu hoàn tiền",
+  REFUND_CANCELLED: "Duyệt hủy phiếu hoàn tiền",
+  REFUND_CANCELLATION_REJECTED: "Từ chối hủy phiếu hoàn tiền",
+  REFUND_CANCELLATION_WITHDRAWN: "Rút lại yêu cầu hủy phiếu hoàn tiền",
   EXTRA_CHARGE_CREATED: "Thêm khoản phát sinh",
   EXTRA_CHARGE_DELETED: "Xóa khoản phát sinh",
   BILLING_PERIOD_DELETED: "Xóa kỳ thu",
@@ -66,6 +72,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   METER_REPLACEMENT_CREATED: "Tạo yêu cầu thay công tơ",
   METER_REPLACEMENT_APPROVED: "Duyệt thay công tơ",
   METER_REPLACEMENT_REJECTED: "Từ chối thay công tơ",
+  METER_REPLACEMENT_WITHDRAWN: "Rút lại phiếu thay công tơ",
   USER_CREATED: "Tạo tài khoản",
   USER_ROLES_CHANGED: "Đổi vai trò tài khoản",
   USER_LOCKED: "Khóa tài khoản",
@@ -73,7 +80,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PASSWORD_RESET: "Đặt lại mật khẩu",
 }
 
-/** Nhóm hành động cho ô lọc: thao tác về tiền, dữ liệu cá nhân (BR-36) rồi các nhóm còn lại. */
+/** Nhóm hành động cho ô lọc: thao tác về tiền, dữ liệu cá nhân rồi các nhóm còn lại. */
 export const AUDIT_ACTION_GROUPS: { label: string; actions: string[] }[] = [
   {
     label: "Thao tác về tiền",
@@ -86,10 +93,16 @@ export const AUDIT_ACTION_GROUPS: { label: string; actions: string[] }[] = [
       "PAYMENT_CANCELLATION_REQUESTED",
       "PAYMENT_CANCELLED",
       "PAYMENT_CANCELLATION_REJECTED",
+      "PAYMENT_CANCELLATION_WITHDRAWN",
       "ADJUSTMENT_CREATED",
       "ADJUSTMENT_APPROVED",
       "ADJUSTMENT_REJECTED",
+      "ADJUSTMENT_WITHDRAWN",
       "REFUND_CREATED",
+      "REFUND_CANCELLATION_REQUESTED",
+      "REFUND_CANCELLED",
+      "REFUND_CANCELLATION_REJECTED",
+      "REFUND_CANCELLATION_WITHDRAWN",
       "EXTRA_CHARGE_CREATED",
       "EXTRA_CHARGE_DELETED",
       "BILLING_PERIOD_DELETED",
@@ -116,6 +129,7 @@ export const AUDIT_ACTION_GROUPS: { label: string; actions: string[] }[] = [
       "METER_REPLACEMENT_CREATED",
       "METER_REPLACEMENT_APPROVED",
       "METER_REPLACEMENT_REJECTED",
+      "METER_REPLACEMENT_WITHDRAWN",
     ],
   },
   { label: "Tài khoản", actions: ["USER_CREATED", "USER_ROLES_CHANGED", "USER_LOCKED", "USER_UNLOCKED", "PASSWORD_RESET"] },

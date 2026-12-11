@@ -13,7 +13,6 @@ import { MeterReadingsService } from './meter-readings.service';
 export class MeterReadingsController {
   constructor(private readonly meterReadingsService: MeterReadingsService) {}
 
-  // MTR-01 Bảng chỉ số của một kỳ
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({
@@ -24,7 +23,6 @@ export class MeterReadingsController {
     return this.meterReadingsService.findAll(query);
   }
 
-  // MTR-02 Ghi chỉ số nhiều phòng một lần
   @Roles(Role.MANAGER)
   @Put()
   @ApiOperation({

@@ -34,7 +34,6 @@ export class SettlementService {
     private readonly rentCycles: RentCycleService,
   ) {}
 
-  // CTR-08 Xem trước thanh lý, không lưu gì
   async preview(id: string, dto: SettlementPreviewDto) {
     const result = await this.compute(this.dataSource.manager, id, dto);
     return {
@@ -52,7 +51,7 @@ export class SettlementService {
     };
   }
 
-  // CTR-04 Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc trong một giao dịch
+  // Kết thúc hợp đồng, thanh lý, cấn trừ tiền cọc trong một giao dịch
   end(id: string, dto: EndContractDto, ctx: RequestContext, idempotencyKey?: string) {
     return this.idempotencyService.run(
       { key: idempotencyKey, required: false, userId: ctx.user.id, endpoint: `POST /contracts/${id}/end`, payload: dto, status: 200 },
@@ -150,7 +149,7 @@ export class SettlementService {
     );
   }
 
-  /** CTR-08 quy tắc tính, dùng chung cho xem trước và kết thúc. */
+  /** Quy tắc tính, dùng chung cho xem trước và kết thúc. */
   private async compute(manager: EntityManager, id: string, dto: SettlementPreviewDto) {
     const contract = await manager.getRepository(Contract).findOneBy({ id });
     if (!contract) throw new AppException('RESOURCE_NOT_FOUND');

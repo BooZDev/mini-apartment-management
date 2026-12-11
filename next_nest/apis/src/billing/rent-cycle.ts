@@ -1,4 +1,4 @@
-// Tiền phòng thu trước theo chu kỳ nhiều tháng (BR-26, đặc tả API mục 5.8). Chỉ là phép tính, không đọc CSDL.
+// Tiền phòng thu trước theo chu kỳ nhiều tháng. Chỉ là phép tính, không đọc CSDL.
 import { addDays, addPeriods, daysBetween, daysInPeriod, firstDayOf, lastDayOf, periodOf } from 'src/common/utils/date.util';
 import { lineAmount } from './billing-math';
 

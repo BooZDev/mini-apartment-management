@@ -3,7 +3,7 @@ import type { DebtReportQuery, DebtRow, DebtTotals } from "@/lib/types/debt-repo
 
 export type DebtReportPage = Paginated<DebtRow> & { meta: Paginated<DebtRow>["meta"] & { totals?: DebtTotals } }
 
-/** RPT-01: Công nợ theo phòng (`ACCOUNTANT`, `OWNER`). */
+/** Công nợ theo phòng (`ACCOUNTANT`, `OWNER`). */
 export async function getDebtReport(params: DebtReportQuery = {}): Promise<DebtReportPage> {
   const res = await api.get<DebtReportPage>("/reports/debts", {
     params: { ...params, q: params.q?.trim() || undefined, overdueOnly: params.overdueOnly || undefined },
@@ -11,7 +11,7 @@ export async function getDebtReport(params: DebtReportQuery = {}): Promise<DebtR
   return res.data
 }
 
-/** RPT-05: Xuất công nợ ra Excel, cùng bộ lọc và thứ tự với màn hình (không phân trang). */
+/** Xuất công nợ ra Excel, cùng bộ lọc và thứ tự với màn hình (không phân trang). */
 export async function exportDebtReport(params: Pick<DebtReportQuery, "q" | "overdueOnly" | "sort">) {
   const res = await api.get<Blob>("/reports/debts/export", {
     params: { sort: params.sort, q: params.q?.trim() || undefined, overdueOnly: params.overdueOnly || undefined },

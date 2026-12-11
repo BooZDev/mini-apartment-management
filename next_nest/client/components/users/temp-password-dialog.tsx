@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-/** Mật khẩu tạm vừa cấp (USR-02) hoặc vừa đặt lại (USR-08). */
+/** Mật khẩu tạm vừa cấp hoặc vừa đặt lại. */
 export type TempPasswordInfo = {
   kind: "created" | "reset"
   /** Tên hiển thị của tài khoản, ví dụ "quanly02 (Lê Văn Bình)". */

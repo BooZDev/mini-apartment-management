@@ -22,6 +22,7 @@ const CONSTRAINT_CODES: Record<string, ErrorCode> = {
   payment_cancellation_requests_pending_uk: 'CANCELLATION_ALREADY_PENDING',
   expense_categories_name_uk: 'CATEGORY_NAME_TAKEN',
   meter_replacements_active_uk: 'METER_REPLACEMENT_EXISTS',
+  refund_cancellation_requests_pending_uk: 'REFUND_CANCELLATION_ALREADY_PENDING',
 };
 
 // Trigger báo các mã này nghĩa là máy chủ ghi sai: lỗi lập trình, trả 500

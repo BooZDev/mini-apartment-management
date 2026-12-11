@@ -220,7 +220,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
         </div>
       </div>
 
-      {/* Ghi chú xem trước không lưu (AC-15-06) */}
+      {/* Ghi chú xem trước không lưu */}
       <Alert>
         <Info className="size-4" />
         <AlertDescription>
@@ -229,7 +229,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
         </AlertDescription>
       </Alert>
 
-      {/* Kết quả sau khi vừa phát hành (BIL-05) */}
+      {/* Kết quả sau khi vừa phát hành */}
       {lastIssueResult && (
         <Alert className="border-status-success/30 bg-status-success/10">
           <CheckCircle2 className="size-4 text-status-success" />
@@ -309,7 +309,7 @@ function BillingPreviewContent({ periodId }: { periodId: string }) {
         </Card>
       </div>
 
-      {/* Cảnh báo chi tiết các phòng thiếu dữ liệu (AC-15-04) */}
+      {/* Cảnh báo chi tiết các phòng thiếu dữ liệu */}
       {skippedRooms.length > 0 && (
         <Alert className="border-status-warning/30 bg-status-warning/10">
           <AlertTriangle className="size-4 text-status-warning" />

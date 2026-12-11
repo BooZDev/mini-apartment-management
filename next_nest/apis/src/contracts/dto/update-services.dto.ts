@@ -4,7 +4,7 @@ import { ArrayMaxSize, IsArray, IsNotEmpty, ValidateNested } from 'class-validat
 import { IsPeriod, UniqueBy } from 'src/common/decorators/validators.decorator';
 import { ContractServiceInputDto } from './create-contract.dto';
 
-// CTR-05: thay danh sách cũ từ kỳ fromPeriod; kỳ đã phát hành không đổi
+// Thay danh sách cũ từ kỳ fromPeriod; kỳ đã phát hành không đổi
 export class UpdateServicesDto {
   @ApiProperty({ description: 'Dịch vụ đăng ký, không trùng khoản thu', type: [ContractServiceInputDto] })
   @IsArray({ message: 'Danh sách dịch vụ không hợp lệ' })

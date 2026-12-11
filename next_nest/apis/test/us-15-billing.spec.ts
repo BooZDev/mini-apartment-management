@@ -515,7 +515,7 @@ describe('US-15: lập và phát hành hóa đơn tháng (PGlite)', () => {
     });
 
     it('AC-15-18 (a): thiết lập ngày thu 31 thì tháng 2/2027 lấy ngày 28, hạn 10/03; kỳ đã tạo không đổi', async () => {
-      // SET-02 lưu thiết lập; ở đây ghi thẳng vào bảng
+      // Lưu thiết lập; ở đây ghi thẳng vào bảng
       await db.query(
         `update public.building_settings set default_billing_day = 31, default_payment_term_days = 10, updated_by = $1`,
         [IDS.accountant],

@@ -37,7 +37,7 @@ const FIELD_IDS: Record<Field, string> = {
   note: "refund-note",
 }
 
-/** REF-01: Kế toán xử lý tiền trả thừa của hóa đơn đang xem, trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác. */
+/** Kế toán xử lý tiền trả thừa của hóa đơn đang xem, trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác. */
 export function CreateRefundDialog({
   open,
   onOpenChange,
@@ -56,7 +56,7 @@ export function CreateRefundDialog({
 
 function CreateRefundDialogBody({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const mutation = useCreateRefund()
-  // Sinh Idempotency-Key mới mỗi lần mở hộp (API Spec mục 2.7); hộp được dựng lại mỗi lần mở
+  // Sinh Idempotency-Key mới mỗi lần mở hộp; hộp được dựng lại mỗi lần mở
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey)
   const [method, setMethod] = useState<RefundMethod>("CASH")
   const [targetId, setTargetId] = useState("")

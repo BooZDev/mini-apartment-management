@@ -77,7 +77,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  /* Biểu đồ doanh thu (RPT-02): xanh dương, cam, xanh lục thương hiệu; đã kiểm tra phân biệt được
+  /* Biểu đồ doanh thu: xanh dương, cam, xanh lục thương hiệu; đã kiểm tra phân biệt được
      cả khi mù màu, trên nền trắng và nền tối */
   --chart-collected: #257de0;
   --chart-refund: #f47230;

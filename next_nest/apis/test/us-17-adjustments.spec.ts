@@ -5,6 +5,7 @@ import { ApprovalStatus } from 'src/adjustments/dto/adjustment.dto';
 import type { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { Role } from 'src/auth/enums/role.enum';
 import type { RequestContext } from 'src/common/decorators/request-context.decorator';
+import type { NotificationsService } from 'src/notifications/notifications.service';
 import { UserStatus } from 'src/users/enums/user-status.enum';
 
 function makeCtx(id: string, username: string, roles: Role[]): RequestContext {
@@ -52,8 +53,13 @@ describe('US-17: Lập và duyệt phiếu điều chỉnh hóa đơn', () => {
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
     const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
-    const service = new AdjustmentsService(dataSource, auditLogsService as unknown as AuditLogsService);
-    return { service, query, auditLogsService };
+    const notificationsService = { create: jest.fn().mockResolvedValue(undefined), createForRoles: jest.fn().mockResolvedValue(undefined) };
+    const service = new AdjustmentsService(
+      dataSource,
+      auditLogsService as unknown as AuditLogsService,
+      notificationsService as unknown as NotificationsService,
+    );
+    return { service, query, auditLogsService, notificationsService };
   }
 
   it('Kế toán lập phiếu điều chỉnh hợp lệ ở trạng thái PENDING và ghi nhật ký ADJUSTMENT_CREATED (AC-17-01)', async () => {
@@ -175,5 +181,92 @@ describe('US-17: Lập và duyệt phiếu điều chỉnh hóa đơn', () => {
     expect(res.data).toHaveLength(1);
     expect(res.meta).toEqual({ page: 1, pageSize: 20, totalItems: 1, totalPages: 1 });
     expect(query).toHaveBeenCalledWith(expect.stringContaining('a.status = $1'), ['PENDING', 'inv-1', 20, 0]);
+  });
+  describe('Rút lại phiếu đang chờ duyệt', () => {
+    it('người lập rút phiếu PENDING -> WITHDRAWN, ghi nhật ký ADJUSTMENT_WITHDRAWN', async () => {
+      const { service, query, auditLogsService } = setup();
+      const withdrawn = { ...PENDING_ROW, status: 'WITHDRAWN', decided_by: 'acct-1', decided_by_name: 'Kế toán', decided_at: new Date('2026-11-10T04:00:00Z') };
+      query
+        .mockResolvedValueOnce([{ id: 'adj-1' }]) // lockRow
+        .mockResolvedValueOnce([PENDING_ROW]) // findOne trước
+        .mockResolvedValueOnce(undefined) // update
+        .mockResolvedValueOnce([withdrawn]); // findOne sau
+
+      const res = await service.withdraw('adj-1', KT_CTX);
+
+      expect(res).toMatchObject({ id: 'adj-1', status: 'WITHDRAWN', decidedBy: { id: 'acct-1' } });
+      expect(query).toHaveBeenCalledWith(expect.stringContaining(`set status = 'WITHDRAWN'`), ['adj-1', 'acct-1']);
+      expect(auditLogsService.log).toHaveBeenCalledWith(
+        expect.anything(),
+        KT_CTX,
+        expect.objectContaining({ action: 'ADJUSTMENT_WITHDRAWN', entityId: 'adj-1' }),
+      );
+    });
+
+    it('người khác người lập không rút được (NOT_REQUESTER)', async () => {
+      const { service, query } = setup();
+      query.mockResolvedValueOnce([{ id: 'adj-1' }]).mockResolvedValueOnce([PENDING_ROW]);
+      await expect(service.withdraw('adj-1', DUAL_CTX)).rejects.toMatchObject({ code: 'NOT_REQUESTER' });
+    });
+
+    it('phiếu đã xử lý không rút được (REQUEST_ALREADY_PROCESSED)', async () => {
+      const { service, query } = setup();
+      query.mockResolvedValueOnce([{ id: 'adj-1' }]).mockResolvedValueOnce([{ ...PENDING_ROW, status: 'APPROVED' }]);
+      await expect(service.withdraw('adj-1', KT_CTX)).rejects.toMatchObject({ code: 'REQUEST_ALREADY_PROCESSED' });
+    });
+  });
+  describe('Thông báo trong ứng dụng', () => {
+    it('lập phiếu -> báo Quản lý, Chủ nhà (trừ người lập)', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ code: 'HD-202611-P101' }])
+        .mockResolvedValueOnce([{ id: 'adj-1' }])
+        .mockResolvedValueOnce([PENDING_ROW]);
+
+      await service.create('inv-1', { amount: -200000, reason: 'Ghi nhầm chỉ số điện thừa 50 số' }, KT_CTX);
+
+      expect(notificationsService.createForRoles).toHaveBeenCalledWith(
+        expect.anything(),
+        [Role.MANAGER, Role.OWNER],
+        'acct-1',
+        expect.objectContaining({ type: 'APPROVAL_REQUESTED', relatedType: 'ADJUSTMENT', relatedId: 'adj-1' }),
+      );
+    });
+
+    it('từ chối -> báo kết quả kèm lý do cho người lập', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'adj-1' }])
+        .mockResolvedValueOnce([PENDING_ROW])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([{ ...PENDING_ROW, status: ApprovalStatus.REJECTED, decided_by: 'mgr-1', decided_by_name: 'Quản lý', decided_at: new Date(), decision_note: 'Sai số tiền' }]);
+
+      await service.reject('adj-1', { note: 'Sai số tiền' }, QL_CTX);
+
+      expect(notificationsService.create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          userId: 'acct-1',
+          type: 'APPROVAL_DECIDED',
+          relatedType: 'ADJUSTMENT',
+          relatedId: 'adj-1',
+          message: expect.stringContaining('Sai số tiền'),
+        }),
+      );
+    });
+
+    it('người lập tự từ chối phiếu của mình -> không tự báo cho mình', async () => {
+      const { service, query, notificationsService } = setup();
+      const own = { ...PENDING_ROW, requested_by: 'dual-1' };
+      query
+        .mockResolvedValueOnce([{ id: 'adj-1' }])
+        .mockResolvedValueOnce([own])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([{ ...own, status: ApprovalStatus.REJECTED, decided_by: 'dual-1', decided_by_name: 'qlketoan01', decided_at: new Date(), decision_note: 'Lập nhầm' }]);
+
+      await service.reject('adj-1', { note: 'Lập nhầm' }, DUAL_CTX);
+
+      expect(notificationsService.create).not.toHaveBeenCalled();
+    });
   });
 });

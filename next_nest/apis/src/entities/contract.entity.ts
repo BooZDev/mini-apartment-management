@@ -35,7 +35,7 @@ export class Contract {
   @Column({ name: 'monthly_rent', type: 'bigint' })
   monthlyRent: number;
 
-  // Chu kỳ thu tiền phòng 1 đến 12 tháng (BR-26); chỉ đổi khi gia hạn
+  // Chu kỳ thu tiền phòng 1 đến 12 tháng; chỉ đổi khi gia hạn
   @Column({ name: 'rent_cycle_months', type: 'smallint', default: 1 })
   rentCycleMonths: number;
 

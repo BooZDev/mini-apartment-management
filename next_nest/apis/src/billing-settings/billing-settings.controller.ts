@@ -13,7 +13,6 @@ import { UpdateBillingSettingsDto } from './dto/update-billing-settings.dto';
 export class BillingSettingsController {
   constructor(private readonly billingSettingsService: BillingSettingsService) {}
 
-  // SET-01 Xem thiết lập lịch thu mặc định
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get()
   @ApiOperation({
@@ -24,7 +23,6 @@ export class BillingSettingsController {
     return this.billingSettingsService.find();
   }
 
-  // SET-02 Cập nhật thiết lập lịch thu mặc định
   @Roles(Role.ACCOUNTANT)
   @Put()
   @ApiOperation({

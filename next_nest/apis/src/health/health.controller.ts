@@ -7,7 +7,6 @@ import { toVnDateTime } from 'src/common/utils/date.util';
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
-  // SYS-01 Kiểm tra máy chủ
   @Public()
   @SkipThrottle()
   @Get()

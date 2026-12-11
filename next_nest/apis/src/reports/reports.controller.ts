@@ -13,7 +13,6 @@ import { ReportsService } from './reports.service';
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
 
-  // RPT-01 Công nợ
   @Roles(Role.ACCOUNTANT, Role.OWNER)
   @Get('debts')
   @ApiOperation({
@@ -24,7 +23,6 @@ export class ReportsController {
     return this.reportsService.debts(query);
   }
 
-  // RPT-02 Doanh thu theo tháng
   @Roles(Role.OWNER)
   @Get('revenue')
   @ApiOperation({ summary: 'Doanh thu theo tháng', description: 'RPT-02. Cần quyền OWNER. Doanh thu là tiền thực thu, tối đa 12 tháng' })
@@ -32,7 +30,6 @@ export class ReportsController {
     return this.reportsService.revenue(query);
   }
 
-  // RPT-03 Thu, chi, lợi nhuận
   @Roles(Role.OWNER)
   @Get('profit')
   @ApiOperation({ summary: 'Thu, chi, lợi nhuận', description: 'RPT-03. Cần quyền OWNER' })
@@ -40,7 +37,7 @@ export class ReportsController {
     return this.reportsService.profit(query);
   }
 
-  // RPT-04 Lấp đầy, phòng trống, hợp đồng sắp hết hạn
+  // Lấp đầy, phòng trống, hợp đồng sắp hết hạn
   @Roles(Role.OWNER, Role.MANAGER)
   @Get('occupancy')
   @ApiOperation({ summary: 'Lấp đầy, phòng trống, hợp đồng sắp hết hạn', description: 'RPT-04. Cần quyền OWNER hoặc MANAGER' })
@@ -48,7 +45,7 @@ export class ReportsController {
     return this.reportsService.occupancy(query);
   }
 
-  // RPT-05 Xuất báo cáo ra Excel; quyền như báo cáo tương ứng (kiểm ở service)
+  // Xuất báo cáo ra Excel; quyền như báo cáo tương ứng (kiểm ở service)
   @Roles(Role.ACCOUNTANT, Role.OWNER, Role.MANAGER)
   @Get(':reportType/export')
   @ApiOperation({ summary: 'Xuất báo cáo ra Excel', description: 'RPT-05. Quyền và tham số như báo cáo tương ứng' })

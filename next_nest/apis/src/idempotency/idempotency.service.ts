@@ -33,7 +33,7 @@ function canonicalJson(value: unknown): string {
 }
 
 /**
- * Chống gửi lặp (đặc tả 2.7): cùng khóa, cùng nội dung trong 24 giờ trả lại kết quả lần đầu;
+ * Chống gửi lặp: cùng khóa, cùng nội dung trong 24 giờ trả lại kết quả lần đầu;
  * cùng khóa, khác nội dung trả 409.
  */
 @Injectable()

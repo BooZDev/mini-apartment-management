@@ -84,7 +84,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
         )}
       </div>
 
-      {/* Thẻ tổng quan công nợ (M17 / M19) */}
+      {/* Thẻ tổng quan công nợ */}
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
@@ -172,7 +172,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
           )}
         </div>
 
-        {/* Tab M17: Danh sách hóa đơn */}
+        {/* Tab danh sách hóa đơn */}
         <TabsContent value="invoices" className="space-y-4">
           {invoicesQuery.isPending ? (
             <Card>
@@ -302,7 +302,7 @@ function TenantInvoicesWorkspace({ user }: { user: User }) {
           )}
         </TabsContent>
 
-        {/* Tab M19: Lịch sử thanh toán */}
+        {/* Tab lịch sử thanh toán */}
         <TabsContent value="payments" className="space-y-4">
           {paymentsQuery.isPending ? (
             <Card>

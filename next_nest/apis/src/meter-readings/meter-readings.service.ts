@@ -34,7 +34,7 @@ type ReplacementRow = {
   new_start_reading: number;
 };
 
-/** Phiếu thay công tơ chờ duyệt hoặc đã duyệt của dòng (MTR-03). */
+/** Phiếu thay công tơ chờ duyệt hoặc đã duyệt của dòng. */
 type RowReplacement = {
   id: string;
   status: 'PENDING' | 'APPROVED';
@@ -64,7 +64,7 @@ export class MeterReadingsService {
     private readonly calculator: BillingCalculatorService,
   ) {}
 
-  // MTR-01 Bảng chỉ số của một kỳ: mỗi phòng được lập hóa đơn × mỗi loại công tơ đang dùng
+  // Mỗi phòng được lập hóa đơn × mỗi loại công tơ đang dùng
   async findAll(query: FindMeterReadingsDto) {
     const rows = await this.buildRows(this.dataSource.manager, query.period);
     return rows.filter(
@@ -72,10 +72,10 @@ export class MeterReadingsService {
     );
   }
 
-  // MTR-02 Ghi chỉ số nhiều phòng: lưu tất cả hoặc không lưu dòng nào
+  // Lưu tất cả hoặc không lưu dòng nào
   async save(dto: SaveMeterReadingsDto, userId: string) {
     return this.dataSource.transaction(async (manager) => {
-      // Khóa chia sẻ kỳ đến hết giao dịch: Kế toán xóa kỳ (BIL-09) cùng lúc thì một bên phải chờ bên kia,
+      // Khóa chia sẻ kỳ đến hết giao dịch: Kế toán xóa kỳ cùng lúc thì một bên phải chờ bên kia,
       // không còn cảnh xóa kỳ xong mà chỉ số vẫn được ghi vào tháng đó
       const period = await selectOne<{ id: string }>(
         manager,
@@ -139,7 +139,7 @@ export class MeterReadingsService {
 
       for (const item of dto.items) {
         const row = rows.find((r) => r.roomId === item.roomId && r.meterType === item.meterType) as Row;
-        // Kỳ có thay công tơ: lưu bản chép phiếu đã duyệt (trigger IR-15 kiểm tra khớp phiếu)
+        // Kỳ có thay công tơ: lưu bản chép phiếu đã duyệt (trigger kiểm tra khớp phiếu)
         const replacement = row.replacement;
         // Ghi lại dòng đã có là cập nhật; dòng đã khóa bị trigger chặn (METER_READING_LOCKED)
         await manager.query(
@@ -171,7 +171,7 @@ export class MeterReadingsService {
   }
 
   /**
-   * Chỉ số cũ (IR-06): kỳ đầu của hợp đồng lấy chỉ số bàn giao; các kỳ sau lấy chỉ số mới
+   * Chỉ số cũ: kỳ đầu của hợp đồng lấy chỉ số bàn giao; các kỳ sau lấy chỉ số mới
    * của kỳ trước của phòng, `null` nếu kỳ trước chưa ghi.
    */
   private async buildRows(manager: EntityManager, period: string): Promise<Row[]> {
@@ -184,7 +184,7 @@ export class MeterReadingsService {
         where calculation_method = 'METER' and is_active order by meter_type`,
     );
     const roomIds = contracts.map((c) => c.room_id);
-    // Chạy lần lượt: MTR-02 gọi hàm này trong giao dịch, manager chỉ có một kết nối, gửi chồng truy vấn thì pg 9 báo lỗi
+    // Chạy lần lượt: ghi chỉ số nhiều phòng gọi hàm này trong giao dịch, manager chỉ có một kết nối, gửi chồng truy vấn thì pg 9 báo lỗi
     const current = await selectRows<ReadingRow>(
       manager,
       `select m.*, u.full_name as recorded_by_name from public.meter_readings m
@@ -208,7 +208,7 @@ export class MeterReadingsService {
       manager,
       `select id, room_id, meter_type, status, replaced_on, old_final_reading, new_start_reading
          from public.meter_replacements
-        where period = $1 and room_id = any($2::uuid[]) and status <> 'REJECTED'`,
+        where period = $1 and room_id = any($2::uuid[]) and status in ('PENDING', 'APPROVED')`,
       [period, roomIds],
     );
     const issuedRooms = new Set(issued.map((r) => r.room_id));

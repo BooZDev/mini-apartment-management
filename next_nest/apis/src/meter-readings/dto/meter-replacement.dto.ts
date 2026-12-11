@@ -46,7 +46,7 @@ export class CreateMeterReplacementDto extends ReasonDto {
 export class FindMeterReplacementsDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Trạng thái', enum: ApprovalStatus })
   @IsOptional()
-  @IsEnum(ApprovalStatus, { message: 'Trạng thái chỉ gồm PENDING, APPROVED, REJECTED' })
+  @IsEnum(ApprovalStatus, { message: 'Trạng thái chỉ gồm PENDING, APPROVED, REJECTED, WITHDRAWN' })
   status?: ApprovalStatus;
 
   @ApiPropertyOptional({ description: 'ID phòng' })

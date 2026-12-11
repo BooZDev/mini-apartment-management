@@ -1,25 +1,21 @@
 # Báo cáo phân tích và thiết kế phần mềm quản lý chung cư mini cho thuê
 
-**Học phần**: IT3180 Nhập môn Công nghệ phần mềm
-
 **Đề tài**: Phần mềm quản lý chung cư mini cho thuê (chung cư ASHES)
 
 **Nội dung báo cáo**: Phân tích yêu cầu, thiết kế, cài đặt và kiểm thử hệ thống
 
-**Giảng viên hướng dẫn**: Bùi Thị Mai Anh & Vũ Thị Hương Giang
+**Thành viên**
 
-**Nhóm thực hiện**: Nhóm 17
-
-| STT | Họ và tên | MSSV | Vai trò trong nhóm |
-|---|---|---|---|
-| 1 | Trần Tuấn Anh | 20235266 | Project manager, Scrum master, Backend dev, Frontend dev |
-| 2 | Đoàn Minh Hùng | 202416503 | Frontend dev, Tester |
-| 3 | Nguyễn Tuấn Dũng | 202416460 | Frontend dev |
-| 4 | Ngô Đình Ninh | 202416310 | Frontend dev |
-| 5 | Ngô Minh Quang | 202416593 | Frontend dev |
-| 6 | Dương Tuấn Phong | 202416588 | |
-| 7 | Dương Đình Thanh | 202416350 | Frontend dev |
-| 8 | Phí Vũ Trung Kiên | 202416538 | Frontend dev, Tester |
+| Họ và tên | MSSV | Vai trò |
+|---|---|---|
+| Trần Tuấn Anh | 20235266 | Project manager, Scrum master, Backend dev, Frontend dev, Tester |
+| Đoàn Minh Hùng | 202416503 | Frontend dev, Tester |
+| Nguyễn Tuấn Dũng | 202416460 | Frontend dev, Tester |
+| Ngô Đình Ninh | 202416310 | Frontend dev |
+| Ngô Minh Quang | 202416593 | Frontend dev, Tester, thiết kế CSDL |
+| Dương Tuấn Phong | 202416588 | Frontend dev, Tester |
+| Dương Đình Thanh | 202416350 | Frontend dev, Tester |
+| Phí Vũ Trung Kiên | 202416538 | Frontend dev, Tester |
 
 Hà Nội, tháng 12 năm 2026
 
@@ -29,7 +25,7 @@ Hà Nội, tháng 12 năm 2026
 
 Báo cáo trình bày kết quả phân tích yêu cầu, thiết kế, cài đặt và kiểm thử của phần mềm quản lý chung cư mini cho thuê ASHES. Phần mềm giúp chủ nhà và nhân viên vận hành quản lý phòng, hợp đồng, người ở, bảng giá, chỉ số điện nước, hóa đơn tháng, thanh toán, công nợ và báo cáo; đồng thời cho người thuê tự tra cứu hóa đơn, hợp đồng và gửi yêu cầu qua một cổng riêng.
 
-Nội dung được tổ chức theo trình tự của quy trình phát triển phần mềm mà học phần áp dụng: tổng quan đề tài (chương 1), phân tích yêu cầu (chương 2), thiết kế hệ thống gồm kiến trúc, dữ liệu, giao diện lập trình, bảo mật và giao diện người dùng (chương 3), cài đặt (chương 4), thiết kế và kết quả kiểm thử (chương 5), và đánh giá kết quả (chương 6).
+Nội dung được tổ chức theo trình tự của quy trình phát triển phần mềm: tổng quan đề tài (chương 1), phân tích yêu cầu (chương 2), thiết kế hệ thống gồm kiến trúc, dữ liệu, giao diện lập trình, bảo mật và giao diện người dùng (chương 3), cài đặt (chương 4), thiết kế và kết quả kiểm thử (chương 5), và đánh giá kết quả (chương 6).
 
 Các tên bảng, tên cột, tên API, tên trường dữ liệu và giá trị liệt kê được giữ bằng tiếng Anh để thống nhất với mã nguồn sau này; phần mô tả viết bằng tiếng Việt.
 
@@ -40,6 +36,8 @@ Các tên bảng, tên cột, tên API, tên trường dữ liệu và giá tr�
 ASHES là một tòa **chung cư mini cho thuê**: chủ nhà sở hữu cả tòa, chia thành các phòng cho thuê theo hợp đồng, giao việc vận hành cho quản lý và việc thu chi cho kế toán. Dự án xây dựng phần mềm quản lý cho tòa ASHES, giúp chủ nhà và nhân viên quản lý phòng, hợp đồng, người ở, bảng giá, hóa đơn, thanh toán và báo cáo trên một hệ thống chung, đồng thời cho người thuê tự tra cứu qua một cổng riêng. Tên ASHES dùng chung cho tòa nhà và ứng dụng.
 
 Phần mềm có bốn luồng nghiệp vụ chính:
+
+Bảng 1.1: Các luồng nghiệp vụ chính của chung cư ASHES
 
 | Luồng nghiệp vụ | Nội dung trong chung cư ASHES |
 |---|---|
@@ -52,6 +50,8 @@ Phần mềm có bốn luồng nghiệp vụ chính:
 
 Phần mềm bắt đầu với dữ liệu mới, không chuyển dữ liệu cũ. Bảng dưới mô tả cách một chung cư mini thường được quản lý thủ công, làm cơ sở xác định vấn đề cần giải quyết.
 
+Bảng 1.2: Quy trình quản lý thủ công hiện nay
+
 | Bước | Cách làm thủ công |
 |---|---|
 | Cho thuê | Ký hợp đồng giấy, ghi người ở vào sổ hoặc Excel |
@@ -62,6 +62,8 @@ Phần mềm bắt đầu với dữ liệu mới, không chuyển dữ liệu c
 | Sự cố | Người thuê gọi điện hoặc nhắn tin báo hỏng, dễ bị quên |
 
 Từ đó nhóm xác định các vấn đề chính:
+
+Bảng 1.3: Các vấn đề của cách quản lý hiện tại
 
 | Mã | Vấn đề |
 |---|---|
@@ -76,6 +78,8 @@ Từ đó nhóm xác định các vấn đề chính:
 
 ### 1.3. Mục tiêu
 
+Bảng 1.4: Mục tiêu của dự án
+
 | Mã | Mục tiêu |
 |---|---|
 | G1 | Lập hóa đơn tháng cho cả tòa nhanh và đúng, theo bảng giá và chỉ số điện nước |
@@ -88,11 +92,13 @@ Từ đó nhóm xác định các vấn đề chính:
 
 **Phiên bản tối thiểu (MVP)**: đăng nhập và phân quyền 5 vai trò; quản lý phòng, người ở, hợp đồng; bảng giá có ngày hiệu lực; ghi chỉ số điện nước; lập và phát hành hóa đơn tháng; ghi nhận thanh toán (cho trả một phần); công nợ; doanh thu theo tháng; người thuê xem hóa đơn và lịch sử thanh toán.
 
-**Trong phạm vi, sau MVP**: gia hạn và kết thúc hợp đồng; phiếu điều chỉnh hóa đơn và yêu cầu hủy thanh toán có duyệt; khoản chi và báo cáo lợi nhuận; yêu cầu sửa chữa, phản ánh, thay đổi người ở; thông báo trong ứng dụng; nhật ký; tỷ lệ lấp đầy; tìm kiếm không dấu; xuất Excel; email.
+**Trong phạm vi, sau MVP**: gia hạn, kết thúc và thanh lý hợp đồng (cấn trừ tiền cọc); thu tiền phòng trước theo chu kỳ nhiều tháng; phiếu điều chỉnh hóa đơn, yêu cầu hủy thanh toán, phiếu thay công tơ và yêu cầu hủy phiếu hoàn tiền có duyệt (người gửi rút lại được khi còn chờ duyệt); phiếu hoàn tiền trả thừa; khoản chi và báo cáo lợi nhuận; yêu cầu sửa chữa, phản ánh, thay đổi người ở; thông báo trong ứng dụng; nhật ký; tỷ lệ lấp đầy; tìm kiếm không dấu; xuất Excel; email.
 
 **Ngoài phạm vi phiên bản này**: thanh toán trực tuyến; phí phạt trễ hạn; thông báo qua SMS, Zalo; khoản đóng góp tự nguyện; quản lý nhiều tòa; nhập dữ liệu cũ.
 
 ### 1.5. Các bên liên quan
+
+Bảng 1.5: Các bên liên quan
 
 | Bên liên quan | Vai trò với hệ thống | Nhu cầu chính |
 |---|---|---|
@@ -105,6 +111,8 @@ Từ đó nhóm xác định các vấn đề chính:
 | Nhóm phát triển, giảng viên | Phát triển, đánh giá | Hoàn thành sản phẩm, báo cáo, bảo vệ |
 
 ### 1.6. Ràng buộc
+
+Bảng 1.6: Ràng buộc của dự án
 
 | Loại | Ràng buộc |
 |---|---|
@@ -119,12 +127,14 @@ Từ đó nhóm xác định các vấn đề chính:
 
 1. Chạy trọn luồng: tạo phòng, nhập hợp đồng, lập hóa đơn, ghi nhận thanh toán, xem công nợ.
 2. Lập hóa đơn tháng cho cả tòa (gồm ghi chỉ số) trong dưới 10 phút thao tác.
-3. Toàn bộ test case của các luồng học phần (đăng nhập, tạo khoản thu, thu phí) đều đạt.
+3. Toàn bộ test case của các luồng nghiệp vụ chính (đăng nhập, tạo khoản thu, thu phí) đều đạt.
 4. Có bản triển khai thật truy cập được qua internet.
 
 ### 1.8. Phương pháp thực hiện
 
 Dự án áp dụng mô hình Agile với khung Scrum. Các bước thực hiện như sau, mỗi bước dùng kết quả của bước trước:
+
+Bảng 1.7: Các bước thực hiện và kết quả
 
 | Bước | Kết quả |
 |---|---|
@@ -140,6 +150,8 @@ Dự án áp dụng mô hình Agile với khung Scrum. Các bước thực hiệ
 | 10. Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase (mục 3.10) |
 
 ### 1.9. Thuật ngữ
+
+Bảng 1.8: Thuật ngữ
 
 | Thuật ngữ | Ý nghĩa |
 |---|---|
@@ -166,21 +178,35 @@ Dự án áp dụng mô hình Agile với khung Scrum. Các bước thực hiệ
 
 ### 1.10. Tổ chức nhóm và kế hoạch thực hiện
 
-Nhóm gồm 8 thành viên (danh sách ở trang bìa), làm theo Scrum từ 26/10 đến 20/12/2026, chia ba sprint và một tuần dự phòng.
+Nhóm gồm 8 thành viên (Bảng 1.10), làm theo Scrum từ 26/10 đến 20/12/2026, chia ba sprint và một tuần dự phòng.
+
+Bảng 1.9: Kế hoạch và kết quả các sprint
 
 | Sprint | Thời gian | Mục tiêu | Kết quả |
 |---|---|---|---|
 | Sprint 1: Thiết kế | 28/10 đến 10/11 | Tiêu chí chấp nhận chi tiết, thiết kế giao diện, CSDL, API, test case hộp đen | Xong 5/6 việc đúng hạn; thiết kế giao diện xong ở tuần đầu Sprint 2 |
 | Sprint 2: Lập trình vòng 1 | 11/11 đến 29/11 | Tài khoản, phòng, người ở, hợp đồng, bảng giá | Xong 7/7 story cam kết (32 story point), làm thêm 5 story; tốc độ 42 story point |
-| Sprint 3: Lập trình vòng 2 | 30/11 đến 13/12 | 19 story cam kết (77 story point): chỉ số, hóa đơn, thanh toán, báo cáo, cổng người thuê; bản triển khai | Cài đặt đủ 19 story cam kết và 3 story mức Could (US-21, US-28, US-34); toàn bộ unit test và kịch bản API đạt (mục 5.8) |
+| Sprint 3: Lập trình vòng 2 | 30/11 đến 13/12 | 19 story cam kết (77 story point): chỉ số, hóa đơn, thanh toán, báo cáo, cổng người thuê; bản triển khai | Cài đặt đủ 19 story cam kết và 3 story mức Could (US-21, US-28, US-34); toàn bộ unit test và kịch bản API đạt (mục 5.7) |
 | Dự phòng | 14/12 đến 20/12 | Trình bày, sửa lỗi phát sinh, nộp bài | |
 
-| Vai trò | Thành viên | Công việc chính |
+Biểu đồ Gantt dưới đây thể hiện các việc chính và các mốc của từng sprint. Việc thiết kế giao diện được vẽ theo thời gian thực tế, kéo sang tuần đầu Sprint 2.
+
+![Hình 1.1: Biểu đồ Gantt kế hoạch thực hiện dự án](images/gantt-ke-hoach.png)
+
+Bảng 1.10: Thành viên và vai trò
+
+| Họ và tên | MSSV | Vai trò |
 |---|---|---|
-| Project manager, Scrum master | Trần Tuấn Anh | Lập kế hoạch sprint, điều phối, duyệt và gộp nhánh |
-| Backend dev | Trần Tuấn Anh | API, CSDL, tác vụ định kỳ, triển khai |
-| Frontend dev | Trần Tuấn Anh, Đoàn Minh Hùng, Nguyễn Tuấn Dũng, Ngô Đình Ninh, Ngô Minh Quang, Dương Đình Thanh, Phí Vũ Trung Kiên | Màn hình theo từng user story được giao |
-| Tester | Đoàn Minh Hùng, Phí Vũ Trung Kiên | Chạy test case, ghi kết quả |
+| Trần Tuấn Anh | 20235266 | Project manager, Scrum master, Backend dev, Frontend dev, Tester |
+| Đoàn Minh Hùng | 202416503 | Frontend dev, Tester |
+| Nguyễn Tuấn Dũng | 202416460 | Frontend dev, Tester |
+| Ngô Đình Ninh | 202416310 | Frontend dev |
+| Ngô Minh Quang | 202416593 | Frontend dev, Tester, thiết kế CSDL |
+| Dương Tuấn Phong | 202416588 | Frontend dev, Tester |
+| Dương Đình Thanh | 202416350 | Frontend dev, Tester |
+| Phí Vũ Trung Kiên | 202416538 | Frontend dev, Tester |
+
+Vai trò ghi theo phần việc mỗi người đã làm trong lịch sử commit: Backend dev viết API và CSDL; Frontend dev làm màn hình; Tester viết unit test, chạy test case và ghi kết quả. Mỗi thành viên tự viết đặc tả và test case cho story mình làm.
 
 Nhịp làm việc gồm họp lập kế hoạch đầu sprint, cập nhật hằng ngày 15 phút (hoặc bằng tin nhắn), demo cuối sprint và họp rút kinh nghiệm. Một story lập trình được coi là xong khi:
 
@@ -194,6 +220,8 @@ Nhịp làm việc gồm họp lập kế hoạch đầu sprint, cập nhật h�
 
 Toàn bộ mã nguồn và tài liệu nằm trong một kho Git trên GitHub:
 
+Bảng 1.11: Cấu trúc kho mã nguồn
+
 | Thư mục | Nội dung |
 |---|---|
 | `next_nest/apis/` | Máy chủ NestJS: mã nguồn `src/`, unit test và kịch bản API `test/`, script `scripts/` (CSDL thử, dữ liệu mẫu, kiểm tra quy ước mã) |
@@ -202,6 +230,8 @@ Toàn bộ mã nguồn và tài liệu nằm trong một kho Git trên GitHub:
 | `next_nest/report/` | Tài liệu bàn giao: đặc tả API (`api/`), CSDL (`db/`), user story và test case (`us/`), thiết kế giao diện (`ui-ux/`), báo cáo này (`project-report/`) |
 | `next_nest/docs/` | Tài liệu làm việc: bối cảnh và làm rõ yêu cầu, phân tích hệ thống, kế hoạch sprint |
 | `next_nest/docker-compose.yml` | Chạy API và giao diện bằng Docker trên máy |
+
+Bảng 1.12: Quy ước quản lý cấu hình
 
 | Quy ước | Nội dung |
 |---|---|
@@ -214,6 +244,8 @@ Toàn bộ mã nguồn và tài liệu nằm trong một kho Git trên GitHub:
 ## Chương 2. Phân tích yêu cầu
 
 ### 2.1. Tác nhân
+
+Bảng 2.1: Tác nhân của hệ thống
 
 | Tác nhân | Loại | Mô tả |
 |---|---|---|
@@ -231,6 +263,8 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 
 **Tài khoản, phân quyền**
 
+Bảng 2.2: Quy tắc nghiệp vụ về tài khoản, phân quyền
+
 | Mã | Quy tắc |
 |---|---|
 | BR-01 | Mọi chức năng chỉ dùng được sau khi đăng nhập |
@@ -245,6 +279,8 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 
 **Phòng, người ở, hợp đồng**
 
+Bảng 2.3: Quy tắc nghiệp vụ về phòng, người ở, hợp đồng
+
 | Mã | Quy tắc |
 |---|---|
 | BR-10 | Hệ thống quản lý một tòa. Phòng có mã, tầng, diện tích, giá niêm yết, trạng thái trống, đang thuê hoặc bảo trì |
@@ -258,6 +294,8 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 
 **Khoản thu, bảng giá, hóa đơn**
 
+Bảng 2.4: Quy tắc nghiệp vụ về khoản thu, bảng giá, hóa đơn
+
 | Mã | Quy tắc |
 |---|---|
 | BR-17 | Cách tính: tiền phòng theo hợp đồng; điện theo chỉ số × đơn giá; nước theo khối; dịch vụ theo phòng hoặc theo người; gửi xe theo xe; khoản phát sinh nhập tay. Khoản bắt buộc áp cho mọi hợp đồng; khoản tùy chọn chỉ áp khi hợp đồng đăng ký |
@@ -267,11 +305,13 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 | BR-21 | Hóa đơn lập theo phòng, gắn với hợp đồng; khoản theo người dùng số người đang ở. Tháng đầu của hợp đồng tính tiền phòng và các khoản cố định theo số ngày ở; điện nước theo chỉ số |
 | BR-22 | Tính chính xác đến đồng; chỉ tổng hóa đơn làm tròn đến 1.000 đ theo hướng gần nhất |
 | BR-23 | Mã hóa đơn do hệ thống tự sinh |
-| BR-24 | Tên khoản thu và đơn giá phải hợp lệ, với thông báo lỗi như test case của học phần |
-| BR-25 | Không sửa, xóa hóa đơn đã phát hành. Sửa sai bằng phiếu điều chỉnh có lý do, do Quản lý hoặc Chủ nhà duyệt; người lập không tự duyệt. Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, phần trả thừa xử lý theo BR-39 |
+| BR-24 | Tên khoản thu và đơn giá phải hợp lệ; nhập sai thì báo "Hãy nhập vào 1 tên khoản thu hợp lệ!" hoặc "Hãy nhập vào số tiền hợp lệ!" |
+| BR-25 | Không sửa, xóa hóa đơn đã phát hành. Sửa sai bằng phiếu điều chỉnh có lý do, do Quản lý hoặc Chủ nhà duyệt; người lập không tự duyệt, được rút lại khi phiếu còn chờ duyệt. Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, phần trả thừa xử lý theo BR-39 |
 | BR-26 | Được đóng trước nhiều kỳ tiền phòng: hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng thu trước ở đầu mỗi chu kỳ bằng hóa đơn tiền phòng riêng; điện nước, dịch vụ vẫn thu hằng tháng. Chu kỳ chỉ đổi khi gia hạn. Kết thúc trước hạn thì hoàn tiền phòng theo điều khoản hợp đồng |
 
 **Thanh toán, công nợ**
+
+Bảng 2.5: Quy tắc nghiệp vụ về thanh toán, công nợ
 
 | Mã | Quy tắc |
 |---|---|
@@ -279,16 +319,18 @@ Một nhân viên có thể giữ nhiều vai trò; quyền của người đó 
 | BR-28 | Người nộp chọn từ danh sách người ở của phòng, hoặc chọn "Khác" và nhập tên |
 | BR-29 | Hình thức tiền mặt hoặc chuyển khoản (Kế toán xác nhận thủ công); có biên lai để xem, in |
 | BR-30 | Ngày thanh toán không được sau ngày hôm nay |
-| BR-31 | Không xóa thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, Quản lý hoặc Chủ nhà duyệt; người gửi không tự duyệt |
+| BR-31 | Không xóa thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, Quản lý hoặc Chủ nhà duyệt; người gửi không tự duyệt, được rút lại khi yêu cầu còn chờ duyệt |
 | BR-32 | Công nợ hiển thị theo phòng nhưng tính theo hợp đồng, gồm cả hợp đồng đã kết thúc; nhắc nợ bằng thông báo trong ứng dụng |
 | BR-33 | Hóa đơn đã trả đủ thì không nhận thêm thanh toán; không nhận nộp vượt số còn nợ |
-| BR-39 | Hóa đơn trả thừa (sau phiếu điều chỉnh giảm đã duyệt) được xử lý bằng phiếu hoàn tiền: trả lại người thuê hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng |
+| BR-39 | Hóa đơn trả thừa (sau phiếu điều chỉnh giảm đã duyệt) được xử lý bằng phiếu hoàn tiền: trả lại người thuê hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng. Phiếu hoàn tiền không sửa, không xóa; lập sai thì hủy theo quy trình như BR-31; hủy phiếu cấn trừ thì khoản cấn trừ ở hóa đơn kia hủy theo |
 
 **Thông báo, báo cáo, dữ liệu**
 
+Bảng 2.6: Quy tắc nghiệp vụ về thông báo, báo cáo, dữ liệu
+
 | Mã | Quy tắc |
 |---|---|
-| BR-34 | Thông báo trong ứng dụng khi có hóa đơn mới, sắp đến hạn, quá hạn, yêu cầu đã được xử lý |
+| BR-34 | Thông báo trong ứng dụng khi có hóa đơn mới, sắp đến hạn, quá hạn, yêu cầu đã được xử lý; nhân viên được báo khi có phiếu, yêu cầu chờ mình duyệt và khi phiếu mình gửi được duyệt hoặc bị từ chối |
 | BR-35 | Báo cáo bắt buộc: doanh thu theo tháng (tiền thực thu), công nợ. Nên có: thu chi lợi nhuận, tỷ lệ lấp đầy, phòng trống, hợp đồng sắp hết hạn |
 | BR-36 | Mọi thay đổi về tiền, mọi lần xem hoặc xuất dữ liệu cá nhân đều ghi nhật ký; Chủ nhà xem được nhật ký |
 | BR-37 | Dữ liệu tài chính lưu lâu dài; dữ liệu cá nhân của người đã chuyển đi giữ 1 năm rồi được ẩn |
@@ -313,6 +355,8 @@ Diễn giải:
 
 #### 2.3.2. Vòng đời thuê phòng
 
+Bảng 2.7: Các giai đoạn trong vòng đời thuê phòng
+
 | Giai đoạn | Diễn biến |
 |---|---|
 | Chuẩn bị | Quản lý tạo phòng với giá niêm yết; Chủ nhà thiết lập khoản thu và đơn giá |
@@ -330,7 +374,9 @@ Diễn giải:
 
 ![Hình 2.3: Biểu đồ use case tổng quan](images/uc-tong-quan.png)
 
-"Người dùng" là tác nhân khái quát của cả 5 vai trò; mọi vai trò đều đăng nhập, đăng xuất, đổi mật khẩu. Danh sách use case:
+"Người dùng" là tác nhân khái quát của cả 5 vai trò; mọi vai trò đều đăng nhập, đăng xuất, đổi mật khẩu, cập nhật thông tin cá nhân và xem thông báo. Danh sách use case:
+
+Bảng 2.8: Danh sách use case
 
 | Mã | Use case | Tác nhân | Mức |
 |---|---|---|---|
@@ -356,7 +402,7 @@ Diễn giải:
 | UC-20 | Nhận thông báo trong ứng dụng và qua email | Mọi vai trò, tác vụ định kỳ | Should, Could |
 | UC-21 | Xem nhật ký | CN | Should |
 | UC-22 | Tìm kiếm, xuất dữ liệu | QL, KT, CN | Should, Could |
-| UC-23 | Hoàn tiền trả thừa (trả lại hoặc cấn trừ sang hóa đơn khác) | KT | Should |
+| UC-23 | Hoàn tiền trả thừa (trả lại hoặc cấn trừ sang hóa đơn khác); hủy phiếu hoàn (yêu cầu, duyệt) | KT; QL, CN duyệt hủy | Should |
 
 ### 2.5. Biểu đồ use case phân rã
 
@@ -376,9 +422,11 @@ Nhập hợp đồng luôn kèm việc tạo tài khoản người thuê và ki�
 
 ### 2.6. Đặc tả chi tiết use case
 
-Các use case dưới đây là những use case chính của bốn luồng học phần và của cổng người thuê. Mỗi đặc tả gồm tác nhân, tiền điều kiện, luồng sự kiện chính, luồng thay thế, luồng ngoại lệ và hậu điều kiện.
+Các use case dưới đây là những use case chính của bốn luồng nghiệp vụ chính (Bảng 1.1) và của cổng người thuê. Mỗi đặc tả gồm tác nhân, tiền điều kiện, luồng sự kiện chính, luồng thay thế, luồng ngoại lệ và hậu điều kiện.
 
 #### 2.6.1. UC-01 Đăng nhập
+
+Bảng 2.9: Đặc tả UC-01 Đăng nhập
 
 | Mục | Nội dung |
 |---|---|
@@ -388,6 +436,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Có phiên đăng nhập; người dùng thấy đúng các chức năng của mình |
 
 **Luồng sự kiện chính**
+
+Bảng 2.10: Luồng sự kiện chính của UC-01
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -400,12 +450,16 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng thay thế**
 
+Bảng 2.11: Luồng thay thế của UC-01
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 5a | Hệ thống | Tài khoản được cấp mật khẩu tạm: buộc đổi mật khẩu trước khi dùng chức năng khác |
 | 4a | Hệ thống | Người thuê có hợp đồng đã kết thúc chưa quá 30 ngày: đăng nhập ở chế độ chỉ đọc |
 
 **Luồng ngoại lệ**
+
+Bảng 2.12: Luồng ngoại lệ của UC-01
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -416,6 +470,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 #### 2.6.2. UC-05 Nhập hợp đồng đã ký giấy
 
+Bảng 2.13: Đặc tả UC-05 Nhập hợp đồng đã ký giấy
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-05 Nhập hợp đồng đã ký giấy |
@@ -424,6 +480,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Có hợp đồng, người ở, dịch vụ đăng ký, chỉ số bàn giao; có tài khoản người thuê với mật khẩu tạm; phòng đang thuê từ ngày bắt đầu; có nhật ký |
 
 **Luồng sự kiện chính**
+
+Bảng 2.14: Luồng sự kiện chính của UC-05
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -438,6 +496,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng thay thế**
 
+Bảng 2.15: Luồng thay thế của UC-05
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 6a | Hệ thống | Ngày bắt đầu trong tương lai: hợp đồng ở trạng thái chưa hiệu lực, phòng vẫn trống đến ngày đó; người thuê vẫn đăng nhập xem được hợp đồng |
@@ -447,12 +507,16 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng ngoại lệ**
 
+Bảng 2.16: Luồng ngoại lệ của UC-05
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 4a | Hệ thống | Thiếu trường hoặc ngày không hợp lệ: không lưu, chỉ rõ từng trường lỗi |
 | 5b | Hệ thống | Trùng thời gian với hợp đồng khác của phòng, phòng đang bảo trì, trùng số hợp đồng, CCCD hoặc tên đăng nhập: không lưu, báo lỗi tương ứng |
 
 #### 2.6.3. UC-09 Thiết lập bảng giá
+
+Bảng 2.17: Đặc tả UC-09 Thiết lập bảng giá
 
 | Mục | Nội dung |
 |---|---|
@@ -463,6 +527,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng sự kiện chính**
 
+Bảng 2.18: Luồng sự kiện chính của UC-09
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 1 | Chủ nhà | Mở bảng giá; hệ thống hiển thị các khoản thu kèm đơn giá hiện hành |
@@ -472,6 +538,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng thay thế**
 
+Bảng 2.19: Luồng thay thế của UC-09
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 2a | Chủ nhà | Thêm đơn giá mới cho khoản thu đã có, kèm ngày hiệu lực; kỳ có ngày chốt từ ngày đó trở đi dùng giá mới |
@@ -479,6 +547,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | 2c | Chủ nhà | Xóa đơn giá chưa từng dùng để lập hóa đơn |
 
 **Luồng ngoại lệ**
+
+Bảng 2.20: Luồng ngoại lệ của UC-09
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -490,6 +560,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 #### 2.6.4. UC-10 Ghi chỉ số điện nước
 
+Bảng 2.21: Đặc tả UC-10 Ghi chỉ số điện nước
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-10 Ghi chỉ số điện nước |
@@ -498,6 +570,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Mỗi phòng có chỉ số mới của kỳ cho từng loại công tơ đang dùng |
 
 **Luồng sự kiện chính**
+
+Bảng 2.22: Luồng sự kiện chính của UC-10
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -512,6 +586,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 #### 2.6.5. UC-11 Lập và phát hành hóa đơn tháng
 
+Bảng 2.23: Đặc tả UC-11 Lập và phát hành hóa đơn tháng
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-11 Lập và phát hành hóa đơn tháng |
@@ -521,6 +597,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Mỗi phòng đủ dữ liệu có đúng một hóa đơn trong kỳ, trạng thái chưa thanh toán; chỉ số của phòng bị khóa; người thuê nhận thông báo; có nhật ký |
 
 **Luồng sự kiện chính**
+
+Bảng 2.24: Luồng sự kiện chính của UC-11
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -536,6 +614,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng thay thế**
 
+Bảng 2.25: Luồng thay thế của UC-11
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 5a | Hệ thống | Hợp đồng bắt đầu giữa tháng: tiền phòng và các khoản theo người, theo phòng, theo xe tính theo số ngày ở; điện nước tính từ chỉ số bàn giao |
@@ -546,6 +626,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng ngoại lệ**
 
+Bảng 2.26: Luồng ngoại lệ của UC-11
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 2a | Hệ thống | Hạn thanh toán trước ngày thu, hoặc kỳ đã tồn tại: không lưu, báo lỗi |
@@ -553,6 +635,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | 8a | Hệ thống | Phòng đã có hóa đơn trong kỳ (phát hành lại, hoặc hai người phát hành cùng lúc): không tạo hóa đơn thứ hai |
 
 #### 2.6.6. UC-13 Ghi nhận thanh toán
+
+Bảng 2.27: Đặc tả UC-13 Ghi nhận thanh toán
 
 | Mục | Nội dung |
 |---|---|
@@ -562,6 +646,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Có thanh toán hợp lệ và biên lai; số đã trả, số còn nợ, trạng thái hóa đơn được cập nhật; có nhật ký |
 
 **Luồng sự kiện chính**
+
+Bảng 2.28: Luồng sự kiện chính của UC-13
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -576,6 +662,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 **Luồng thay thế**
 
+Bảng 2.29: Luồng thay thế của UC-13
+
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 3a | Kế toán | Trả một phần: hóa đơn chuyển thanh toán một phần; trả tiếp đến khi đủ |
@@ -584,6 +672,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | 6a | Hệ thống | Hóa đơn đã quá hạn: vẫn nhận bình thường, không tính phí phạt |
 
 **Luồng ngoại lệ**
+
+Bảng 2.30: Luồng ngoại lệ của UC-13
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -595,6 +685,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 
 #### 2.6.7. UC-15 Xem công nợ
 
+Bảng 2.31: Đặc tả UC-15 Xem công nợ
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-15 Xem công nợ |
@@ -603,6 +695,8 @@ Các use case dưới đây là những use case chính của bốn luồng họ
 | Hậu điều kiện | Không thay đổi dữ liệu |
 
 **Luồng sự kiện chính**
+
+Bảng 2.32: Luồng sự kiện chính của UC-15
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -618,6 +712,8 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 
 #### 2.6.8. UC-08 Gửi và duyệt yêu cầu thay đổi người ở
 
+Bảng 2.33: Đặc tả UC-08 Gửi và duyệt yêu cầu thay đổi người ở
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-08 Gửi và duyệt yêu cầu thay đổi người ở |
@@ -626,6 +722,8 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 | Hậu điều kiện | Yêu cầu được duyệt và áp dụng vào danh sách người ở, hoặc bị từ chối kèm phản hồi; người thuê nhận thông báo |
 
 **Luồng sự kiện chính**
+
+Bảng 2.34: Luồng sự kiện chính của UC-08
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -642,6 +740,8 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 
 #### 2.6.9. UC-18 Người thuê xem hóa đơn và lịch sử thanh toán
 
+Bảng 2.35: Đặc tả UC-18 Người thuê xem hóa đơn và lịch sử thanh toán
+
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC-18 Người thuê xem hóa đơn, thanh toán, hợp đồng |
@@ -650,6 +750,8 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 | Hậu điều kiện | Không thay đổi dữ liệu |
 
 **Luồng sự kiện chính**
+
+Bảng 2.36: Luồng sự kiện chính của UC-18
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
@@ -682,15 +784,15 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 
 ![Hình 2.16: Trạng thái tài khoản người thuê](images/st-tai-khoan-nguoi-thue.png)
 
-**Hóa đơn**: không có trạng thái nháp được lưu, vì bản xem trước không lưu gì. Trạng thái quá hạn được suy ra khi đọc từ hạn thanh toán và số còn nợ. Hóa đơn chuyển sang trả thừa khi phiếu điều chỉnh giảm được duyệt làm số phải trả nhỏ hơn số đã trả; Kế toán lập phiếu hoàn tiền (trả lại người thuê hoặc cấn trừ sang hóa đơn khác) để đưa hóa đơn về đã thanh toán.
+**Hóa đơn**: không có trạng thái nháp được lưu, vì bản xem trước không lưu gì. Trạng thái quá hạn được suy ra khi đọc từ hạn thanh toán và số còn nợ. Hóa đơn chuyển sang trả thừa khi phiếu điều chỉnh giảm được duyệt làm số phải trả nhỏ hơn số đã trả; Kế toán lập phiếu hoàn tiền (trả lại người thuê hoặc cấn trừ sang hóa đơn khác) để đưa hóa đơn về đã thanh toán; phiếu hoàn bị hủy thì hóa đơn trở lại trả thừa.
 
 ![Hình 2.17: Trạng thái hóa đơn](images/st-hoa-don.png)
 
-**Thanh toán**: thanh toán đang chờ duyệt hủy vẫn được tính vào số đã trả cho đến khi được duyệt hủy; không có thao tác xóa.
+**Thanh toán và phiếu hoàn tiền**: thanh toán đang chờ duyệt hủy vẫn được tính vào số đã trả cho đến khi được duyệt hủy; yêu cầu bị từ chối hoặc người gửi rút lại thì thanh toán trở về hợp lệ; không có thao tác xóa. Phiếu hoàn tiền đi theo cùng các trạng thái; phiếu chờ duyệt hủy vẫn được tính vào số đã hoàn.
 
-![Hình 2.18: Trạng thái thanh toán](images/st-thanh-toan.png)
+![Hình 2.18: Trạng thái thanh toán và phiếu hoàn tiền](images/st-thanh-toan.png)
 
-**Phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ, yêu cầu thay đổi người ở** dùng chung một vòng đời phê duyệt. Người duyệt phải khác người gửi; người gửi có quyền duyệt thì được tự từ chối (rút) phiếu của mình.
+**Phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn tiền, phiếu thay công tơ, yêu cầu thay đổi người ở** dùng chung một vòng đời phê duyệt. Người duyệt phải khác người gửi; người gửi có quyền duyệt thì được tự từ chối phiếu của mình. Với bốn loại phiếu do nhân viên gửi (không gồm yêu cầu thay đổi người ở của người thuê), người gửi rút lại được khi phiếu còn chờ duyệt: phiếu chuyển sang đã rút, không làm đổi số tiền nào; muốn làm lại thì gửi phiếu mới.
 
 ![Hình 2.19: Vòng đời phê duyệt](images/st-phe-duyet.png)
 
@@ -699,6 +801,8 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 ![Hình 2.20: Trạng thái yêu cầu sửa chữa](images/st-sua-chua.png)
 
 ### 2.9. Yêu cầu chức năng
+
+Bảng 2.37: Yêu cầu chức năng
 
 | Mã | Yêu cầu | Mức |
 |---|---|---|
@@ -720,20 +824,20 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 | FR-16 | Xuất danh sách người ở, có ghi nhật ký | Could |
 | FR-17 | Nhập hợp đồng đã ký giấy với đầy đủ thông tin và chỉ số bàn giao | Must |
 | FR-18 | Chặn hợp đồng có thời gian giao với hợp đồng khác của phòng | Must |
-| FR-19 | Gia hạn hợp đồng theo phụ lục; kết thúc hợp đồng, ghi cách xử lý tiền cọc | Should |
+| FR-19 | Gia hạn hợp đồng theo phụ lục; kết thúc hợp đồng, lập hóa đơn thanh lý và cấn trừ tiền cọc | Should |
 | FR-20 | Người thuê xem hợp đồng của mình | Should |
 | FR-21 | Chủ nhà thiết lập khoản thu và đơn giá theo ngày hiệu lực | Must |
-| FR-22 | Ghi chỉ số điện, nước theo kỳ; chặn chỉ số mới nhỏ hơn chỉ số cũ | Must |
+| FR-22 | Ghi chỉ số điện, nước theo kỳ; chặn chỉ số mới nhỏ hơn chỉ số cũ; thay công tơ bằng phiếu do Quản lý lập (rút lại được khi chưa duyệt), Chủ nhà duyệt | Must |
 | FR-23 | Kế toán lên lịch kỳ thu: tháng thu, ngày thu, hạn thanh toán | Must |
 | FR-24 | Tính hóa đơn mọi phòng theo bảng giá hiệu lực, chỉ số, số người, dịch vụ đăng ký; làm tròn tổng; sinh mã | Must |
 | FR-25 | Xem trước rồi phát hành; liệt kê phòng thiếu dữ liệu; không tạo trùng hóa đơn trong kỳ | Must |
 | FR-26 | Thêm khoản phát sinh trước khi phát hành | Should |
-| FR-27 | Phiếu điều chỉnh hóa đơn do Kế toán lập, Quản lý hoặc Chủ nhà duyệt | Should |
+| FR-27 | Phiếu điều chỉnh hóa đơn do Kế toán lập (rút lại được khi chưa duyệt), Quản lý hoặc Chủ nhà duyệt; hóa đơn trả thừa xử lý bằng phiếu hoàn tiền (trả lại hoặc cấn trừ); phiếu hoàn lập sai thì hủy qua yêu cầu có duyệt | Should |
 | FR-28 | Trạng thái hóa đơn: chưa thanh toán, thanh toán một phần, đã thanh toán, quá hạn | Must |
 | FR-29 | Ghi nhận thanh toán: số tiền, hình thức, người nộp, ngày nộp, ghi chú, mã chuyển khoản | Must |
 | FR-30 | Chặn thanh toán cho hóa đơn đã trả đủ và chặn nộp vượt số còn nợ | Must |
 | FR-31 | Biên lai để xem, in | Should |
-| FR-32 | Kế toán gửi yêu cầu hủy thanh toán; Quản lý hoặc Chủ nhà duyệt; không xóa | Should |
+| FR-32 | Kế toán gửi yêu cầu hủy thanh toán, rút lại được khi chưa duyệt; Quản lý hoặc Chủ nhà duyệt; không xóa | Should |
 | FR-33 | Đóng trước nhiều kỳ tiền phòng | Could |
 | FR-34 | Công nợ theo phòng, tính theo hợp đồng; lọc quá hạn | Must |
 | FR-35 | Doanh thu theo tháng theo tiền thực thu | Must |
@@ -745,7 +849,7 @@ Trạng thái quá hạn được tính tại thời điểm xem; thanh toán b�
 | FR-41 | Người thuê xem hóa đơn, trạng thái, lịch sử thanh toán của phòng mình | Must |
 | FR-42 | Người thuê gửi yêu cầu sửa chữa, phản ánh; theo dõi trạng thái | Should |
 | FR-43 | Quản lý tiếp nhận, cập nhật trạng thái yêu cầu sửa chữa | Should |
-| FR-44 | Thông báo trong ứng dụng: hóa đơn mới, sắp hạn, quá hạn, yêu cầu đã xử lý | Should |
+| FR-44 | Thông báo trong ứng dụng: hóa đơn mới, sắp hạn, quá hạn, yêu cầu đã xử lý; phiếu chờ duyệt cho người duyệt, kết quả duyệt cho người gửi | Should |
 | FR-45 | Gửi thông báo qua email khi người dùng có email | Could |
 | FR-46 | Ghi nhật ký thao tác tiền và việc xem, xuất dữ liệu cá nhân | Must |
 | FR-47 | Chủ nhà xem nhật ký | Should |
@@ -758,6 +862,8 @@ Tổng cộng 50 yêu cầu chức năng: 24 Must, 18 Should, 5 Could, 3 Won't. 
 ### 2.10. Yêu cầu phi chức năng
 
 Hệ thống phục vụ một tòa khoảng 20 phòng, dưới 50 người dùng đồng thời, đỉnh tải vào đầu kỳ thu. Tải nhỏ, nên rủi ro chính nằm ở bảo mật, toàn vẹn tiền, dữ liệu cá nhân và khả năng hoàn thành của nhóm.
+
+Bảng 2.38: Yêu cầu phi chức năng
 
 | Nhóm | Mã | Yêu cầu |
 |---|---|---|
@@ -805,6 +911,8 @@ Hệ thống phục vụ một tòa khoảng 20 phòng, dưới 50 người dùn
 
 Mỗi user story theo mẫu "Là [vai trò], tôi muốn [khả năng], để [giá trị]". Story point ước lượng theo thang S = 2, M = 5, L = 8.
 
+Bảng 2.39: Product backlog
+
 | Mã | User story (rút gọn) | Tác nhân | Mức | SP |
 |---|---|---|---|---|
 | US-01 | Đăng nhập để dùng đúng chức năng của vai trò | Mọi vai trò | Must | 2 |
@@ -845,6 +953,8 @@ Mỗi user story theo mẫu "Là [vai trò], tôi muốn [khả năng], để [g
 | US-36 | Tự động tính phí phạt trễ hạn | CN | Won't | 5 |
 | US-37 | Nhận thông báo qua SMS, Zalo | NT | Won't | 5 |
 
+Bảng 2.40: Số story và story point theo mức ưu tiên
+
 | Mức | Số story | Story point |
 |---|---|---|
 | Must | 13 | 62 |
@@ -857,6 +967,8 @@ Chuỗi phụ thuộc chính, story sau cần story trước: phòng (US-06); h�
 ### 2.12. Tiêu chí chấp nhận
 
 Tiêu chí chấp nhận (AC) viết theo cấu trúc Given, When, Then, dùng dữ liệu ví dụ cụ thể để kiểm thử được. Mỗi story có đủ các loại tình huống: luồng thành công, luồng thay thế, ngoại lệ do dữ liệu sai, tình huống bỏ dở hoặc quá hạn, xung đột (dữ liệu đã thay đổi, thao tác đồng thời) và phân quyền.
+
+Bảng 2.41: Số tiêu chí chấp nhận của từng story
 
 | Story | Số AC | Story | Số AC |
 |---|---|---|---|
@@ -871,6 +983,8 @@ Tiêu chí chấp nhận (AC) viết theo cấu trúc Given, When, Then, dùng d
 
 Tổng cộng 104 tiêu chí chấp nhận. Dữ liệu ví dụ dùng chung cho các AC về tiền:
 
+Bảng 2.42: Đơn giá ví dụ dùng chung cho các tiêu chí chấp nhận về tiền
+
 | Khoản | Cách tính | Đơn giá ví dụ |
 |---|---|---|
 | Tiền phòng P101 | Theo hợp đồng | 3.000.000 đ/tháng |
@@ -881,6 +995,8 @@ Tổng cộng 104 tiêu chí chấp nhận. Dữ liệu ví dụ dùng chung cho
 | Gửi xe máy | Theo xe, tùy chọn | 100.000 đ/xe/tháng |
 
 Ví dụ tiêu chí chấp nhận của US-15 Lập hóa đơn tháng:
+
+Bảng 2.43: Tiêu chí chấp nhận của US-15 Lập hóa đơn tháng
 
 | Mã | Loại | Given | When | Then |
 |---|---|---|---|---|
@@ -902,22 +1018,25 @@ Ví dụ tiêu chí chấp nhận của US-15 Lập hóa đơn tháng:
 
 Các điểm nghiệp vụ dưới đây chưa được quyết định cuối cùng. Phân tích và thiết kế dùng giá trị mặc định ở cột giữa; nếu nhóm quyết định khác thì cập nhật quy tắc, AC và test case tương ứng.
 
+Bảng 2.44: Giả định và vấn đề còn mở
+
 | Vấn đề | Giá trị mặc định đang dùng | Ảnh hưởng |
 |---|---|---|
-| Xử lý tiền cọc khi trả phòng | Chưa xử lý tự động; Quản lý ghi chú khi kết thúc hợp đồng | Kết thúc hợp đồng |
-| Chỉ số công tơ ghi sai | Chặn chỉ số mới nhỏ hơn cũ; chỉ sửa khi hóa đơn chưa phát hành | Ghi chỉ số |
+| Chỉ số công tơ ghi sai | Chặn chỉ số mới nhỏ hơn cũ (kỳ có phiếu thay công tơ đã duyệt thì so với chỉ số đầu công tơ mới); chỉ sửa khi hóa đơn chưa phát hành | Ghi chỉ số |
 | Danh mục loại chi | Do Chủ nhà cấu hình | Khoản chi |
 | Trạng thái yêu cầu sửa chữa | Mới, đang xử lý, hoàn thành, từ chối | Yêu cầu sửa chữa |
-| Đóng trước nhiều kỳ | Chưa hỗ trợ ở MVP | Thanh toán |
-| Nộp thừa | Chặn nộp vượt số còn nợ | Thanh toán |
+| Nộp thừa | Chặn nộp vượt số còn nợ; trả thừa do phiếu điều chỉnh giảm thì lập phiếu hoàn tiền (BR-39) | Thanh toán |
 | Mẫu hóa đơn, biên lai | Tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ | Biên lai |
 | Cách tính doanh thu | Theo tiền thực thu trong tháng, không tính thanh toán đã hủy | Báo cáo |
 | Hướng làm tròn tổng hóa đơn | Gần nhất, đến 1.000 đ | Hóa đơn |
-| Tiền điện nước và tiền phòng khi trả phòng giữa tháng | Thuộc thanh lý hợp đồng, chưa tính theo ngày | Kết thúc hợp đồng |
+
+Ba điểm từng để mở đã được nhóm chốt thành quy tắc nghiệp vụ: đóng trước nhiều kỳ tiền phòng (BR-26); tiền cọc cấn trừ vào hóa đơn thanh lý, tiền phòng và khoản cố định khi trả phòng giữa tháng tính theo ngày (BR-38).
 
 ## Chương 3. Thiết kế hệ thống
 
 ### 3.1. Yếu tố chi phối thiết kế
+
+Bảng 3.1: Yếu tố chi phối thiết kế
 
 | Yếu tố | Hệ quả thiết kế |
 |---|---|
@@ -934,6 +1053,8 @@ Hệ thống theo kiến trúc ba tầng: trình duyệt, ứng dụng giao di�
 
 ![Hình 3.1: Kiến trúc tổng thể](images/kien-truc.png)
 
+Bảng 3.2: Thành phần của kiến trúc tổng thể
+
 | Thành phần | Trách nhiệm |
 |---|---|
 | Khu vực back-office | Màn hình cho Quản trị, Chủ nhà, Quản lý, Kế toán |
@@ -948,6 +1069,8 @@ Hệ thống theo kiến trúc ba tầng: trình duyệt, ứng dụng giao di�
 
 Ba lựa chọn kiến trúc đã được cân nhắc:
 
+Bảng 3.3: Các lựa chọn kiến trúc
+
 | Lựa chọn | Phương án chọn | Lý do |
 |---|---|---|
 | Một máy chủ chia module hay nhiều dịch vụ nhỏ | Một máy chủ NestJS chia module | Phù hợp quy mô 20 phòng, dưới 50 người dùng; giao dịch liên module (phát hành, hủy thanh toán) đơn giản vì dùng một CSDL; ranh giới module rõ vẫn thể hiện được thiết kế |
@@ -960,15 +1083,17 @@ Ba lựa chọn kiến trúc đã được cân nhắc:
 
 Module tầng trên chỉ dùng module tầng dưới. Mỗi loại dữ liệu chỉ có một module được ghi; module khác muốn thay đổi phải gọi module sở hữu.
 
+Bảng 3.4: Phân chia module
+
 | Module | Dữ liệu sở hữu | Đọc hoặc gọi module khác | Mức phụ thuộc |
 |---|---|---|---|
 | Tài khoản | Tài khoản, vai trò | Không | Thấp |
 | Phòng, người ở | Phòng, người ở | Hợp đồng (để suy trạng thái phòng) | Thấp |
 | Hợp đồng | Hợp đồng, gia hạn, dịch vụ đăng ký | Phòng, người ở; gọi Tài khoản để tạo tài khoản người thuê | Trung bình |
-| Bảng giá, chỉ số | Khoản thu, đơn giá, chỉ số | Phòng | Thấp |
+| Bảng giá, chỉ số | Khoản thu, đơn giá, chỉ số, phiếu thay công tơ | Phòng | Thấp |
 | Hóa đơn | Kỳ thu, khoản phát sinh, hóa đơn, dòng hóa đơn | Hợp đồng, người ở, bảng giá, chỉ số | Cao |
-| Thanh toán | Thanh toán | Hóa đơn, phiếu điều chỉnh | Cao |
-| Yêu cầu, phê duyệt | Phiếu điều chỉnh, yêu cầu hủy, yêu cầu người thuê | Gọi Hóa đơn, Thanh toán, Phòng người ở để áp dụng kết quả duyệt | Trung bình |
+| Thanh toán | Thanh toán, phiếu hoàn tiền | Hóa đơn, phiếu điều chỉnh | Cao |
+| Yêu cầu, phê duyệt | Phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn, yêu cầu người thuê | Gọi Hóa đơn, Thanh toán, Phòng người ở để áp dụng kết quả duyệt | Trung bình |
 | Báo cáo, thu chi | Loại chi, khoản chi | Đọc hầu hết dữ liệu, không ghi dữ liệu của module khác | Trung bình |
 
 Ba nguyên tắc ranh giới:
@@ -985,6 +1110,8 @@ Mô hình lớp phân tích tách ba loại lớp: lớp biên (boundary) là m�
 
 ![Hình 3.3: Lớp phân tích cho UC-13 Ghi nhận thanh toán](images/lop-phan-tich-thanh-toan.png)
 
+Bảng 3.5: Lớp phân tích của UC-13 Ghi nhận thanh toán
+
 | Lớp | Loại | Trách nhiệm |
 |---|---|---|
 | Màn hình ghi nhận thanh toán | Biên | Chọn hóa đơn, nhận thông tin nộp, hiển thị biên lai hoặc lỗi |
@@ -996,6 +1123,8 @@ Mô hình lớp phân tích tách ba loại lớp: lớp biên (boundary) là m�
 | AuditLog | Thực thể | Bản ghi nhật ký |
 
 ![Hình 3.4: Lớp phân tích cho UC-11 Lập và phát hành hóa đơn tháng](images/lop-phan-tich-hoa-don.png)
+
+Bảng 3.6: Lớp phân tích của UC-11 Lập và phát hành hóa đơn tháng
 
 | Lớp | Loại | Trách nhiệm |
 |---|---|---|
@@ -1011,6 +1140,8 @@ Mô hình lớp phân tích tách ba loại lớp: lớp biên (boundary) là m�
 Lớp phân tích của UC-13 (Hình 3.3) được chi tiết hóa thành các lớp trong mã nguồn theo cách tổ chức của NestJS: controller nhận yêu cầu HTTP và kiểm quyền, service chứa quy tắc nghiệp vụ, DTO mô tả và kiểm tra dữ liệu vào, các dịch vụ dùng chung lo chống gửi lặp và ghi nhật ký. Thực thể được đọc, ghi bằng câu SQL có tham số; số còn nợ và trạng thái hóa đơn do trigger trong CSDL tính lại sau mỗi lần ghi thanh toán.
 
 ![Hình 3.5: Biểu đồ lớp thiết kế chi tiết cho chức năng ghi nhận thanh toán](images/lop-chi-tiet-thanh-toan.png)
+
+Bảng 3.7: Lớp thiết kế tương ứng với lớp phân tích của UC-13
 
 | Lớp phân tích | Lớp thiết kế | Trách nhiệm |
 |---|---|---|
@@ -1041,7 +1172,9 @@ Máy chủ xác định hợp đồng của người thuê từ phiên, không d
 
 #### 3.6.1. Mô hình khái niệm
 
-Hệ quản trị đích là PostgreSQL trên Supabase. Phân tích dữ liệu xác định 20 thực thể, ánh xạ thành 30 bảng (28 bảng nghiệp vụ và 2 bảng kỹ thuật).
+Hệ quản trị đích là PostgreSQL trên Supabase. Phân tích dữ liệu xác định 20 thực thể, ánh xạ thành 31 bảng (29 bảng nghiệp vụ và 2 bảng kỹ thuật).
+
+Bảng 3.8: Thực thể và bảng dữ liệu
 
 | Mã | Thực thể | Bảng | Nội dung chính |
 |---|---|---|---|
@@ -1059,11 +1192,11 @@ Hệ quản trị đích là PostgreSQL trên Supabase. Phân tích dữ liệu 
 | E12 | Kỳ hóa đơn, khoản phát sinh | `billing_periods`, `extra_charges` | Kỳ, ngày thu, hạn; khoản phát sinh chờ phát hành |
 | E13 | Hóa đơn | `invoices` | Mã, loại (tháng, thanh lý, tiền phòng theo chu kỳ), kỳ hoặc khoảng ngày của chu kỳ, phòng, hợp đồng, tổng trước và sau làm tròn, điều chỉnh, phải trả, đã trả, đã hoàn, còn nợ, trả thừa, trạng thái |
 | E14 | Dòng hóa đơn | `invoice_lines` | Mô tả, cách tính, số lượng, đơn giá, thành tiền, chỉ số, số ngày tính, đã chụp |
-| E15 | Phiếu điều chỉnh | `invoice_adjustments` | Số tiền âm hoặc dương, lý do, trạng thái duyệt, người lập, người duyệt |
-| E16 | Thanh toán, yêu cầu hủy, phiếu hoàn tiền | `payments`, `payment_cancellation_requests`, `invoice_refunds` | Số biên lai, số tiền, hình thức, người nộp, ngày nộp, trạng thái; yêu cầu hủy có duyệt; phiếu hoàn tiền trả thừa (trả lại hoặc cấn trừ sang hóa đơn khác) |
+| E15 | Phiếu điều chỉnh | `invoice_adjustments` | Số tiền âm hoặc dương, lý do, trạng thái duyệt (chờ duyệt, đã duyệt, từ chối, đã rút), người lập, người duyệt |
+| E16 | Thanh toán, phiếu hoàn tiền và các yêu cầu hủy | `payments`, `payment_cancellation_requests`, `invoice_refunds`, `refund_cancellation_requests` | Số biên lai, số tiền, hình thức, người nộp, ngày nộp, trạng thái; yêu cầu hủy thanh toán có duyệt; phiếu hoàn tiền trả thừa (trả lại hoặc cấn trừ sang hóa đơn khác) kèm trạng thái hủy; yêu cầu hủy phiếu hoàn có duyệt |
 | E17 | Yêu cầu của người thuê | `tenant_requests` | Loại, tiêu đề, mô tả, hành động thay đổi người ở, dữ liệu đề xuất, trạng thái, người xử lý |
 | E18 | Loại chi, khoản chi | `expense_categories`, `expenses` | Danh mục loại chi; khoản chi theo ngày chi |
-| E19 | Thông báo | `notifications`, `notification_email_captures` | Người nhận, loại, nội dung, đối tượng liên quan, đã đọc; thư email gửi kèm thông báo (địa chỉ, tiêu đề, trạng thái gửi, số lần thử) |
+| E19 | Thông báo | `notifications`, `notification_email_captures` | Người nhận, loại (gồm phiếu chờ duyệt và kết quả duyệt cho nhân viên), nội dung, đối tượng liên quan, đã đọc; thư email gửi kèm thông báo (địa chỉ, tiêu đề, trạng thái gửi, số lần thử) |
 | E20 | Nhật ký | `audit_logs` | Thời điểm, người thực hiện, hành động, đối tượng, dữ liệu trước và sau |
 | Kỹ thuật | Chống gửi lặp | `idempotency_keys` | Khóa, nội dung yêu cầu, kết quả, thời hạn |
 | Kỹ thuật | Đăng nhập sai | `login_attempts` | Lần đăng nhập sai theo tên đăng nhập, để tạm chặn mà không lộ tên đăng nhập |
@@ -1080,6 +1213,8 @@ ERD được chia thành ba phần để dễ đọc; các bảng xuất hiện 
 
 Các quan hệ đáng chú ý:
 
+Bảng 3.9: Các quan hệ đáng chú ý giữa các thực thể
+
 | Quan hệ | Bội số | Ghi chú |
 |---|---|---|
 | Phòng, hợp đồng | 1 phòng có 0 đến nhiều hợp đồng | Thời gian các hợp đồng không giao nhau |
@@ -1090,13 +1225,16 @@ Các quan hệ đáng chú ý:
 | Hóa đơn, dòng hóa đơn | 1 hóa đơn có 1 đến nhiều dòng | Dòng lưu giá trị đã chụp, chỉ tham chiếu khoản thu để thống kê |
 | Hóa đơn, thanh toán | 1 hóa đơn có 0 đến nhiều thanh toán | Cho trả một phần nhiều lần |
 | Thanh toán, yêu cầu hủy | 1 thanh toán có 0 đến nhiều yêu cầu hủy | Tại một thời điểm tối đa một yêu cầu đang chờ |
+| Phiếu hoàn tiền, yêu cầu hủy | 1 phiếu hoàn có 0 đến nhiều yêu cầu hủy | Tại một thời điểm tối đa một yêu cầu đang chờ |
 | Hóa đơn, phiếu hoàn tiền | 1 hóa đơn trả thừa có 0 đến nhiều phiếu hoàn tiền | Phiếu cấn trừ trỏ thêm tới hóa đơn được cấn trừ và thanh toán `CREDIT` tạo ra ở hóa đơn đó |
 
 #### 3.6.3. Đặc tả các bảng chính
 
-Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building_settings` chỉ có một dòng `id = 1`); tiền kiểu `BIGINT` theo đồng; thời điểm kiểu `TIMESTAMPTZ`; mọi bảng có `created_at` và các bảng được sửa có `updated_at`. Đặc tả đầy đủ 26 bảng nằm trong tài liệu thiết kế CSDL; dưới đây là bốn bảng quan trọng nhất của luồng tiền.
+Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building_settings` chỉ có một dòng `id = 1`); tiền kiểu `BIGINT` theo đồng; thời điểm kiểu `TIMESTAMPTZ`; mọi bảng có `created_at` và các bảng được sửa có `updated_at`. Đặc tả đầy đủ 31 bảng nằm trong tài liệu thiết kế CSDL; dưới đây là bốn bảng quan trọng nhất của luồng tiền.
 
 **Bảng** `contracts`
+
+Bảng 3.10: Đặc tả bảng contracts
 
 | Cột | Kiểu | Bắt buộc | Ràng buộc, mô tả |
 |---|---|---|---|
@@ -1117,6 +1255,8 @@ Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building
 
 **Bảng** `invoices`
 
+Bảng 3.11: Đặc tả bảng invoices
+
 | Cột | Kiểu | Bắt buộc | Ràng buộc, mô tả |
 |---|---|---|---|
 | `id` | `UUID` | Có | Khóa chính |
@@ -1133,13 +1273,15 @@ Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building
 | `adjustment_total` | `BIGINT` | Có | Tổng phiếu điều chỉnh đã duyệt, có thể âm |
 | `amount_due` | `BIGINT` | Có | `total_amount + adjustment_total >= 0` |
 | `paid_amount` | `BIGINT` | Có | Tổng thanh toán chưa hủy, `>= 0` |
-| `refunded_amount` | `BIGINT` | Có | Tổng phiếu hoàn tiền, không vượt `paid_amount` |
+| `refunded_amount` | `BIGINT` | Có | Tổng phiếu hoàn tiền chưa hủy, không vượt `paid_amount` |
 | `balance` | `BIGINT` | Có | Còn nợ: `amount_due - (paid_amount - refunded_amount)` nếu dương, ngược lại 0 |
 | `refund_due` | `BIGINT` | Có | Trả thừa: `(paid_amount - refunded_amount) - amount_due` nếu dương, ngược lại 0 |
 | `status` | `VARCHAR(20)` | Có | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERPAID` (trả thừa); `OVERDUE` tính khi đọc |
 | `issued_by`, `issued_at` | `UUID`, `TIMESTAMPTZ` | Có | Người và thời điểm phát hành; người phát hành trống khi tác vụ định kỳ lập hóa đơn chu kỳ |
 
 **Bảng** `invoice_lines`
+
+Bảng 3.12: Đặc tả bảng invoice_lines
 
 | Cột | Kiểu | Bắt buộc | Ràng buộc, mô tả |
 |---|---|---|---|
@@ -1155,6 +1297,8 @@ Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building
 | `sort_order` | `SMALLINT` | Có | Thứ tự hiển thị |
 
 **Bảng** `payments`
+
+Bảng 3.13: Đặc tả bảng payments
 
 | Cột | Kiểu | Bắt buộc | Ràng buộc, mô tả |
 |---|---|---|---|
@@ -1173,6 +1317,8 @@ Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building
 
 **Bảng** `invoice_refunds`
 
+Bảng 3.14: Đặc tả bảng invoice_refunds
+
 | Cột | Kiểu | Bắt buộc | Ràng buộc, mô tả |
 |---|---|---|---|
 | `id` | `UUID` | Có | Khóa chính |
@@ -1184,19 +1330,25 @@ Quy ước chung: khóa chính kiểu `UUID` sinh tự động (riêng `building
 | `recipient_name` | `VARCHAR(100)` | Điều kiện | Người nhận tiền khi trả lại; trống khi cấn trừ |
 | `refunded_on` | `DATE` | Có | Không sau hôm nay |
 | `recorded_by`, `recorded_at` | `UUID`, `TIMESTAMPTZ` | Có | Kế toán lập phiếu; phiếu không sửa, không xóa |
+| `status` | `VARCHAR(30)` | Có | `VALID`, `PENDING_CANCELLATION` (vẫn tính vào số đã hoàn), `CANCELLED`; chỉ đổi qua yêu cầu hủy có duyệt |
+| `cancelled_at`, `cancel_reason` | `TIMESTAMPTZ`, `TEXT` | Không | Thời điểm và lý do hủy; có khi và chỉ khi `CANCELLED` |
 
 #### 3.6.4. Ràng buộc toàn vẹn
 
-Thiết kế có 21 ràng buộc duy nhất, 19 ràng buộc miền giá trị và 15 quy tắc toàn vẹn liên bảng. Các ràng buộc quan trọng nhất:
+Thiết kế có 22 ràng buộc duy nhất, 21 ràng buộc miền giá trị và 17 quy tắc toàn vẹn liên bảng. Các ràng buộc quan trọng nhất:
+
+Bảng 3.15: Ràng buộc toàn vẹn
 
 | Loại | Ràng buộc |
 |---|---|
-| Duy nhất | Tên đăng nhập, mã phòng, tên khoản thu (không phân biệt hoa thường); (khoản thu, ngày hiệu lực); (phòng, loại công tơ, kỳ); kỳ hóa đơn; (phòng, kỳ) của hóa đơn; mã hóa đơn; số biên lai; một người đứng tên mỗi hợp đồng; tối đa một yêu cầu hủy đang chờ mỗi thanh toán; số hợp đồng giấy khi có; (hợp đồng, ngày bắt đầu chu kỳ) của hóa đơn chu kỳ; số phiếu hoàn tiền |
-| Miền giá trị | Chỉ số mới không nhỏ hơn chỉ số cũ và tiêu thụ bằng hiệu hai chỉ số; hạn thanh toán không trước ngày thu; các cột tiền của hóa đơn khớp công thức ở bảng `invoices`; người duyệt phiếu điều chỉnh và yêu cầu hủy khác người gửi; người ở chưa ẩn phải đủ họ tên, ngày sinh, quê quán, CCCD 12 chữ số; chu kỳ thu tiền phòng từ 1 đến 12 tháng; phiếu cấn trừ phải có hóa đơn được cấn trừ, phiếu trả lại phải có người nhận |
-| Liên bảng | Không giao thời gian hợp đồng của một phòng; không đặt bảo trì khi phòng có hợp đồng hiệu lực hoặc sắp hiệu lực; hợp đồng hiệu lực luôn có ít nhất một người đang ở; chỉ số cũ của kỳ bằng chỉ số mới của kỳ trước hoặc chỉ số bàn giao; chỉ số bị khóa sau khi phát hành; đơn giá đã dùng không sửa, xóa; hợp đồng đã có hóa đơn không đổi ngày bắt đầu, phòng, giá thuê, chu kỳ, chỉ số bàn giao; CCCD không trùng giữa những người có thời gian ở giao nhau; mỗi ngày ở chỉ tính tiền phòng một lần (hóa đơn tháng, thanh lý bỏ những ngày đã thu trước theo chu kỳ); phiếu hoàn tiền không vượt số trả thừa; không hủy thanh toán khi số đã trả còn lại nhỏ hơn số đã hoàn |
+| Duy nhất | Tên đăng nhập, mã phòng, tên khoản thu (không phân biệt hoa thường); (khoản thu, ngày hiệu lực); (phòng, loại công tơ, kỳ); kỳ hóa đơn; (phòng, kỳ) của hóa đơn; mã hóa đơn; số biên lai; một người đứng tên mỗi hợp đồng; tối đa một yêu cầu hủy đang chờ mỗi thanh toán và mỗi phiếu hoàn tiền; số hợp đồng giấy khi có; (hợp đồng, ngày bắt đầu chu kỳ) của hóa đơn chu kỳ; số phiếu hoàn tiền |
+| Miền giá trị | Chỉ số mới không nhỏ hơn chỉ số cũ và tiêu thụ bằng hiệu hai chỉ số; hạn thanh toán không trước ngày thu; các cột tiền của hóa đơn khớp công thức ở bảng `invoices`; người duyệt phiếu điều chỉnh, yêu cầu hủy và phiếu thay công tơ khác người gửi, riêng phiếu đã rút thì người đóng phiếu là người gửi; người ở chưa ẩn phải đủ họ tên, ngày sinh, quê quán, CCCD 12 chữ số; chu kỳ thu tiền phòng từ 1 đến 12 tháng; phiếu cấn trừ phải có hóa đơn được cấn trừ, phiếu trả lại phải có người nhận; phiếu hoàn đã hủy phải có thời điểm và lý do hủy |
+| Liên bảng | Không giao thời gian hợp đồng của một phòng; không đặt bảo trì khi phòng có hợp đồng hiệu lực hoặc sắp hiệu lực; hợp đồng hiệu lực luôn có ít nhất một người đang ở; chỉ số cũ của kỳ bằng chỉ số mới của kỳ trước hoặc chỉ số bàn giao; chỉ số bị khóa sau khi phát hành; đơn giá đã dùng không sửa, xóa; hợp đồng đã có hóa đơn không đổi ngày bắt đầu, phòng, giá thuê, chu kỳ, chỉ số bàn giao; CCCD không trùng giữa những người có thời gian ở giao nhau; mỗi ngày ở chỉ tính tiền phòng một lần (hóa đơn tháng, thanh lý bỏ những ngày đã thu trước theo chu kỳ); phiếu hoàn tiền không vượt số trả thừa; không hủy thanh toán khi số đã trả còn lại nhỏ hơn số đã hoàn; phiếu hoàn chỉ đổi trạng thái qua yêu cầu hủy có duyệt, hủy phiếu cấn trừ thì hủy kèm khoản cấn trừ và không được làm số đã trả còn lại của hóa đơn được cấn trừ nhỏ hơn số hóa đơn đó đã hoàn; chỉ người gửi rút được phiếu, yêu cầu còn chờ duyệt và rút lại không đổi số tiền nào |
 | Bất biến | Không xóa vật lý tài khoản, hợp đồng, hóa đơn, phiếu điều chỉnh, thanh toán, phiếu hoàn tiền, yêu cầu, nhật ký; mọi thay đổi tiền, hợp đồng, tài khoản và việc xem, xuất CCCD đều ghi nhật ký trong cùng giao dịch |
 
 #### 3.6.5. Quy ước dữ liệu
+
+Bảng 3.16: Quy ước dữ liệu
 
 | Vấn đề | Quy ước |
 |---|---|
@@ -1210,6 +1362,8 @@ Thiết kế có 21 ràng buộc duy nhất, 19 ràng buộc miền giá trị v
 ### 3.7. Thiết kế giao diện lập trình (API)
 
 #### 3.7.1. Quy ước chung
+
+Bảng 3.17: Quy ước chung của API
 
 | Mục | Quy ước |
 |---|---|
@@ -1225,7 +1379,9 @@ Thiết kế có 21 ràng buộc duy nhất, 19 ràng buộc miền giá trị v
 
 #### 3.7.2. Danh mục endpoint
 
-API gồm 101 endpoint chia 13 nhóm.
+API gồm 109 endpoint chia 13 nhóm.
+
+Bảng 3.18: Danh mục endpoint theo nhóm
 
 | Nhóm | Số endpoint | Endpoint chính | Vai trò |
 |---|---|---|---|
@@ -1235,15 +1391,17 @@ API gồm 101 endpoint chia 13 nhóm.
 | Hợp đồng | 9 | `POST /contracts`; `PATCH /contracts/{contractId}`; `POST .../renew`; `POST .../end`; `PUT .../services` | QL ghi; CN, KT đọc |
 | Người ở | 6 | `GET`, `POST /rooms/{roomId}/occupants`; `GET`, `PATCH /occupants/{occupantId}`; `POST .../move-out`; `GET /occupants/export` | QL |
 | Bảng giá | 6 | `GET`, `POST /charge-types`; `PATCH /charge-types/{chargeTypeId}`; `GET`, `POST`, `DELETE .../prices` | CN ghi |
-| Chỉ số, thay công tơ | 6 | `GET`, `PUT /meter-readings`; `POST`, `GET /meter-replacements`; duyệt, từ chối phiếu thay | QL ghi chỉ số, lập phiếu thay; CN duyệt |
+| Chỉ số, thay công tơ | 7 | `GET`, `PUT /meter-readings`; `POST`, `GET /meter-replacements`; duyệt, từ chối, rút lại phiếu thay | QL ghi chỉ số, lập và rút lại phiếu thay; CN duyệt |
 | Kỳ hóa đơn, hóa đơn | 13 | `POST /billing-periods`; `GET .../preview`; `POST .../issue`; khoản phát sinh; `GET`, `PUT /billing-settings`; `GET /invoices`, `GET /invoices/{invoiceId}` | KT lên lịch; QL phát hành |
-| Điều chỉnh hóa đơn | 4 | `POST /invoices/{invoiceId}/adjustments`; `POST /adjustments/{adjustmentId}/approve`, `.../reject` | KT lập; QL, CN duyệt |
-| Thanh toán, hoàn tiền | 11 | `POST`, `GET /payments`; `GET .../receipt`; `POST .../cancellation-requests`; duyệt, từ chối hủy; `POST /invoices/{invoiceId}/refunds`, `GET /refunds` | KT ghi; QL, CN duyệt hủy |
+| Điều chỉnh hóa đơn | 5 | `POST /invoices/{invoiceId}/adjustments`; `POST /adjustments/{adjustmentId}/approve`, `.../reject`, `.../withdraw` | KT lập, rút lại; QL, CN duyệt |
+| Thanh toán, hoàn tiền | 17 | `POST`, `GET /payments`; `GET .../receipt`; `POST .../cancellation-requests`; duyệt, từ chối, rút lại yêu cầu hủy; `POST /invoices/{invoiceId}/refunds`, `GET /refunds`; `POST /refunds/{refundId}/cancellation-requests`, `GET /refund-cancellation-requests`; duyệt, từ chối, rút lại yêu cầu hủy phiếu hoàn | KT ghi, gửi và rút lại yêu cầu hủy; QL, CN duyệt hủy |
 | Báo cáo, thu chi, tìm kiếm | 10 | `GET /reports/debts`, `/reports/revenue`, `/reports/profit`, `/reports/occupancy`; xuất Excel; loại chi, khoản chi; `GET /search` | KT, CN, QL theo báo cáo |
 | Cổng người thuê, yêu cầu | 13 | `GET /me/room`, `/me/invoices`, `/me/payments`, `/me/contract`; `POST`, `GET /me/requests`; `GET /requests`; duyệt, từ chối, cập nhật trạng thái yêu cầu | NT; QL xử lý |
 | Thông báo, nhật ký, hệ thống | 5 | `GET /notifications`; đánh dấu đã đọc; `GET /audit-logs`; `GET /health` | Mọi vai trò; CN xem nhật ký |
 
 #### 3.7.3. Đặc tả mẫu: ghi nhận thanh toán
+
+Bảng 3.19: Thông tin chung của API ghi nhận thanh toán
 
 | Mục | Nội dung |
 |---|---|
@@ -1251,6 +1409,8 @@ API gồm 101 endpoint chia 13 nhóm.
 | Vai trò | `ACCOUNTANT` |
 | Header | `Idempotency-Key` (bắt buộc) |
 | Ghi nhật ký | Có (`PAYMENT_CREATED`) |
+
+Bảng 3.20: Dữ liệu vào của API ghi nhận thanh toán
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
@@ -1269,6 +1429,8 @@ Ví dụ: hóa đơn 3.978.000 đ. Lần 1 nộp 2.000.000 đ: trạng thái `PA
 
 #### 3.7.4. Quy tắc tính hóa đơn
 
+Bảng 3.21: Quy tắc tính hóa đơn
+
 | Bước | Quy tắc |
 |---|---|
 | Phòng được lập | Có hợp đồng chưa kết thúc, bắt đầu không sau ngày cuối tháng thu; bỏ phòng trống, bảo trì |
@@ -1284,6 +1446,8 @@ Ví dụ: hóa đơn 3.978.000 đ. Lần 1 nộp 2.000.000 đ: trạng thái `PA
 | Trạng thái | Trả thừa nếu có tiền trả thừa; đã thanh toán nếu còn nợ bằng 0; quá hạn nếu hôm nay sau hạn; thanh toán một phần nếu đã trả lớn hơn 0; còn lại chưa thanh toán |
 
 Ví dụ hóa đơn phòng P101 kỳ 2026-11 (2 người ở, 1 xe máy, điện từ 1.200 đến 1.350, nước từ 40 đến 48):
+
+Bảng 3.22: Ví dụ hóa đơn phòng P101 kỳ 2026-11
 
 | Dòng | Số lượng | Đơn giá | Thành tiền |
 |---|---|---|---|
@@ -1301,6 +1465,8 @@ Ví dụ hóa đơn phòng P101 kỳ 2026-11 (2 người ở, 1 xe máy, điện
 
 Hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (BR-26). Mỗi lần gia hạn mở một đoạn mới của hợp đồng với giá thuê và chu kỳ riêng; chu kỳ chỉ đổi khi gia hạn. Với đoạn có chu kỳ từ 2 tháng:
 
+Bảng 3.23: Quy tắc thu tiền phòng theo chu kỳ
+
 | Quy tắc | Nội dung |
 |---|---|
 | Chia chu kỳ | Theo tháng dương lịch: chu kỳ đầu từ ngày bắt đầu đoạn đến hết tháng thứ N (tính cả tháng bắt đầu); các chu kỳ sau bắt đầu ngày 1, mỗi chu kỳ N tháng; chu kỳ cuối dừng ở ngày kết thúc đoạn |
@@ -1310,6 +1476,8 @@ Hợp đồng ghi chu kỳ thu tiền phòng từ 1 đến 12 tháng (BR-26). M�
 | Kết thúc trước hạn | Tôn trọng hợp đồng: không tự hoàn. Hợp đồng quy định hoàn thì Kế toán lập phiếu điều chỉnh giảm hóa đơn chu kỳ, được duyệt rồi xử lý phần trả thừa như mục 3.7.6 |
 
 Ví dụ phòng P102, hợp đồng từ 20/11/2026 đến 19/11/2027, giá thuê 3.000.000 đ, chu kỳ 3 tháng:
+
+Bảng 3.24: Ví dụ chia chu kỳ tiền phòng của phòng P102
 
 | Chu kỳ | Khoảng ngày | Lập ngày | Số tiền |
 |---|---|---|---|
@@ -1323,17 +1491,22 @@ Tổng 36.000.000 đ, đúng 12 tháng tiền phòng. Hóa đơn tháng của ph
 
 #### 3.7.6. Hoàn tiền trả thừa
 
-Phiếu điều chỉnh giảm được làm số phải trả nhỏ hơn số đã trả, kể cả với hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc (BR-25). Khi phiếu được duyệt, hóa đơn chuyển trạng thái trả thừa. Kế toán lập phiếu hoàn tiền (`POST /invoices/{invoiceId}/refunds`, BR-39): trả lại người thuê bằng tiền mặt hoặc chuyển khoản, hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng (hệ thống tạo thanh toán `CREDIT` ở hóa đơn đó). Số hoàn không vượt số trả thừa; phiếu không sửa, không xóa; không hủy được thanh toán nếu hủy xong số đã trả còn lại nhỏ hơn số đã hoàn. Doanh thu của tháng bằng tiền thực thu trừ tiền trả lại; khoản cấn trừ không làm đổi doanh thu.
+Phiếu điều chỉnh giảm được làm số phải trả nhỏ hơn số đã trả, kể cả với hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc (BR-25). Khi phiếu được duyệt, hóa đơn chuyển trạng thái trả thừa. Kế toán lập phiếu hoàn tiền (`POST /invoices/{invoiceId}/refunds`, BR-39): trả lại người thuê bằng tiền mặt hoặc chuyển khoản, hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng (hệ thống tạo thanh toán `CREDIT` ở hóa đơn đó). Số hoàn không vượt số trả thừa; phiếu không sửa, không xóa; không hủy được thanh toán nếu hủy xong số đã trả còn lại nhỏ hơn số đã hoàn. Phiếu lập sai thì Kế toán gửi yêu cầu hủy kèm lý do (`POST /refunds/{refundId}/cancellation-requests`), Quản lý hoặc Chủ nhà khác người gửi duyệt. Phiếu chờ hủy vẫn tính vào số đã hoàn; duyệt hủy thì hóa đơn tính lại và trở lại trả thừa. Hủy phiếu cấn trừ thì thanh toán `CREDIT` đi kèm cũng hủy, hóa đơn được cấn trừ nợ lại; không hủy được nếu bỏ khoản đó làm số đã trả còn lại của hóa đơn được cấn trừ nhỏ hơn số hóa đơn đó đã hoàn. Doanh thu của tháng bằng tiền thực thu trừ tiền trả lại (không tính phiếu đã hủy); khoản cấn trừ không làm đổi doanh thu.
+
+Bảng 3.25: Số liệu hóa đơn qua các bước hoàn tiền trả thừa
 
 | Bước | Phải trả | Đã trả | Đã hoàn | Còn nợ | Trả thừa | Trạng thái |
 |---|---|---|---|---|---|---|
 | Hóa đơn đã trả đủ | 3.978.000 | 3.978.000 | 0 | 0 | 0 | Đã thanh toán |
 | Duyệt phiếu giảm 150.000 do thu thừa | 3.828.000 | 3.978.000 | 0 | 0 | 150.000 | Trả thừa |
 | Trả lại 150.000 tiền mặt | 3.828.000 | 3.978.000 | 150.000 | 0 | 0 | Đã thanh toán |
+| Duyệt hủy phiếu trả lại vì lập nhầm | 3.828.000 | 3.978.000 | 0 | 0 | 150.000 | Trả thừa |
 
 #### 3.7.7. Mã lỗi
 
-API định nghĩa 65 mã lỗi nghiệp vụ ổn định để giao diện hiển thị thông báo tiếng Việt: 5 mã cho dữ liệu sai (400), 2 mã xác thực (401), 5 mã phân quyền (403), 2 mã không tìm thấy (404), 47 mã xung đột trạng thái (409), 1 mã dữ liệu quá lớn (413), 2 mã giới hạn tần suất (429) và 1 mã lỗi máy chủ (500). Một số mã tiêu biểu:
+API định nghĩa 69 mã lỗi nghiệp vụ ổn định để giao diện hiển thị thông báo tiếng Việt: 5 mã cho dữ liệu sai (400), 2 mã xác thực (401), 6 mã phân quyền (403), 2 mã không tìm thấy (404), 50 mã xung đột trạng thái (409), 1 mã dữ liệu quá lớn (413), 2 mã giới hạn tần suất (429) và 1 mã lỗi máy chủ (500). Một số mã tiêu biểu:
+
+Bảng 3.26: Một số mã lỗi tiêu biểu của API
 
 | Mã lỗi | HTTP | Thông báo |
 |---|---|---|
@@ -1341,6 +1514,7 @@ API định nghĩa 65 mã lỗi nghiệp vụ ổn định để giao diện hi�
 | `ACCOUNT_LOCKED` | 403 | Tài khoản đã bị khóa |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | Bạn cần đổi mật khẩu trước khi tiếp tục |
 | `SELF_APPROVAL_NOT_ALLOWED` | 403 | Bạn không thể tự duyệt yêu cầu do chính mình gửi |
+| `NOT_REQUESTER` | 403 | Chỉ người gửi mới rút lại được |
 | `TENANT_READ_ONLY` | 403 | Hợp đồng đã kết thúc, tài khoản chỉ còn quyền xem |
 | `RESOURCE_NOT_FOUND` | 404 | Không tìm thấy dữ liệu |
 | `CONTRACT_PERIOD_OVERLAP` | 409 | Thời gian hợp đồng trùng với hợp đồng khác của phòng |
@@ -1349,12 +1523,15 @@ API định nghĩa 65 mã lỗi nghiệp vụ ổn định để giao diện hi�
 | `AMOUNT_EXCEEDS_BALANCE` | 409 | Số tiền vượt quá số còn nợ (kèm số còn nợ) |
 | `ADJUSTMENT_EXCEEDS_TOTAL` | 409 | Số tiền giảm vượt quá tổng phải trả của hóa đơn |
 | `AMOUNT_EXCEEDS_REFUND_DUE` | 409 | Số tiền vượt quá số tiền trả thừa (kèm số trả thừa) |
+| `REFUND_TARGET_HAS_REFUND` | 409 | Hóa đơn được cấn trừ đã hoàn tiền, không hủy được phiếu cấn trừ này |
 | `CONTRACT_HAS_INVOICE` | 409 | Hợp đồng đã có hóa đơn, không đổi được ngày bắt đầu, ngày kết thúc, giá thuê, chu kỳ thu tiền phòng hoặc chỉ số bàn giao |
 | `TOO_MANY_LOGIN_ATTEMPTS` | 429 | Bạn đã đăng nhập sai nhiều lần, vui lòng thử lại sau 15 phút |
 
 ### 3.8. Thiết kế bảo mật và phân quyền
 
 #### 3.8.1. Xác thực và phiên
+
+Bảng 3.27: Thiết kế xác thực và phiên
 
 | Mục | Thiết kế |
 |---|---|
@@ -1370,6 +1547,8 @@ API định nghĩa 65 mã lỗi nghiệp vụ ổn định để giao diện hi�
 
 Máy chủ kiểm tra hai lớp cho mọi yêu cầu: theo vai trò (không có vai trò phù hợp trả 403) và theo dữ liệu (người thuê chỉ truy cập dữ liệu của hợp đồng mình đứng tên; không thuộc thì trả 404).
 
+Bảng 3.28: Phân quyền theo nhóm chức năng
+
 | Nhóm chức năng | QT | CN | QL | KT | NT |
 |---|---|---|---|---|---|
 | Xác thực | Có | Có | Có | Có | Có |
@@ -1378,17 +1557,19 @@ Máy chủ kiểm tra hai lớp cho mọi yêu cầu: theo vai trò (không có 
 | Hợp đồng | Không | Đọc | Ghi | Đọc | Đọc của mình |
 | Người ở | Không | Số liệu tổng hợp | Ghi | Tên và phòng | Họ tên người cùng phòng |
 | Bảng giá | Không | Ghi | Đọc | Đọc | Không |
-| Chỉ số, thay công tơ | Không | Đọc, duyệt phiếu thay | Ghi, lập phiếu thay | Đọc | Không |
+| Chỉ số, thay công tơ | Không | Đọc, duyệt phiếu thay | Ghi, lập và rút lại phiếu thay | Đọc | Không |
 | Hóa đơn | Không | Đọc | Lập, phát hành | Lên lịch kỳ thu, đặt lịch thu mặc định, đọc | Đọc phòng mình |
-| Điều chỉnh | Không | Đọc, duyệt | Duyệt | Lập phiếu | Không |
-| Thanh toán, hoàn tiền | Không | Đọc, duyệt hủy | Đọc, duyệt hủy | Ghi, yêu cầu hủy, lập phiếu hoàn tiền | Đọc phòng mình |
+| Điều chỉnh | Không | Đọc, duyệt | Duyệt | Lập, rút lại phiếu | Không |
+| Thanh toán, hoàn tiền | Không | Đọc, duyệt hủy thanh toán và phiếu hoàn | Đọc, duyệt hủy thanh toán và phiếu hoàn | Ghi, lập phiếu hoàn tiền, gửi và rút lại yêu cầu hủy | Đọc phòng mình |
 | Báo cáo, thu chi | Không | Có | Lấp đầy, tìm kiếm | Công nợ, khoản chi, tìm kiếm | Không |
 | Yêu cầu người thuê | Không | Không | Xử lý | Không | Gửi, theo dõi |
 | Nhật ký | Không | Đọc | Không | Không | Không |
 
-Người gửi phiếu điều chỉnh, yêu cầu hủy thanh toán hoặc phiếu thay công tơ không được tự duyệt; Chủ nhà được duyệt cùng Quản lý để tòa chỉ có một Quản lý vẫn có người duyệt.
+Người gửi phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn hoặc phiếu thay công tơ không được tự duyệt; chỉ người gửi được rút lại phiếu còn chờ duyệt, người khác gọi thì nhận lỗi `NOT_REQUESTER` dù có cùng vai trò. Chủ nhà được duyệt cùng Quản lý để tòa chỉ có một Quản lý vẫn có người duyệt.
 
 #### 3.8.3. Bảo vệ dữ liệu cá nhân
+
+Bảng 3.29: Trường dữ liệu người ở được xem theo vai trò
 
 | Trường của người ở | QL | KT | CN | NT |
 |---|---|---|---|---|
@@ -1400,6 +1581,8 @@ Xuất danh sách người ở cũng được ghi nhật ký. Dữ liệu cá nh
 
 #### 3.8.4. Ranh giới tin cậy
 
+Bảng 3.30: Ranh giới tin cậy
+
 | Ranh giới | Thiết kế |
 |---|---|
 | Trình duyệt và ứng dụng | Mọi dữ liệu từ trình duyệt đều có thể bị sửa; chỉ dùng HTTPS; máy chủ kiểm tra lại toàn bộ |
@@ -1410,6 +1593,8 @@ Xuất danh sách người ở cũng được ghi nhật ký. Dữ liệu cá nh
 
 ### 3.9. Thiết kế xử lý đồng thời và toàn vẹn
 
+Bảng 3.31: Tình huống đồng thời và cách xử lý
+
 | Tình huống | Thiết kế |
 |---|---|
 | Hai kế toán cùng ghi nhận cho một hóa đơn | Khóa theo hóa đơn, tính lại số còn nợ khi lưu; người sau nhận lỗi đã trả đủ hoặc vượt số còn nợ |
@@ -1419,12 +1604,16 @@ Xuất danh sách người ở cũng được ghi nhật ký. Dữ liệu cá nh
 | Hai quản lý cùng phát hành một kỳ | Khóa duy nhất (phòng, kỳ); phòng đã có hóa đơn nằm trong danh sách bỏ qua |
 | Hai quản lý cùng nhập hợp đồng cho một phòng | Khóa phòng khi nhập; CSDL bảo đảm không giao thời gian; chỉ một người thành công |
 | Chủ nhà đổi giá khi Quản lý đang xem trước | Phát hành tính lại tại thời điểm phát hành theo quy tắc ngày chốt; không dùng số liệu giao diện gửi lên |
+| Người gửi rút lại đúng lúc người duyệt đang duyệt | Khóa dòng phiếu trước khi kiểm tra trạng thái; thao tác nào ghi trước thì thành công, thao tác sau nhận lỗi yêu cầu đã được xử lý |
+| Duyệt hủy phiếu cấn trừ đúng lúc có thao tác tiền trên hóa đơn được cấn trừ | Khóa cả hai hóa đơn theo cùng thứ tự như khi lập phiếu, rồi kiểm tra lại số đã hoàn của hóa đơn được cấn trừ ngay lúc duyệt |
 | Tác vụ định kỳ chạy lại | Mỗi (hóa đơn, loại thông báo) chỉ tạo một thông báo; mỗi (hợp đồng, ngày bắt đầu chu kỳ) chỉ có một hóa đơn chu kỳ |
 | Lập hóa đơn chu kỳ đúng lúc kết thúc hoặc gia hạn hợp đồng | Tác vụ khóa hợp đồng khi lập; hợp đồng đã kết thúc thì không lập; mỗi hợp đồng một giao dịch riêng, hợp đồng lỗi không làm hỏng hợp đồng khác |
 
 ### 3.10. Thiết kế triển khai
 
 ![Hình 3.13: Sơ đồ triển khai](images/trien-khai.png)
+
+Bảng 3.32: Thành phần triển khai
 
 | Thành phần | Nơi chạy | Ghi chú |
 |---|---|---|
@@ -1442,9 +1631,11 @@ Cấu hình đọc từ biến môi trường, tách theo môi trường phát t
 
 Mọi màn hình làm việc dùng chung một bố cục **trái, đầu, thân** trên khung màn hình rộng 1440 điểm ảnh. Trang đăng nhập chưa có menu nên dùng bố cục **đầu, thân, đuôi**.
 
+Bảng 3.33: Các vùng của bố cục chung
+
 | Vùng | Loại vùng | Nội dung |
 |---|---|---|
-| Bên trái | Vùng tương tác | Logo ASHES; menu chức năng chia nhóm "Tài khoản & Hệ thống", "Người thuê", "Quản lý vận hành", "Hóa đơn & Thu phí", "Báo cáo & Thống kê", chỉ hiện mục mà vai trò được dùng; họ tên, vai trò và nút Đăng xuất ở cuối; thu gọn được thành thanh biểu tượng |
+| Bên trái | Vùng tương tác | Logo ASHES; menu chức năng chia nhóm "Tài khoản & Hệ thống", "Người thuê", "Quản lý vận hành", "Hóa đơn & Thu phí", "Báo cáo & Thống kê", chỉ hiện mục mà vai trò được dùng; các trang cùng việc gom dưới một mục cha thả xuống (Phòng & người ở, Điện nước, Kỳ thu & hóa đơn, Thanh toán & phiếu, Báo cáo), mục cha chứa trang đang mở thì mở sẵn, vai trò chỉ dùng một mục con thì hiện thẳng mục đó; nút người dùng (họ tên, vai trò) ở cuối mở menu Thông tin tài khoản, Đổi mật khẩu, Đăng xuất; thu gọn được thành thanh biểu tượng, khi đó bấm mục cha thì danh sách mục con hiện bên phải |
 | Phần đầu | Vùng tương tác | Nút thu gọn menu; đường dẫn vị trí theo nhóm menu; chuông thông báo kèm số chưa đọc; nút đổi giao diện sáng, tối; họ tên, tên đăng nhập của người dùng |
 | Phần thân | Vùng kết xuất | Tiêu đề màn hình, mô tả ngắn, nút thao tác chính ở góc phải; bộ lọc; bảng dữ liệu hoặc các thẻ thông tin |
 
@@ -1454,13 +1645,15 @@ Quy ước chung cho mọi màn hình:
 - Ngày hiện dạng dd/mm/yyyy, giờ theo múi giờ Việt Nam; tiền hiện dạng "3.000.000 ₫".
 - Ô bắt buộc được ghi rõ; lỗi dữ liệu hiện ngay dưới ô nhập; lỗi chung hiện trong khung đỏ ở đầu biểu mẫu.
 - Kết quả thao tác hiện bằng thông báo nổi ở góc phải phía trên.
-- Thao tác khó hoàn tác (khóa tài khoản, đặt lại mật khẩu, xóa đơn giá, ngừng áp dụng khoản thu) luôn có hộp xác nhận nêu rõ hậu quả.
+- Thao tác khó hoàn tác (khóa tài khoản, đặt lại mật khẩu, xóa đơn giá, ngừng áp dụng khoản thu, rút lại phiếu, duyệt hủy phiếu hoàn) luôn có hộp xác nhận nêu rõ hậu quả.
 - Thao tác phụ của mỗi dòng trong bảng gom vào menu "…" để bảng gọn.
 - Mở màn hình không thuộc quyền thì hiện "Không có quyền truy cập" kèm nút "Về trang chính".
 
 #### 3.11.2. Màn hình đăng nhập
 
 ![Hình 3.14: Màn hình đăng nhập](images/gd-dang-nhap.png)
+
+Bảng 3.34: Đặc tả màn hình đăng nhập
 
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
@@ -1479,6 +1672,8 @@ Quy ước chung cho mọi màn hình:
 
 ![Hình 3.15: Màn hình thông tin tài khoản](images/gd-tai-khoan.png)
 
+Bảng 3.35: Đặc tả màn hình thông tin tài khoản
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Thẻ hồ sơ | Nội dung một chiều: chữ viết tắt, họ tên, tên đăng nhập, tình trạng, các vai trò | Card | Hiển thị | |
@@ -1495,6 +1690,8 @@ Tài khoản người thuê có hợp đồng đã kết thúc (chỉ đọc) th
 
 ![Hình 3.16: Màn hình quản lý tài khoản với menu thao tác của một tài khoản](images/gd-quan-ly-tai-khoan.png)
 
+Bảng 3.36: Đặc tả màn hình quản lý tài khoản
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Nút "Tạo tài khoản" | Nội dung tương tác, mở hộp tạo tài khoản nhân viên | Button | Sự kiện click | |
@@ -1510,6 +1707,8 @@ Tài khoản người thuê có hợp đồng đã kết thúc (chỉ đọc) th
 
 ![Hình 3.17: Màn hình danh sách hợp đồng thuê](images/gd-hop-dong-danh-sach.png)
 
+Bảng 3.37: Đặc tả màn hình danh sách hợp đồng thuê
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Nút "Lập hợp đồng" | Nội dung tương tác, mở hộp chọn phòng rồi sang màn hình lập hợp đồng | Button | Sự kiện click | Chỉ Quản lý; phòng bảo trì không chọn được |
@@ -1520,6 +1719,8 @@ Tài khoản người thuê có hợp đồng đã kết thúc (chỉ đọc) th
 | Nút "Chi tiết", menu "…" | Sang trang chi tiết; sửa hợp đồng, xem người ở, đặt lại mật khẩu người thuê | Button, dropdown menu | Sự kiện click | Mục trong menu hiện theo quyền |
 
 ![Hình 3.18: Màn hình chi tiết hợp đồng thuê](images/gd-hop-dong-chi-tiet.png)
+
+Bảng 3.38: Đặc tả màn hình chi tiết hợp đồng thuê
 
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
@@ -1537,6 +1738,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 
 ![Hình 3.19: Màn hình bảng giá khoản thu](images/gd-bang-gia.png)
 
+Bảng 3.39: Đặc tả màn hình bảng giá khoản thu
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Nút "Thêm khoản thu" | Nội dung tương tác, mở hộp thêm khoản thu kèm đơn giá ban đầu | Button | Sự kiện click | Chỉ Chủ nhà |
@@ -1551,6 +1754,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 
 ![Hình 3.20: Màn hình kỳ thu và lập hóa đơn tháng](images/gd-ky-thu.png)
 
+Bảng 3.40: Đặc tả màn hình kỳ thu và lập hóa đơn tháng
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Thẻ "Thiết lập lịch thu mặc định của tòa" | Nội dung một chiều: ngày thu gợi ý hằng tháng, số ngày đến hạn, người cập nhật | Card | Hiển thị | Kế toán sửa bằng nút "Lịch thu mặc định" |
@@ -1562,6 +1767,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 | Nút "Xem trước & Phát hành" | Nội dung tương tác, sang màn hình xem trước | Button | Chỉ hiện với Quản lý | |
 
 ![Hình 3.21: Màn hình xem trước và phát hành hóa đơn của kỳ](images/gd-xem-truoc-phat-hanh.png)
+
+Bảng 3.41: Đặc tả màn hình xem trước và phát hành hóa đơn
 
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
@@ -1577,6 +1784,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 #### 3.11.8. Hộp ghi nhận thanh toán
 
 ![Hình 3.22: Hộp ghi nhận thanh toán](images/gd-ghi-nhan-thanh-toan.png)
+
+Bảng 3.42: Đặc tả hộp ghi nhận thanh toán
 
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
@@ -1594,6 +1803,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 
 ![Hình 3.23: Màn hình công nợ theo phòng](images/gd-cong-no.png)
 
+Bảng 3.43: Đặc tả màn hình công nợ theo phòng
+
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
 | Nút "Làm mới", "Xuất Excel" | Nội dung tương tác | Button | "Xuất Excel" khóa khi danh sách rỗng; hiện "Đang xuất…" khi chờ | File theo đúng bộ lọc và thứ tự đang xem |
@@ -1605,6 +1816,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 #### 3.11.10. Màn hình hóa đơn của người thuê
 
 ![Hình 3.24: Màn hình hóa đơn của người thuê](images/gd-nguoi-thue-hoa-don.png)
+
+Bảng 3.44: Đặc tả màn hình hóa đơn của người thuê
 
 | Phần tử giao diện | Nội dung | Loại | Thuộc tính | Ghi chú |
 |---|---|---|---|---|
@@ -1620,6 +1833,8 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 Chương này trình bày công nghệ, cách tổ chức mã nguồn và các chức năng đã cài đặt trên giao diện web theo thiết kế ở chương 3. Mọi màn hình gọi API thật của máy chủ. Xử lý nghiệp vụ, kiểm tra quyền và ràng buộc dữ liệu nằm ở máy chủ; giao diện chỉ kiểm tra trước lỗi nhập liệu để báo nhanh cho người dùng.
 
 ### 4.1. Công nghệ và công cụ
+
+Bảng 4.1: Công nghệ và công cụ
 
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
@@ -1642,16 +1857,20 @@ Chương này trình bày công nghệ, cách tổ chức mã nguồn và các c
 
 Mã nguồn giao diện (`client/`):
 
+Bảng 4.2: Tổ chức mã nguồn giao diện
+
 | Thư mục | Nội dung |
 |---|---|
 | `app/` | Mỗi thư mục con là một đường dẫn, ví dụ `app/contracts/[contractId]/page.tsx` là trang chi tiết hợp đồng |
-| `components/` | Thành phần giao diện theo nhóm chức năng: `auth`, `account`, `users`, `rooms`, `occupants`, `contracts`, `charge-types`, `meter-readings`, `billing`, `invoices`, `payments`, `expenses`, `reports`, `search`, `audit-logs`, `notifications`, `tenant-billing`, `tenant-requests`, `layout`; `components/ui` là thành phần dùng chung |
+| `components/` | Thành phần giao diện theo nhóm chức năng: `auth`, `account`, `users`, `rooms`, `occupants`, `contracts`, `charge-types`, `meter-readings`, `billing`, `invoices`, `payments`, `refunds`, `expenses`, `reports`, `search`, `audit-logs`, `notifications`, `tenant-billing`, `tenant-requests`, `layout`; `components/ui` là thành phần dùng chung |
 | `hooks/` | Hàm đọc, ghi dữ liệu theo nhóm chức năng, ví dụ `use-contracts.ts`, `use-users.ts` |
 | `lib/api/` | Hàm gọi từng API, ghi kèm mã API tương ứng (ví dụ CTR-01) |
 | `lib/types/` | Kiểu dữ liệu khớp với đối tượng API trả về; hàm kiểm tra quyền theo vai trò |
 | `lib/validations/` | Lược đồ kiểm tra dữ liệu nhập của các biểu mẫu |
 
 Mã nguồn máy chủ (`apis/`):
+
+Bảng 4.3: Tổ chức mã nguồn máy chủ
 
 | Thư mục | Nội dung |
 |---|---|
@@ -1660,11 +1879,13 @@ Mã nguồn máy chủ (`apis/`):
 | `src/common/` | Guard kiểm tra phiên và vai trò, pipe kiểm tra dữ liệu vào, bộ lọc lỗi trả về khuôn lỗi chung, middleware chống giả mạo yêu cầu, tiện ích ngày giờ Việt Nam và tiền |
 | `test/` | Unit test theo từng user story; kịch bản API đầu cuối |
 | `scripts/` | CSDL thử chạy trong bộ nhớ, nạp dữ liệu mẫu, kiểm tra quy ước mã |
-| `supabase/migrations/` | 11 migration SQL: bảng, ràng buộc, trigger tính số còn nợ và trạng thái hóa đơn, RLS |
+| `supabase/migrations/` | 14 migration SQL: bảng, ràng buộc, trigger tính số còn nợ và trạng thái hóa đơn, RLS |
 
 Mỗi trang cần đăng nhập được bọc trong một thành phần kiểm tra phiên: chưa đăng nhập thì chuyển sang trang đăng nhập kèm đường dẫn cần quay lại; đang dùng mật khẩu tạm thì chuyển sang trang đổi mật khẩu; vai trò không phù hợp thì hiện màn hình không có quyền. Menu bên trái cũng chỉ hiện các mục mà vai trò được dùng. Việc ẩn trên giao diện chỉ để tiện dùng; máy chủ vẫn kiểm tra quyền cho mọi yêu cầu (mục 3.8).
 
 ### 4.3. Các màn hình đã cài đặt
+
+Bảng 4.4: Các màn hình đã cài đặt
 
 | Màn hình | Đường dẫn | Vai trò dùng | Chức năng chính |
 |---|---|---|---|
@@ -1676,27 +1897,31 @@ Mỗi trang cần đăng nhập được bọc trong một thành phần kiểm 
 | Tìm kiếm chung | `/search` | Quản lý, Kế toán | Tìm không dấu trên phòng, người ở, hóa đơn |
 | Danh sách phòng | `/rooms` | Quản lý, Chủ nhà, Kế toán | Xem, lọc phòng; Quản lý thêm, sửa phòng, đặt bảo trì |
 | Người ở | `/occupants`, `/rooms/{id}/occupants` | Quản lý, Kế toán, Người thuê | Danh sách người ở theo phòng; Quản lý thêm, sửa, ghi nhận rời đi, xem hồ sơ, xuất Excel; người thuê chỉ thấy họ tên người cùng phòng |
-| Yêu cầu cần xử lý | `/requests`, `/requests/{id}` | Quản lý | Duyệt, từ chối yêu cầu thay đổi người ở |
-| Lập, sửa hợp đồng | `/rooms/{id}/contracts/new`, `/rooms/{id}/contracts/{id}/edit` | Quản lý | Nhập hợp đồng đã ký giấy, chọn chu kỳ thu tiền phòng; cấp tài khoản người thuê kèm mật khẩu tạm |
+| Yêu cầu cần xử lý | `/requests`, `/requests/{id}` | Quản lý | Lọc theo loại, trạng thái, phòng; duyệt, từ chối yêu cầu thay đổi người ở; tiếp nhận, hoàn thành, từ chối yêu cầu sửa chữa kèm phản hồi |
+| Lập, sửa hợp đồng | `/rooms/{id}/contracts/new`, `/rooms/{id}/contracts/{id}/edit` | Quản lý | Nhập hợp đồng đã ký giấy, chọn chu kỳ thu tiền phòng và dịch vụ đăng ký; cấp tài khoản người thuê kèm mật khẩu tạm |
 | Hợp đồng thuê | `/contracts`, `/contracts/{id}` | Quản lý, Chủ nhà, Kế toán, Người thuê | Danh sách, tìm kiếm, chi tiết; Quản lý gia hạn, thanh lý, hủy trước khi vào ở, cập nhật dịch vụ, đặt lại mật khẩu người thuê; người thuê xem hợp đồng của mình |
-| Ghi chỉ số điện nước | `/utilities` | Quản lý | Ghi chỉ số mới theo kỳ và phòng; báo phòng có phiếu thay công tơ chờ duyệt |
+| Ghi chỉ số điện nước | `/utilities` | Quản lý | Ghi chỉ số mới theo kỳ và phòng; lập phiếu thay công tơ cho từng dòng điện, nước; báo dòng có phiếu chờ duyệt |
+| Phiếu thay công tơ | `/meter-replacements` | Quản lý, Chủ nhà, Kế toán | Lọc theo trạng thái, công tơ, phòng; Chủ nhà duyệt, từ chối phiếu do người khác lập; Quản lý rút lại phiếu mình lập khi còn chờ duyệt |
 | Bảng giá khoản thu | `/charge-types` | Chủ nhà, Quản lý, Kế toán | Xem bảng giá, lịch sử giá; Chủ nhà thêm, sửa, ngừng khoản thu và thêm, xóa mức giá |
 | Khoản chi | `/expenses` | Chủ nhà, Kế toán | Chủ nhà thêm loại chi; Kế toán ghi khoản chi; lọc theo ngày, loại chi |
 | Kỳ thu và lập hóa đơn | `/billing-periods` | Kế toán, Quản lý, Chủ nhà | Kế toán lên lịch, sửa, xóa kỳ chưa phát hành, đặt lịch thu mặc định |
 | Xem trước và phát hành | `/billing-periods/{id}/preview` | Quản lý | Xem trước hóa đơn từng phòng, phát hành các phòng đủ dữ liệu |
 | Khoản phát sinh | `/billing/extra-charges` | Quản lý | Thêm, xóa khoản phát sinh của phòng trước khi phát hành |
-| Hóa đơn | `/invoices`, `/invoices/{id}` | Quản lý, Chủ nhà, Kế toán | Lọc theo kỳ, phòng, trạng thái, loại; chi tiết các dòng, điều chỉnh, thanh toán, phiếu hoàn tiền; Kế toán lập phiếu điều chỉnh |
-| Thanh toán | `/payments` | Kế toán, Quản lý, Chủ nhà | Kế toán ghi nhận, xem, in biên lai, gửi yêu cầu hủy; Quản lý, Chủ nhà duyệt, từ chối yêu cầu hủy |
-| Phiếu điều chỉnh | `/adjustments` | Kế toán, Quản lý, Chủ nhà | Danh sách phiếu; Quản lý, Chủ nhà duyệt, từ chối |
+| Hóa đơn | `/invoices`, `/invoices/{id}` | Quản lý, Chủ nhà, Kế toán | Lọc theo kỳ, phòng, trạng thái, loại; chi tiết các dòng, điều chỉnh, thanh toán, phiếu hoàn tiền; Kế toán lập phiếu điều chỉnh và phiếu hoàn tiền cho hóa đơn trả thừa; bấm số phiếu thu để mở chi tiết thanh toán |
+| Thanh toán | `/payments` (thẻ Phiếu thu, Yêu cầu hủy) | Kế toán, Quản lý, Chủ nhà | Kế toán ghi nhận, xem, in biên lai, gửi và rút lại yêu cầu hủy; Quản lý, Chủ nhà duyệt, từ chối yêu cầu hủy ở thẻ Yêu cầu hủy hoặc trong hộp chi tiết thanh toán |
+| Phiếu điều chỉnh | `/adjustments` | Kế toán, Quản lý, Chủ nhà | Danh sách phiếu, lọc theo trạng thái; Kế toán rút lại phiếu mình lập khi còn chờ duyệt; Quản lý, Chủ nhà duyệt, từ chối |
+| Phiếu hoàn tiền | `/refunds` (thẻ Phiếu hoàn, Yêu cầu hủy) | Kế toán, Quản lý, Chủ nhà | Lọc theo cách hoàn, trạng thái, phòng, khoảng ngày; xem, in phiếu; Kế toán gửi, rút lại yêu cầu hủy phiếu; Quản lý, Chủ nhà duyệt, từ chối |
 | Công nợ theo phòng | `/reports/debts` | Kế toán, Chủ nhà | Công nợ theo hợp đồng, lọc quá hạn, xuất Excel |
 | Báo cáo lấp đầy | `/reports/occupancy` | Chủ nhà, Quản lý | Tỷ lệ lấp đầy, phòng trống, hợp đồng sắp hết hạn, xuất Excel |
 | Doanh thu theo tháng | `/reports/revenue` | Chủ nhà | Thực thu theo tháng và hình thức, xuất Excel |
 | Thu, chi và lợi nhuận | `/reports/profit` | Chủ nhà | Doanh thu, chi phí, lợi nhuận theo tháng, chi phí theo loại, xuất Excel |
 | Hóa đơn của tôi | `/me/invoices`, `/me/invoices/{id}` | Người thuê | Hóa đơn, lịch sử thanh toán, biên lai, in phiếu báo tiền |
-| Yêu cầu của tôi | `/me/requests` | Người thuê | Gửi, theo dõi yêu cầu thay đổi người ở |
-| Thông báo | Chuông ở phần đầu mọi trang | Mọi vai trò | Xem, lọc chưa đọc, đánh dấu đã đọc, mở hóa đơn hoặc yêu cầu liên quan |
+| Yêu cầu của tôi | `/me/requests` | Người thuê | Gửi yêu cầu sửa chữa, phản ánh hoặc thay đổi người ở; theo dõi trạng thái và phản hồi |
+| Thông báo | Chuông ở phần đầu mọi trang | Mọi vai trò | Xem, lọc chưa đọc, đánh dấu đã đọc; người thuê mở hóa đơn liên quan, nhân viên mở trang phiếu chờ duyệt bằng nút Xem phiếu |
 
 Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng và bảng giá (quyền của các nhóm chức năng khác theo mục 3.8.2):
+
+Bảng 4.5: Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng và bảng giá
 
 | Chức năng | Quản trị hệ thống | Chủ nhà | Quản lý | Kế toán | Người thuê |
 |---|---|---|---|---|---|
@@ -1751,6 +1976,8 @@ Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng 
 - Số ngày còn lại tính theo ngày Việt Nam; hợp đồng đang hiệu lực còn từ 30 ngày trở xuống được gắn nhãn sắp hết hạn.
 - Thông tin người ở do máy chủ lọc theo vai trò trước khi trả về; giao diện chỉ hiện những trường nhận được.
 - Người thuê dùng API riêng để xem hợp đồng của mình, không xem được hợp đồng khác.
+- Khi lập hợp đồng, Quản lý chọn các dịch vụ không bắt buộc đang áp dụng (gửi xe, internet) kèm số lượng từ 1 đến 1.000.
+- Dịch vụ của hợp đồng chưa kết thúc được đổi từ một kỳ chọn trong hộp "Cập nhật dịch vụ": kỳ đã có hóa đơn phát hành thì máy chủ từ chối và hộp giữ nguyên để chọn kỳ khác; lưu xong thì dịch vụ cũ dừng ở kỳ liền trước.
 
 ![Hình 4.7: Chọn phòng để lập hợp đồng](images/gd-hop-dong-chon-phong.png)
 
@@ -1758,64 +1985,86 @@ Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng 
 
 ![Hình 4.9: Người thuê xem hợp đồng của mình](images/gd-nguoi-thue-hop-dong.png)
 
+![Hình 4.10: Cập nhật dịch vụ đăng ký của hợp đồng](images/gd-hop-dong-cap-nhat-dich-vu.png)
+
 #### 4.4.5. Bảng giá khoản thu
 
 - Sửa khoản thu chỉ gửi các trường thay đổi. Đổi cách tính của khoản thu đã có trong hóa đơn thì máy chủ từ chối và hộp sửa hiện lý do.
 - Ngừng áp dụng không xóa khoản thu; khoản đã ngừng không được tính ở các kỳ lập hóa đơn mới và xem lại được bằng bộ lọc tình trạng.
 - Ngày hiệu lực mặc định là hôm nay theo giờ Việt Nam.
 
-![Hình 4.10: Thêm khoản thu](images/gd-bang-gia-them.png)
+![Hình 4.11: Thêm khoản thu](images/gd-bang-gia-them.png)
 
-![Hình 4.11: Sửa khoản thu](images/gd-bang-gia-sua.png)
+![Hình 4.12: Sửa khoản thu](images/gd-bang-gia-sua.png)
 
-![Hình 4.12: Xác nhận ngừng áp dụng khoản thu](images/gd-bang-gia-ngung-xac-nhan.png)
+![Hình 4.13: Xác nhận ngừng áp dụng khoản thu](images/gd-bang-gia-ngung-xac-nhan.png)
 
-![Hình 4.13: Lịch sử đơn giá](images/gd-bang-gia-lich-su.png)
+![Hình 4.14: Lịch sử đơn giá](images/gd-bang-gia-lich-su.png)
 
-#### 4.4.6. Ghi chỉ số điện nước
+#### 4.4.6. Ghi chỉ số điện nước và thay công tơ
 
-![Hình 4.14: Ghi chỉ số điện nước của một phòng](images/gd-chi-so.png)
+![Hình 4.15: Ghi chỉ số điện nước của một phòng](images/gd-chi-so.png)
+
+![Hình 4.16: Lập phiếu thay công tơ từ màn ghi chỉ số](images/gd-thay-cong-to-lap.png)
+
+![Hình 4.17: Chủ nhà xem và duyệt phiếu thay công tơ](images/gd-phieu-thay-cong-to.png)
 
 - Quản lý chọn kỳ và phòng; chỉ số cũ tự lấy từ kỳ trước hoặc chỉ số bàn giao, tiêu thụ và đơn giá hiện ngay khi nhập.
-- Chỉ số mới nhỏ hơn chỉ số cũ thì bị từ chối. Công tơ hỏng thay mới hoặc quay vòng về 0 thì lập phiếu thay công tơ để Chủ nhà duyệt; phòng có phiếu chờ duyệt được báo trên màn hình và bị bỏ qua khi phát hành hóa đơn của kỳ.
-- Kỳ đã phát hành hóa đơn thì ô chỉ số bị khóa, kèm lý do "Hóa đơn kỳ này đã phát hành".
+- Chỉ số mới nhỏ hơn chỉ số cũ thì bị từ chối. Công tơ hỏng thay mới hoặc quay vòng về 0 thì Quản lý bấm "Thay công tơ" ở dòng điện hoặc nước để lập phiếu: ngày thay nằm trong kỳ đang ghi và không sau hôm nay, chỉ số cuối của công tơ cũ không nhỏ hơn chỉ số cũ của kỳ, chỉ số đầu của công tơ mới, lý do từ 5 đến 500 ký tự.
+- Dòng có phiếu chờ duyệt bị khóa ô chỉ số, kèm ghi chú "Phiếu thay công tơ đang chờ duyệt"; phòng đó bị bỏ qua khi phát hành hóa đơn của kỳ.
+- Kỳ đã phát hành hóa đơn thì ô chỉ số bị khóa, kèm lý do "Hóa đơn kỳ này đã phát hành", và không còn nút lập phiếu thay.
+- Trang "Phiếu thay công tơ" liệt kê phiếu theo trạng thái, công tơ, phòng. Chủ nhà duyệt hoặc từ chối (từ chối phải ghi lý do); người lập không tự duyệt được phiếu của mình. Kế toán chỉ xem.
+- Duyệt phiếu thì chỉ số đã ghi của kỳ cho công tơ đó bị xóa; hộp duyệt cảnh báo trước để Quản lý ghi lại theo công tơ mới. Tiêu thụ của kỳ bằng phần chạy của công tơ cũ cộng phần chạy của công tơ mới.
+- Phiếu lập nhầm mà chưa được duyệt thì Quản lý bấm "Rút lại" ở dòng phiếu của mình; phiếu chuyển "Đã rút", dòng ghi chỉ số không còn gắn phiếu và lập được phiếu mới cho cùng phòng, công tơ, kỳ. Chủ nhà được thông báo khi có phiếu mới, người lập được thông báo kết quả duyệt.
 
 #### 4.4.7. Lập và phát hành hóa đơn
 
-![Hình 4.15: Danh sách hóa đơn](images/gd-hoa-don.png)
+![Hình 4.18: Danh sách hóa đơn](images/gd-hoa-don.png)
 
-![Hình 4.16: Chi tiết hóa đơn](images/gd-hoa-don-chi-tiet.png)
+![Hình 4.19: Chi tiết hóa đơn](images/gd-hoa-don-chi-tiet.png)
 
 - Kế toán lên lịch kỳ thu; ngày thu và hạn thanh toán lấy sẵn theo lịch thu mặc định của tòa. Kỳ chưa có hóa đơn nào thì sửa, xóa được.
 - Quản lý xem trước (mục 3.11.7): máy chủ tính hóa đơn từng phòng nhưng không lưu. Phát hành tính lại tại thời điểm bấm, mỗi phòng một giao dịch; phòng đã có hóa đơn trong kỳ, thiếu chỉ số, thiếu đơn giá hoặc có phiếu thay công tơ chờ duyệt bị bỏ qua kèm lý do. Khoản phát sinh được thêm cho từng phòng trước khi phát hành.
 - Hợp đồng thu tiền phòng theo chu kỳ nhiều tháng: tiền phòng nằm ở hóa đơn chu kỳ (mã `TP-`), lập ngay khi nhập hợp đồng và do tác vụ hằng ngày lập cho chu kỳ kế tiếp; hạn là ngày bắt đầu chu kỳ cộng số ngày đến hạn mặc định. Hóa đơn tháng của các hợp đồng này không có dòng tiền phòng.
 - Danh sách hóa đơn lọc theo kỳ, phòng, trạng thái và loại (tháng, thanh lý, tiền phòng theo chu kỳ). Chi tiết hóa đơn có các dòng đã chụp lúc phát hành, phiếu điều chỉnh, các lần thanh toán và phiếu hoàn tiền.
 
-#### 4.4.8. Thanh toán và biên lai
+#### 4.4.8. Thanh toán, biên lai và hoàn tiền
 
-![Hình 4.17: Danh sách thanh toán](images/gd-thanh-toan.png)
+![Hình 4.20: Danh sách thanh toán](images/gd-thanh-toan.png)
 
-![Hình 4.18: Biên lai thanh toán](images/gd-bien-lai.png)
+![Hình 4.21: Biên lai thanh toán](images/gd-bien-lai.png)
+
+![Hình 4.22: Chi tiết thanh toán đang chờ duyệt hủy, mở từ chi tiết hóa đơn](images/gd-chi-tiet-thanh-toan.png)
+
+![Hình 4.23: Lập phiếu hoàn tiền cấn trừ sang hóa đơn khác](images/gd-hoan-tien-lap.png)
+
+![Hình 4.24: Danh sách phiếu hoàn tiền](images/gd-phieu-hoan-tien.png)
+
+![Hình 4.25: Thẻ Yêu cầu hủy của trang Phiếu hoàn tiền](images/gd-phieu-hoan-tien-yeu-cau-huy.png)
 
 - Kế toán ghi nhận một phần hoặc toàn bộ (mục 3.11.8). Hộp ghi nhận sinh khóa chống gửi lặp khi mở, nên bấm lưu hai lần không tạo hai khoản.
 - Ghi xong thì hiện biên lai. Lệnh in chỉ in phần biên lai, không in menu và các nút.
-- Khoản ghi sai thì Kế toán gửi yêu cầu hủy kèm lý do; Quản lý hoặc Chủ nhà (khác người gửi) duyệt hoặc từ chối. Khoản đang chờ duyệt hủy vẫn được tính vào số đã trả.
-- Hóa đơn trả thừa hiện số trả thừa và danh sách phiếu hoàn tiền. Phiếu hoàn tiền (trả lại người thuê hoặc cấn trừ sang hóa đơn khác) hiện được lập qua API (mục 5.6); giao diện chỉ hiển thị.
+- Khoản ghi sai thì Kế toán gửi yêu cầu hủy kèm lý do; Quản lý hoặc Chủ nhà (khác người gửi) duyệt hoặc từ chối ở thẻ "Yêu cầu hủy" hoặc ngay trong hộp chi tiết thanh toán. Hộp chi tiết mở được từ danh sách thanh toán, từ thẻ "Yêu cầu hủy" hoặc từ số phiếu thu trong chi tiết hóa đơn, và hiện yêu cầu hủy gần nhất (lý do, người gửi, người duyệt). Người gửi rút lại được khi yêu cầu còn chờ duyệt, thanh toán trở lại hợp lệ. Khoản đang chờ duyệt hủy vẫn được tính vào số đã trả.
+- Hóa đơn trả thừa hiện số trả thừa và danh sách phiếu hoàn tiền. Kế toán lập phiếu ngay trên chi tiết hóa đơn: trả lại người thuê bằng tiền mặt hoặc chuyển khoản, hoặc cấn trừ sang hóa đơn còn nợ của cùng hợp đồng. Người nhận mặc định là người đứng tên hợp đồng, ngày hoàn mặc định là hôm nay; nút "Điền tối đa" điền số nhỏ hơn giữa số trả thừa và số còn nợ của hóa đơn được cấn trừ.
+- Hộp lập phiếu sinh khóa chống gửi lặp khi mở. Nếu người khác vừa lập phiếu cho cùng hóa đơn thì hộp báo số trả thừa mới và tải lại số liệu; hết trả thừa thì nút lập phiếu bị khóa.
+- Trang "Phiếu hoàn tiền" có hai thẻ. Thẻ "Phiếu hoàn" liệt kê mọi phiếu, lọc theo cách hoàn, trạng thái, phòng, khoảng ngày; bấm số phiếu để xem và in phiếu. Thẻ "Yêu cầu hủy" liệt kê các yêu cầu hủy phiếu, kèm số yêu cầu đang chờ duyệt.
+- Phiếu hoàn lập sai thì Kế toán bấm "Gửi yêu cầu hủy" trong hộp chi tiết phiếu và ghi lý do; Quản lý hoặc Chủ nhà (khác người gửi) duyệt hoặc từ chối; người gửi rút lại được khi còn chờ duyệt. Hộp duyệt hủy phiếu cấn trừ báo trước khoản cấn trừ ở hóa đơn kia sẽ hủy theo. Người thuê thấy phiếu đã hủy được đánh dấu, khoản cấn trừ đã hủy không còn trừ vào hóa đơn.
 
 #### 4.4.9. Phiếu điều chỉnh
 
-![Hình 4.19: Danh sách phiếu điều chỉnh](images/gd-phieu-dieu-chinh.png)
+![Hình 4.26: Danh sách phiếu điều chỉnh](images/gd-phieu-dieu-chinh.png)
 
 - Kế toán lập phiếu tăng hoặc giảm số phải trả kèm lý do từ chi tiết hóa đơn; Quản lý hoặc Chủ nhà duyệt, từ chối; người lập không tự duyệt được.
 - Phiếu được duyệt cập nhật số phải trả của hóa đơn. Giảm xuống dưới số đã trả thì hóa đơn chuyển sang trả thừa.
+- Phiếu lập nhầm mà chưa được duyệt thì Kế toán bấm "Rút lại" ở dòng phiếu của mình; phiếu chuyển "Đã rút", hóa đơn không đổi, muốn điều chỉnh lại thì lập phiếu mới. Danh sách lọc được theo trạng thái, gồm cả "Đã rút".
 
 #### 4.4.10. Báo cáo và xuất Excel
 
-![Hình 4.20: Báo cáo doanh thu theo tháng](images/gd-bao-cao-doanh-thu.png)
+![Hình 4.27: Báo cáo doanh thu theo tháng](images/gd-bao-cao-doanh-thu.png)
 
-![Hình 4.21: Báo cáo thu, chi và lợi nhuận](images/gd-bao-cao-loi-nhuan.png)
+![Hình 4.28: Báo cáo thu, chi và lợi nhuận](images/gd-bao-cao-loi-nhuan.png)
 
-![Hình 4.22: Báo cáo lấp đầy với hợp đồng hết hạn trong 365 ngày tới](images/gd-bao-cao-lap-day.png)
+![Hình 4.29: Báo cáo lấp đầy với hợp đồng hết hạn trong 365 ngày tới](images/gd-bao-cao-lap-day.png)
 
 - Bốn báo cáo: công nợ theo phòng (mục 3.11.9); doanh thu theo tháng, tách tiền mặt, chuyển khoản, cấn trừ tiền cọc, khoản đã hủy để đối chiếu và tiền trả lại người thuê; thu, chi và lợi nhuận; lấp đầy gồm tỷ lệ, phòng trống và hợp đồng sắp hết hạn.
 - Khoảng thống kê tối đa 12 tháng. Khoảng tháng của doanh thu, lợi nhuận và số ngày của báo cáo lấp đầy nằm trên đường dẫn, nên tải lại hay quay lại trang vẫn giữ.
@@ -1823,11 +2072,11 @@ Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng 
 
 #### 4.4.11. Khoản chi, tìm kiếm và nhật ký
 
-![Hình 4.23: Khoản chi](images/gd-khoan-chi.png)
+![Hình 4.30: Khoản chi](images/gd-khoan-chi.png)
 
-![Hình 4.24: Tìm kiếm không dấu](images/gd-tim-kiem.png)
+![Hình 4.31: Tìm kiếm không dấu](images/gd-tim-kiem.png)
 
-![Hình 4.25: Nhật ký hoạt động](images/gd-nhat-ky.png)
+![Hình 4.32: Nhật ký hoạt động](images/gd-nhat-ky.png)
 
 - Chủ nhà quản lý loại chi; Kế toán ghi khoản chi theo loại đang hoạt động. Không còn loại chi đang hoạt động thì nút ghi bị khóa kèm thông báo; loại đã ngừng vẫn lọc được.
 - Ô tìm chung tìm không dấu trên phòng, người ở và hóa đơn, mỗi nhóm tối đa 10 kết quả; Kế toán không tìm được theo số điện thoại.
@@ -1835,17 +2084,23 @@ Quyền của từng vai trò trên các màn hình tài khoản, hợp đồng 
 
 #### 4.4.12. Cổng người thuê, yêu cầu và thông báo
 
-![Hình 4.26: Người thuê xem chi tiết hóa đơn](images/gd-nguoi-thue-hoa-don-chi-tiet.png)
+![Hình 4.33: Người thuê xem chi tiết hóa đơn](images/gd-nguoi-thue-hoa-don-chi-tiet.png)
 
-![Hình 4.27: Người thuê gửi yêu cầu](images/gd-nguoi-thue-yeu-cau.png)
+![Hình 4.34: Người thuê gửi yêu cầu sửa chữa, phản ánh](images/gd-nguoi-thue-yeu-cau.png)
 
-![Hình 4.28: Quản lý xem các yêu cầu cần xử lý](images/gd-yeu-cau-xu-ly.png)
+![Hình 4.35: Quản lý xem các yêu cầu cần xử lý](images/gd-yeu-cau-xu-ly.png)
 
-![Hình 4.29: Hộp thông báo của người thuê](images/gd-thong-bao.png)
+![Hình 4.36: Quản lý tiếp nhận yêu cầu sửa chữa kèm phản hồi](images/gd-yeu-cau-cap-nhat.png)
+
+![Hình 4.37: Hộp thông báo của người thuê](images/gd-thong-bao.png)
+
+![Hình 4.38: Thông báo phiếu chờ duyệt của Quản lý](images/gd-thong-bao-duyet-phieu.png)
 
 - Người thuê xem hóa đơn, lịch sử thanh toán, biên lai, hợp đồng và họ tên người cùng phòng của hợp đồng mình. Máy chủ lấy hợp đồng từ phiên đăng nhập nên đổi mã trên đường dẫn không xem được dữ liệu phòng khác (trả 404).
-- Người thuê gửi yêu cầu thay đổi người ở (thêm, sửa thông tin, rời đi) để Quản lý duyệt. Yêu cầu sửa chữa, phản ánh (vòng đời Mới, Đang xử lý, Hoàn thành, Từ chối) hiện có ở API, chưa có màn hình.
-- Chuông thông báo có hóa đơn mới, sắp đến hạn (còn 3 ngày), quá hạn và kết quả xử lý yêu cầu; mở hóa đơn từ thông báo thì thông báo được đánh dấu đã đọc.
+- Người thuê chọn loại yêu cầu: sửa chữa, phản ánh hoặc thay đổi người ở (thêm, sửa thông tin, rời đi). Các trường người ở chỉ hiện khi chọn thay đổi người ở. Lịch sử có cả hai loại, kèm phản hồi và người xử lý.
+- Yêu cầu sửa chữa đi theo vòng đời Mới, Đang xử lý, Hoàn thành hoặc Từ chối. Quản lý tiếp nhận, hoàn thành hoặc từ chối kèm phản hồi tối đa 500 ký tự; từ chối phải ghi lý do. Người thuê nhận thông báo khi yêu cầu hoàn thành hoặc bị từ chối. Yêu cầu thay đổi người ở do Quản lý duyệt hoặc từ chối.
+- Chuông thông báo của người thuê có hóa đơn mới, sắp đến hạn (còn 3 ngày), quá hạn và kết quả xử lý yêu cầu; mở hóa đơn từ thông báo thì thông báo được đánh dấu đã đọc.
+- Nhân viên nhận thông báo duyệt phiếu. Quản lý và Chủ nhà được báo khi có phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn mới; phiếu thay công tơ chỉ báo Chủ nhà. Người gửi được báo khi phiếu được duyệt hoặc bị từ chối, kèm ghi chú hoặc lý do. Không ai nhận thông báo về phiếu của chính mình; rút lại không tạo thông báo. Nút "Xem phiếu" mở đúng trang xử lý (với yêu cầu hủy là thẻ "Yêu cầu hủy") và đánh dấu thông báo đã đọc. Thông báo của nhân viên chỉ hiện trong ứng dụng, không gửi email.
 - Hợp đồng kết thúc thì tài khoản người thuê chỉ còn quyền xem trong 30 ngày, sau đó bị khóa.
 
 #### 4.4.13. Tác vụ định kỳ và thông báo qua email
@@ -1873,11 +2128,13 @@ Test case được thiết kế theo kiểm thử hộp đen, sinh trực tiếp
 3. Kết hợp **phân vùng tương đương** và **giá trị biên** cho dữ liệu vào: số tiền bằng số còn nợ và lớn hơn số còn nợ; ngày nộp là hôm nay và ngày mai; hợp đồng kết thúc 29 ngày và quá 30 ngày; chỉ số mới bằng và nhỏ hơn chỉ số cũ.
 4. Viết **test case**: mã, vai trò, chức năng, dữ liệu đầu vào, kết quả mong đợi, cột kết quả thực tế để đánh dấu khi chạy.
 5. Với chức năng nhiều nhánh (đăng nhập, ghi nhận thanh toán), bổ sung **kiểm thử hộp trắng**: vẽ đồ thị luồng điều khiển từ mã nguồn, tính độ phức tạp chu trình, chọn tập đường độc lập và chỉ ra ca kiểm thử phủ từng đường.
-6. **Tự động hóa**: unit test (Jest) chạy trên PostgreSQL trong bộ nhớ; kịch bản API đầu cuối gọi API thật như trình duyệt; test case giao diện chạy bằng kịch bản điều khiển Chrome. Kết quả ghi ở mục 5.5 và 5.8.
+6. **Tự động hóa**: unit test (Jest) chạy trên PostgreSQL trong bộ nhớ; kịch bản API đầu cuối gọi API thật như trình duyệt; test case giao diện chạy bằng kịch bản điều khiển Chrome. Kết quả ghi ở mục 5.4 và 5.7.
 
 ### 5.2. Tổng hợp bộ test case
 
 Mỗi user story có một file đặc tả tiêu chí chấp nhận (`report/us/detailed/`) và một file test case hộp đen kèm kết quả chạy (`report/us/testcase/`). Các file test case có cùng khuôn: dữ liệu nền, bảng test case (mã, vai trò, thao tác, dữ liệu vào, kết quả mong đợi, kết quả), chú giải và kết quả kiểm thử.
+
+Bảng 5.1: Số tiêu chí chấp nhận và test case theo story
 
 | Story | Số tiêu chí chấp nhận | Số test case |
 |---|---|---|
@@ -1897,10 +2154,10 @@ Mỗi user story có một file đặc tả tiêu chí chấp nhận (`report/us
 | US-14 Ghi chỉ số điện, nước | 6 | 10 |
 | US-15 Lập hóa đơn tháng | 24 | 46 |
 | US-16 Khoản phát sinh | 6 | 11 |
-| US-17 Phiếu điều chỉnh hóa đơn | 7 | 11 |
+| US-17 Phiếu điều chỉnh hóa đơn | 10 | 17 |
 | US-18 Ghi nhận thanh toán | 12 | 16 |
 | US-19 Xem, in biên lai | 5 | 5 |
-| US-20 Hủy thanh toán có duyệt | 7 | 12 |
+| US-20 Hủy thanh toán có duyệt | 11 | 21 |
 | US-21 Tiền phòng theo chu kỳ | 7 | 7 |
 | US-22 Công nợ theo phòng | 12 | 27 |
 | US-23 Doanh thu theo tháng | 5 | 9 |
@@ -1912,10 +2169,10 @@ Mỗi user story có một file đặc tả tiêu chí chấp nhận (`report/us
 | US-29 Người thuê xem hóa đơn, thanh toán | 6 | 9 |
 | US-30 Người thuê xem hợp đồng | 11 | 12 |
 | US-31 Yêu cầu sửa chữa, phản ánh | 14 | 16 |
-| US-32 Thông báo trong ứng dụng | 5 | 5 |
+| US-32 Thông báo trong ứng dụng | 8 | 10 |
 | US-33 Nhật ký | 15 | 45 |
-| US-34 Thông báo qua email | Đặc tả dạng mô tả | Kiểm bằng unit test (mục 5.8) |
-| **Tổng** | **297** | **483** |
+| US-34 Thông báo qua email | Đặc tả dạng mô tả | Kiểm bằng unit test (mục 5.7) |
+| **Tổng** | **307** | **503** |
 
 ### 5.3. Ví dụ: kiểm thử đăng nhập
 
@@ -1924,6 +2181,8 @@ Mỗi user story có một file đặc tả tiêu chí chấp nhận (`report/us
 Dữ liệu nền gồm các tài khoản `quanly01` (Quản lý, hoạt động), `nguoithue_p101` (người thuê, hoạt động), `nguoithue_p102` (người thuê, hợp đồng kết thúc quá 30 ngày, bị khóa), `nguoithue_p105` (người thuê, hợp đồng kết thúc chưa quá 30 ngày, chỉ đọc), `chuquanly01` (Chủ nhà và Quản lý); tên `khongtontai` không có trong hệ thống; ngày kiểm thử 20/11/2026.
 
 **Bảng quyết định**
+
+Bảng 5.2: Bảng quyết định cho chức năng đăng nhập
 
 | Điều kiện, kết quả | Quy tắc 1 | Quy tắc 2 | Quy tắc 3 | Quy tắc 4 | Quy tắc 5 | Quy tắc 6 |
 |---|---|---|---|---|---|---|
@@ -1935,6 +2194,8 @@ Dữ liệu nền gồm các tài khoản `quanly01` (Quản lý, hoạt động
 | Kết quả | "Vui lòng nhập tên đăng nhập và mật khẩu!" | "Tài khoản hoặc mật khẩu không chính xác" | "Tài khoản hoặc mật khẩu không chính xác" | "Tài khoản đã bị khóa" | Vào giao diện của vai trò | Vào giao diện hợp các vai trò |
 
 **Test case**
+
+Bảng 5.3: Test case hộp đen cho chức năng đăng nhập
 
 | Mã | Dữ liệu vào | Kết quả mong đợi |
 |---|---|---|
@@ -1957,6 +2218,8 @@ Hàm `AuthService.validateUser` kiểm tra tên đăng nhập và mật khẩu �
 
 ![Hình 5.1: Đồ thị luồng điều khiển của hàm kiểm tra đăng nhập](images/cfg-dang-nhap.png)
 
+Bảng 5.4: Các nút của đồ thị luồng điều khiển hàm kiểm tra đăng nhập
+
 | Nút | Câu lệnh hoặc điều kiện |
 |---|---|
 | 1 | Nhận tên đăng nhập, mật khẩu, địa chỉ IP |
@@ -1975,6 +2238,8 @@ Hàm `AuthService.validateUser` kiểm tra tên đăng nhập và mật khẩu �
 
 Đồ thị có 5 nút quyết định (2, 5, 6, 9, 11) nên độ phức tạp chu trình V(G) = 5 + 1 = 6, cần 6 đường độc lập. Mỗi đường có ít nhất một ca unit test trong `apis/test/us-01-login.spec.ts`:
 
+Bảng 5.5: Các đường độc lập và ca kiểm thử hàm kiểm tra đăng nhập
+
 | Đường | Các nút | Dữ liệu vào | Kết quả mong đợi | Ca kiểm thử | Kết quả |
 |---|---|---|---|---|---|
 | 1 | 1, 2, 3 | `ketoan01` khi máy đang bị chặn | 429, không đọc mật khẩu, không ghi thêm lượt sai | AC-01-10 | Đạt |
@@ -1986,19 +2251,13 @@ Hàm `AuthService.validateUser` kiểm tra tên đăng nhập và mật khẩu �
 
 Đường 4 không tạo được bằng thao tác thường trên giao diện nên được kiểm bằng unit test giả lập tài khoản bị xóa giữa hai lần đọc.
 
-### 5.4. Đối chiếu với test case của học phần
+### 5.4. Kết quả kiểm thử giao diện
 
-| Luồng học phần | Test case của học phần | Tương ứng trong thiết kế |
-|---|---|---|
-| Đăng nhập | Đăng nhập đúng; sai mật khẩu; sai tên đăng nhập | TC-01-01, TC-01-03, TC-01-04; hai trường hợp sai dùng cùng một thông báo |
-| Tạo khoản thu | Kiểm tra tên khoản thu, số tiền hợp lệ | Thông báo "Hãy nhập vào 1 tên khoản thu hợp lệ!" và "Hãy nhập vào số tiền hợp lệ!" của bảng giá; mã khoản thu do hệ thống sinh |
-| Thu phí | Thiếu khoản thu hoặc người nộp; khoản đã nộp đủ | Thông báo "Vui lòng nhập khoản nộp hợp lí!"; lỗi hóa đơn đã thanh toán đủ |
+Mục này ghi kết quả chạy test case trên các màn hình đã cài đặt ở chương 4. Test case được thiết kế theo kiểm thử hộp đen như mục 5.1 và chạy trên trình duyệt thật. Lượt chạy gần nhất ngày 11/12/2026 trên bản build mới nhất của giao diện; ảnh trong mục 5.4.4 và các ảnh màn hình ở chương 3, 4 được chụp ở lượt này. Ảnh các màn của bốn chức năng ở mục 5.4.6 và ba chức năng ở mục 5.4.7 chụp cùng ngày, sau khi chạy các kịch bản của từng mục.
 
-### 5.5. Kết quả kiểm thử giao diện
+#### 5.4.1. Môi trường và dữ liệu kiểm thử
 
-Mục này ghi kết quả chạy test case trên các màn hình đã cài đặt ở chương 4. Test case được thiết kế theo kiểm thử hộp đen như mục 5.1 và chạy trên trình duyệt thật. Lượt chạy gần nhất ngày 10/12/2026 trên bản build mới nhất của giao diện; ảnh trong mục 5.5.4 và các ảnh màn hình ở chương 3, 4 được chụp ở lượt này.
-
-#### 5.5.1. Môi trường và dữ liệu kiểm thử
+Bảng 5.6: Môi trường kiểm thử giao diện
 
 | Thành phần | Cấu hình |
 |---|---|
@@ -2009,6 +2268,8 @@ Mục này ghi kết quả chạy test case trên các màn hình đã cài đ�
 | Cách chạy | Kịch bản tự động điều khiển trình duyệt như người dùng thật (gõ phím, bấm chuột), đọc nội dung trang để so với kết quả mong đợi và chụp ảnh màn hình |
 
 Tài khoản dùng khi kiểm thử (mật khẩu chung `Abc@12345`, trừ tài khoản đang dùng mật khẩu tạm):
+
+Bảng 5.7: Tài khoản dùng khi kiểm thử giao diện
 
 | Tên đăng nhập | Vai trò, tình trạng | Dùng cho |
 |---|---|---|
@@ -2024,7 +2285,9 @@ Tài khoản dùng khi kiểm thử (mật khẩu chung `Abc@12345`, trừ tài 
 
 Các thao tác làm thay đổi dữ liệu chỉ thực hiện trên tài khoản và khoản thu tạo riêng để kiểm thử; khoản thu thử được chuyển sang ngừng áp dụng nên không ảnh hưởng hóa đơn. Số điện thoại của tài khoản Quản lý được trả lại như cũ sau khi thử.
 
-#### 5.5.2. Bảng quyết định: đặt lại mật khẩu
+#### 5.4.2. Bảng quyết định: đặt lại mật khẩu
+
+Bảng 5.8: Bảng quyết định đặt lại mật khẩu
 
 | Điều kiện, kết quả | Quy tắc 1 | Quy tắc 2 | Quy tắc 3 | Quy tắc 4 |
 |---|---|---|---|---|
@@ -2034,7 +2297,9 @@ Các thao tác làm thay đổi dữ liệu chỉ thực hiện trên tài kho�
 | Kết quả | Không có lựa chọn đặt lại; máy chủ từ chối nếu gọi thẳng | Cấp mật khẩu tạm | Cấp mật khẩu tạm | Không có lựa chọn; máy chủ từ chối (403) |
 | Test case | TC-GD-28 | TC-GD-33 | TC-GD-11 | Gọi thẳng API: máy chủ trả 403 |
 
-#### 5.5.3. Kết quả thực hiện các test case
+#### 5.4.3. Kết quả thực hiện các test case
+
+Bảng 5.9: Kết quả các test case giao diện
 
 | Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|
@@ -2072,11 +2337,11 @@ Các thao tác làm thay đổi dữ liệu chỉ thực hiện trên tài kho�
 | TC-GD-32 | Mở khóa tài khoản | Mở khóa `kiemthu_us04` | Tài khoản trở lại Hoạt động | Đạt |
 | TC-GD-33 | Đặt lại mật khẩu tài khoản nhân viên | Đặt lại mật khẩu `kiemthu_us04`, xác nhận | Cấp mật khẩu tạm, tài khoản phải đổi mật khẩu ở lần đăng nhập kế tiếp | Đạt |
 | TC-GD-34 | Đăng nhập bằng mật khẩu tạm | `kiemthu_us04` đăng nhập bằng mật khẩu tạm của TC-GD-33, đổi mật khẩu mới | Bị chuyển sang Đổi mật khẩu; đổi xong vào trang chính của vai trò | Đạt |
-| TC-GD-35 | Đăng xuất | Bấm Đăng xuất | Về trang đăng nhập | Đạt |
+| TC-GD-35 | Đăng xuất | Bấm họ tên ở cuối menu, chọn Đăng xuất | Về trang đăng nhập | Đạt |
 
 Kết quả lượt chạy ngày 10/12/2026: **35/35** test case đạt. Bảng điều khiển của trình duyệt chỉ ghi nhận hai phản hồi lỗi đúng như mong đợi của ca kiểm thử âm: 403 khi đăng nhập tài khoản đã khóa (TC-GD-04) và 409 khi đổi cách tính khoản thu đã dùng (TC-GD-24). Kiểm tra kiểu (`tsc`), ESLint và build của mã giao diện không có lỗi.
 
-#### 5.5.4. Hình ảnh kết quả kiểm thử
+#### 5.4.4. Hình ảnh kết quả kiểm thử
 
 ![Hình 5.2: TC-GD-02 Đăng nhập khi bỏ trống thông tin](images/gd-dang-nhap-bo-trong.png)
 
@@ -2110,9 +2375,11 @@ Kết quả lượt chạy ngày 10/12/2026: **35/35** test case đạt. Bảng 
 
 ![Hình 5.17: TC-GD-34 Đăng nhập lần đầu bằng mật khẩu tạm](images/gd-doi-mat-khau-lan-dau.png)
 
-#### 5.5.5. Kiểm thử giao diện bổ sung
+#### 5.4.5. Kiểm thử giao diện bổ sung
 
 Các test case chỉ kiểm được trên giao diện trong bộ test case của từng story được chạy ngày 10/12/2026: thao tác tay trên Chrome, hoặc bằng kịch bản Playwright khi cần đặt giờ của trình duyệt, chặn yêu cầu mạng để giả lập máy chủ lỗi, hay tải file thật để đọc lại. Kết quả chi tiết ghi trong file test case của từng story.
+
+Bảng 5.10: Kết quả kiểm thử giao diện bổ sung
 
 | Mã | Nội dung kiểm tra | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
@@ -2130,11 +2397,81 @@ Các test case chỉ kiểm được trên giao diện trong bộ test case củ
 
 Hai điểm phát hiện trong lượt này đã được sửa và kiểm lại: báo cáo lấp đầy nay giữ số ngày đang xem trên đường dẫn khi quay lại trang; menu của người thuê đưa "Người ở", "Hợp đồng thuê" về nhóm "Người thuê".
 
-### 5.6. Kiểm thử API: hoàn tiền trả thừa và tiền phòng theo chu kỳ
+#### 5.4.6. Kiểm thử giao diện: dịch vụ hợp đồng, yêu cầu sửa chữa, thay công tơ, hoàn tiền
 
-Phiếu hoàn tiền chưa có màn hình lập phiếu, còn tiền phòng theo chu kỳ đã có ô chọn chu kỳ khi nhập hợp đồng; cả hai được kiểm thử ở mức API bằng bộ kịch bản đầu cuối tự động. Máy chủ chạy với CSDL PostgreSQL trong bộ nhớ, nạp đủ migration và tài khoản mẫu; kịch bản gọi API như trình duyệt (cookie phiên, header `Origin`, khóa chống gửi lặp). Lần chạy ngày 10/12/2026 đạt 422/422 kịch bản của toàn bộ API (mục 5.8). Phép chia chu kỳ có thêm 8 kiểm thử đơn vị theo ví dụ ở mục 3.7.5. Ba test case TC-HT-16, TC-CK-10, TC-CK-11 chạy trực tiếp trên CSDL thử bằng script (tác vụ hằng ngày dùng ngày giả lập), không nằm trong bộ tự động.
+Bốn chức năng này không nằm trong bộ test case ở mục 5.4.3 nên được kiểm riêng ngày 11/12/2026 theo cùng cách: kịch bản điều khiển Chrome trên bản build của giao diện, CSDL thử dựng mới và nạp dữ liệu mẫu. Ngoài các tài khoản ở mục 5.4.1 còn dùng `chuquanly01` (vừa là Chủ nhà vừa là Quản lý) để kiểm việc không tự duyệt phiếu của mình. Một số bước tạo dữ liệu qua API để giả lập người khác thao tác cùng lúc.
+
+Bảng 5.11: Kết quả kiểm thử giao diện bốn chức năng làm thêm
+
+| Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
+|---|---|---|---|---|
+| TC-GD-36 | Lập hợp đồng kèm dịch vụ | `quanly01` lập hợp đồng phòng P104, chọn Gửi xe máy số lượng 2 và Internet | Hợp đồng lưu hai dịch vụ từ kỳ 12/2026 | Đạt |
+| TC-GD-37 | Đổi dịch vụ từ kỳ đã phát hành | Hợp đồng P101, Gửi xe máy đổi thành 3, bỏ Internet, áp dụng từ kỳ 12/2026 | Hộp điền sẵn dịch vụ đang dùng; báo "Đã có hóa đơn phát hành trong kỳ này", hộp vẫn mở | Đạt |
+| TC-GD-38 | Đổi dịch vụ từ kỳ sau | Như TC-GD-37, áp dụng từ kỳ 01/2027 | Lưu Gửi xe máy số lượng 3 từ kỳ 01/2027; chi tiết hợp đồng hiện dòng "Từ kỳ 01/2027" | Đạt |
+| TC-GD-39 | Kế toán xem dịch vụ | `ketoan01` mở chi tiết hợp đồng P101 | Không có nút "Cập nhật dịch vụ" | Đạt |
+| TC-GD-40 | Gửi yêu cầu sửa chữa thiếu, sai tiêu đề | `nguoithue_p101` chọn loại "Sửa chữa, phản ánh"; tiêu đề trống, sau đó "  Hỏng  " | Báo "Tiêu đề không được để trống", sau đó "Tiêu đề từ 5 đến 100 ký tự"; không có ô thao tác thay đổi người ở | Đạt |
+| TC-GD-41 | Gửi yêu cầu sửa chữa hợp lệ | Tiêu đề "Vòi nước nhà tắm bị rỉ", có mô tả | Báo gửi thành công; lịch sử có yêu cầu mới, trạng thái Mới | Đạt |
+| TC-GD-42 | Quản lý tiếp nhận và hoàn thành | `quanly01` lọc loại sửa chữa, trạng thái Mới; tiếp nhận với phản hồi "Thợ sẽ đến sáng 03/12", hoàn thành với "Đã thay vòi mới" | Trạng thái chuyển Đang xử lý rồi Hoàn thành; hết nút chuyển trạng thái | Đạt |
+| TC-GD-43 | Từ chối yêu cầu sửa chữa | Từ chối yêu cầu thứ hai, lần đầu không ghi lý do | Báo "Cần ghi lý do từ chối"; ghi lý do thì trạng thái Từ chối | Đạt |
+| TC-GD-44 | Người thuê theo dõi yêu cầu | `nguoithue_p101` mở Yêu cầu của tôi và chuông thông báo | Lịch sử hiện Hoàn thành kèm phản hồi và Từ chối; có thông báo "Yêu cầu đã hoàn thành", "Yêu cầu bị từ chối" | Đạt |
+| TC-GD-45 | Tài khoản chỉ đọc gửi yêu cầu | `nguoithue_p301` mở Yêu cầu của tôi | Nút "Gửi yêu cầu" bị khóa | Đạt |
+| TC-GD-46 | Nút lập phiếu thay công tơ | `quanly01` mở ghi chỉ số kỳ 12/2026, phòng P101 (đã phát hành), sau đó phòng P202 | P101 không có nút "Thay công tơ"; P202 có nút ở dòng Nước | Đạt |
+| TC-GD-47 | Lập phiếu với dữ liệu sai | P202 nước: bỏ trống; chỉ số cuối 400 khi chỉ số cũ là 431, lý do "Hỏng"; ngày thay 30/11/2026; ngày thay là ngày mai | Báo thiếu chỉ số cuối và lý do; "Chỉ số cuối công tơ cũ nhỏ hơn chỉ số cũ của kỳ (431)", "Lý do từ 5 đến 500 ký tự"; "Ngày thay phải thuộc kỳ 12/2026"; "Ngày thay không được sau hôm nay" | Đạt |
+| TC-GD-48 | Lập phiếu hợp lệ | Ngày thay 05/12/2026, chỉ số cuối 435, lý do hợp lệ | Báo đã gửi phiếu; dòng Nước khóa ô chỉ số, ghi "Phiếu thay công tơ đang chờ duyệt" | Đạt |
+| TC-GD-49 | Lập trùng phiếu | Trang ghi chỉ số đang mở thì phiếu điện P102 được lập ở nơi khác; lập lại trên trang cũ | Báo kỳ đã có phiếu chờ duyệt hoặc đã duyệt; dòng tải lại thành chờ duyệt | Đạt |
+| TC-GD-50 | Kế toán xem phiếu thay | `ketoan01` mở Phiếu thay công tơ, lọc công tơ Nước | Thấy 3 phiếu, không có nút Duyệt, Từ chối; lọc còn 1 phiếu | Đạt |
+| TC-GD-51 | Không tự duyệt phiếu của mình | `chuquanly01` lập phiếu P102 nước rồi mở danh sách | Dòng phiếu ghi "Cần người khác duyệt", không có nút Duyệt | Đạt |
+| TC-GD-52 | Chủ nhà duyệt phiếu | `chunha01` duyệt phiếu P202 nước, sau đó phiếu P102 điện (đã ghi chỉ số của kỳ) | Phiếu Đã duyệt kèm ghi chú; hộp duyệt cảnh báo chỉ số đã ghi sẽ bị xóa; báo chỉ số điện đã xóa, cần ghi lại | Đạt |
+| TC-GD-53 | Chủ nhà từ chối phiếu | Từ chối phiếu P202 điện, lần đầu không ghi lý do | Báo "Cần ghi lý do từ chối"; ghi lý do thì phiếu Từ chối và dòng Điện lập lại phiếu được | Đạt |
+| TC-GD-54 | Ghi chỉ số theo công tơ mới | `quanly01` ghi chỉ số nước P202 là 12, lưu | Tiêu thụ (435 - 431) + (12 - 0) = 16 m³; lưu thành công; ô điện P102 trống để ghi lại | Đạt |
+| TC-GD-55 | Người thuê mở trang phiếu thay | `nguoithue_p101` mở `/meter-replacements` | Báo không có quyền | Đạt |
+| TC-GD-56 | Giá trị mặc định khi lập phiếu hoàn | `ketoan01` mở hóa đơn P101 kỳ 10/2026 trả thừa 300.000, bấm Lập phiếu hoàn tiền | Hiện trả thừa 300.000 ₫; mặc định tiền mặt, người nhận là người đứng tên, ngày hoàn hôm nay | Đạt |
+| TC-GD-57 | Số tiền hoàn thiếu hoặc vượt | Bỏ trống số tiền; nhập 400.000 | "Số tiền không được để trống"; sửa thì lỗi cũ mất; "Số tiền vượt quá số tiền trả thừa (còn 300.000 ₫)" | Đạt |
+| TC-GD-58 | Cấn trừ sang hóa đơn khác | Chọn cấn trừ, 100.000, chưa chọn hóa đơn; sau đó chọn hóa đơn P101 kỳ 12/2026 | Ẩn ô người nhận; báo "Chọn hóa đơn được cấn trừ"; lập được phiếu; hóa đơn được trừ có khoản "Cấn trừ tiền trả thừa" 100.000 ₫ | Đạt |
+| TC-GD-59 | Trả tiền mặt phần còn lại | Mở lại hộp, bấm Điền tối đa; chọn ngày mai, xóa người nhận; sửa lại rồi lập phiếu | Điền 200.000; báo "Ngày hoàn tiền không được sau hôm nay", "Tên người nhận không được để trống"; hóa đơn chuyển Đã thanh toán, hết nút lập phiếu | Đạt |
+| TC-GD-60 | Xem và in phiếu hoàn | Bấm số phiếu ở chi tiết hóa đơn, chọn in | Phiếu có người nhận, số tiền, cách hoàn, hóa đơn, ghi chú; bản in chỉ có nội dung phiếu | Đạt |
+| TC-GD-61 | Người khác vừa lập phiếu | Hóa đơn P201 trả thừa 200.000, hợp đồng không còn hóa đơn nợ; đang mở hộp thì nơi khác hoàn 150.000, lập 100.000; nơi khác hoàn nốt 50.000, lập 50.000 | Không chọn được cấn trừ, có ghi chú; báo vượt số trả thừa mới (50.000) và tải lại; hết trả thừa thì báo rõ, khóa nút Lập phiếu | Đạt |
+| TC-GD-62 | Danh sách phiếu hoàn tiền | Mở Phiếu hoàn tiền; lọc cấn trừ; lọc phòng P201; đến ngày là hôm qua | 4 phiếu; lọc còn 1 và 2 phiếu; báo "Không có phiếu phù hợp bộ lọc" | Đạt |
+| TC-GD-63 | Quyền với phiếu hoàn tiền | `chunha01`, `quanly01` mở danh sách và hóa đơn trả thừa; `nguoithue_p101` mở `/refunds` | Chủ nhà, Quản lý xem được 4 phiếu, không có nút lập phiếu; người thuê bị báo không có quyền | Đạt |
+
+Kết quả lượt chạy ngày 11/12/2026: **28/28** test case đạt (111 bước kiểm tra). Các màn hình và hộp thoại của bốn chức năng không tràn ngang ở bề rộng 360 và 768 px, ô lọc không bị cắt chữ. Bảng điều khiển của trình duyệt chỉ ghi nhận các phản hồi lỗi đúng như mong đợi: 401 khi trang đăng nhập kiểm tra phiên lúc chưa đăng nhập, 409 ở các ca đổi dịch vụ vào kỳ đã phát hành, lập trùng phiếu thay công tơ và hoàn vượt số trả thừa.
+
+#### 5.4.7. Kiểm thử giao diện: rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu
+
+Ba chức năng này được kiểm ngày 11/12/2026 theo cách của mục 5.4.6: kịch bản điều khiển Chrome trên bản build của giao diện, CSDL thử dựng mới và nạp dữ liệu mẫu, mỗi lượt kết thúc bằng ảnh chụp ở bề rộng 360 px và kiểm tra bảng điều khiển của trình duyệt. Một số bước chuẩn bị dữ liệu (lập phiếu hoàn, gửi yêu cầu từ tài khoản khác) gọi qua API.
+
+Bảng 5.12: Kết quả kiểm thử giao diện rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu
+
+| Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
+|---|---|---|---|---|
+| TC-GD-64 | Mở chi tiết thanh toán đang chờ hủy | `ketoan01` mở hóa đơn có biên lai BL-202612-0008 đang chờ duyệt hủy, bấm số biên lai | Hộp chi tiết thanh toán có khối "Đang chờ duyệt hủy"; Kế toán không có nút Duyệt hủy | Đạt |
+| TC-GD-65 | Gửi yêu cầu hủy trong hộp chi tiết | `ketoan01` mở biên lai BL-202612-0011, gửi yêu cầu hủy kèm lý do | Hộp chuyển sang "Đang chờ duyệt hủy"; lịch sử thanh toán của hóa đơn ghi Chờ duyệt hủy | Đạt |
+| TC-GD-66 | Từ chối hủy trong hộp chi tiết | `quanly01` mở biên lai đang chờ, bấm Từ chối, lần đầu bỏ trống lý do | Thấy lý do hủy của người gửi; báo lỗi tại ô lý do; ghi lý do thì phiếu Hợp lệ, hiện lý do từ chối; Kế toán mở lại thấy yêu cầu trước bị từ chối | Đạt |
+| TC-GD-67 | Duyệt hủy trong hộp chi tiết | `ketoan01` gửi lại yêu cầu hủy BL-202612-0011; `chunha01` mở biên lai từ chi tiết hóa đơn, duyệt hủy kèm ghi chú | Hộp hiện "Giao dịch đã hủy" kèm người gửi, người duyệt, ghi chú duyệt; lịch sử thanh toán của hóa đơn ghi Đã hủy | Đạt |
+| TC-GD-68 | Quyền rút phiếu điều chỉnh | `ketoan01` lập phiếu điều chỉnh chờ duyệt cho HD-202612-P101; `quanly01` mở danh sách phiếu | Quản lý không thấy nút Rút lại ở phiếu của Kế toán | Đạt |
+| TC-GD-69 | Rút lại phiếu điều chỉnh | `ketoan01` bấm Rút lại, xác nhận; lọc trạng thái Đã rút | Phiếu chuyển Đã rút, hết nút Rút lại; lọc Đã rút thấy phiếu | Đạt |
+| TC-GD-70 | Rút lại phiếu thay công tơ | `quanly01` lập phiếu thay công tơ nước P202; `chunha01` mở danh sách; `quanly01` rút phiếu rồi lập lại | Chủ nhà không thấy nút Rút lại; phiếu Đã rút; dòng ghi chỉ số của phòng không còn gắn phiếu; lập lại được phiếu cùng phòng, công tơ, kỳ | Đạt |
+| TC-GD-71 | Rút lại yêu cầu hủy thanh toán | `ketoan01` gửi yêu cầu hủy BL-202612-0011, rút ở thẻ Yêu cầu hủy; gửi lại rồi rút trong hộp chi tiết thanh toán | Lọc Đã rút thấy yêu cầu; phiếu thu trở về Hợp lệ ở cả hai cách rút | Đạt |
+| TC-GD-72 | Nhật ký rút lại | Mở Nhật ký hoạt động | Có nhãn "Rút lại phiếu điều chỉnh", "Rút lại phiếu thay công tơ", "Rút lại yêu cầu hủy thanh toán" | Đạt |
+| TC-GD-73 | Gửi và rút yêu cầu hủy phiếu hoàn | Hóa đơn P101 đã trả đủ được giảm 300.000, có phiếu trả tiền mặt PH-202612-0001 (100.000) và phiếu cấn trừ PH-202612-0002 (100.000) sang HD-202612-P101; `ketoan01` gửi yêu cầu hủy PH-202612-0001 trong hộp chi tiết phiếu rồi rút | Kế toán không có nút Duyệt hủy; rút xong phiếu Hợp lệ, lại có nút Gửi yêu cầu hủy | Đạt |
+| TC-GD-74 | Từ chối hủy phiếu hoàn | Gửi lại yêu cầu; `quanly01` mở thẳng thẻ Yêu cầu hủy qua đường dẫn, từ chối kèm lý do | Thẻ có số 1 yêu cầu đang chờ; từ chối xong phiếu Hợp lệ; Kế toán thấy yêu cầu trước bị từ chối kèm lý do | Đạt |
+| TC-GD-75 | Duyệt hủy phiếu trả tiền mặt | `ketoan01` gửi lại yêu cầu hủy PH-202612-0001; `chunha01` mở phiếu từ chi tiết hóa đơn, duyệt hủy | Phiếu Đã hủy; hóa đơn tính lại: đã hoàn 100.000, trả thừa 200.000 | Đạt |
+| TC-GD-76 | Duyệt hủy phiếu cấn trừ | `ketoan01` gửi yêu cầu hủy PH-202612-0002; `quanly01` duyệt ở thẻ Yêu cầu hủy; `nguoithue_p101` mở hóa đơn nguồn | Hộp duyệt báo khoản cấn trừ ở hóa đơn kia hủy theo; khoản cấn trừ đã hủy, HD-202612-P101 nợ lại 100.000; trang người thuê đánh dấu phiếu Đã hủy | Đạt |
+| TC-GD-77 | Lọc và nhật ký phiếu hoàn đã hủy | Lọc trạng thái Đã hủy; mở Nhật ký hoạt động | 2 phiếu; có nhãn "Yêu cầu hủy phiếu hoàn tiền", "Duyệt hủy phiếu hoàn tiền", "Từ chối hủy phiếu hoàn tiền", "Rút lại yêu cầu hủy phiếu hoàn tiền" | Đạt |
+| TC-GD-78 | Quản lý mở thông báo chờ duyệt | `quanly01` bấm Xem phiếu ở thông báo yêu cầu hủy phiếu thu, sau đó ở thông báo yêu cầu hủy phiếu hoàn | Mở thẻ Yêu cầu hủy của trang Thanh toán, sau đó của trang Phiếu hoàn tiền; số thông báo chưa đọc giảm từ 4 còn 3 sau lần bấm đầu | Đạt |
+| TC-GD-79 | Chủ nhà mở thông báo chờ duyệt | `chunha01` bấm Xem phiếu ở thông báo phiếu điều chỉnh và phiếu thay công tơ | Mở đúng trang Phiếu điều chỉnh và Phiếu thay công tơ | Đạt |
+| TC-GD-80 | Người gửi nhận kết quả, không tự nhận thông báo | Quản lý duyệt yêu cầu hủy phiếu thu của TC-GD-78, `ketoan01` bấm Xem phiếu ở thông báo kết quả; `quanly01` lập phiếu thay công tơ | Kế toán mở thẻ Yêu cầu hủy của trang Thanh toán; Quản lý không nhận thông báo chờ duyệt cho phiếu của mình | Đạt |
+| TC-GD-81 | Người thuê không nhận thông báo duyệt phiếu | `nguoithue_p101` mở chuông thông báo, bấm Xem hóa đơn | Không có thông báo duyệt phiếu; mở đúng hóa đơn | Đạt |
+
+Kết quả lượt chạy ngày 11/12/2026: **18/18** test case đạt (60 bước kiểm tra trong 4 lượt chạy). Ảnh chụp ở bề rộng 360 px không tràn ngang; bảng điều khiển của trình duyệt không có lỗi ở cả 4 lượt.
+
+### 5.5. Kiểm thử API: hoàn tiền trả thừa, hủy phiếu hoàn tiền, rút lại phiếu và tiền phòng theo chu kỳ
+
+Các chức năng này được kiểm thử ở mức API bằng bộ kịch bản đầu cuối tự động, vì nhiều nhánh của chúng (gửi lặp cùng khóa, hủy thanh toán sau khi đã hoàn, rút lại phiếu của người khác, tác vụ hằng ngày lập hóa đơn chu kỳ) khó tạo lại trên giao diện; giao diện lập phiếu hoàn tiền được kiểm ở mục 5.4.6, giao diện hủy phiếu hoàn tiền và rút lại phiếu ở mục 5.4.7. Máy chủ chạy với CSDL PostgreSQL trong bộ nhớ, nạp đủ migration và tài khoản mẫu; kịch bản gọi API như trình duyệt (cookie phiên, header `Origin`, khóa chống gửi lặp). Lần chạy gần nhất ngày 11/12/2026 đạt 488/488 kịch bản của toàn bộ API (mục 5.7). Phép chia chu kỳ có thêm 8 kiểm thử đơn vị theo ví dụ ở mục 3.7.5. Ba test case TC-HT-16, TC-CK-10, TC-CK-11 chạy trực tiếp trên CSDL thử bằng script (tác vụ hằng ngày dùng ngày giả lập), không nằm trong bộ tự động.
 
 **Bảng quyết định: lập phiếu hoàn tiền**
+
+Bảng 5.13: Bảng quyết định lập phiếu hoàn tiền
 
 | Điều kiện, kết quả | Quy tắc 1 | Quy tắc 2 | Quy tắc 3 | Quy tắc 4 | Quy tắc 5 | Quy tắc 6 |
 |---|---|---|---|---|---|---|
@@ -2147,6 +2484,8 @@ Phiếu hoàn tiền chưa có màn hình lập phiếu, còn tiền phòng theo
 | Test case | TC-HT-04 | TC-HT-13 | TC-HT-05 | TC-HT-07 | TC-HT-09 | TC-HT-11 |
 
 **Kết quả: hoàn tiền trả thừa**
+
+Bảng 5.14: Kết quả kiểm thử API hoàn tiền trả thừa
 
 | Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|
@@ -2168,7 +2507,61 @@ Phiếu hoàn tiền chưa có màn hình lập phiếu, còn tiền phòng theo
 | TC-HT-16 | Duyệt hủy sau khi đã hoàn | Gửi yêu cầu hủy trước; sau đó giảm hóa đơn về 0, hoàn hết, rồi duyệt hủy | 409 `PAYMENT_HAS_REFUND`; thanh toán vẫn chờ hủy | Đạt |
 | TC-HT-17 | Doanh thu tháng | Xem doanh thu, lợi nhuận tháng hiện tại | Không tính thanh toán `CREDIT`; trừ 90.000 đã trả lại; lợi nhuận dùng doanh thu sau khi trừ | Đạt |
 
+**Bảng quyết định: hủy phiếu hoàn tiền**
+
+Bảng 5.15: Bảng quyết định gửi và duyệt yêu cầu hủy phiếu hoàn tiền
+
+| Điều kiện, kết quả | Quy tắc 1 | Quy tắc 2 | Quy tắc 3 | Quy tắc 4 | Quy tắc 5 | Quy tắc 6 | Quy tắc 7 |
+|---|---|---|---|---|---|---|---|
+| Người gửi là Kế toán | S | Đ | Đ | Đ | Đ | Đ | Đ |
+| Lý do từ 5 đến 500 ký tự | Không xét | S | Đ | Đ | Đ | Đ | Đ |
+| Phiếu chưa hủy | Không xét | Không xét | S | Đ | Đ | Đ | Đ |
+| Phiếu chưa có yêu cầu hủy chờ duyệt | Không xét | Không xét | Không xét | S | Đ | Đ | Đ |
+| Người duyệt là Quản lý hoặc Chủ nhà, khác người gửi | Không xét | Không xét | Không xét | Không xét | S | Đ | Đ |
+| Phiếu là cấn trừ | Không xét | Không xét | Không xét | Không xét | Không xét | S | Đ |
+| Kết quả | 403 `FORBIDDEN` | 400, `reason` không hợp lệ | 409 `REFUND_ALREADY_CANCELLED` | 409 `REFUND_CANCELLATION_ALREADY_PENDING` | 403 `FORBIDDEN` hoặc `SELF_APPROVAL_NOT_ALLOWED` | Phiếu `CANCELLED`; hóa đơn tính lại số đã hoàn và số trả thừa | Như quy tắc 6, kèm hủy thanh toán `CREDIT` ở hóa đơn được cấn trừ; hóa đơn đó nợ lại |
+| Test case | TC-HH-01 | TC-HH-02 | TC-HH-11 | TC-HH-04 | TC-HH-09 | TC-HH-10 | TC-HH-14 |
+
+Phiếu cấn trừ mà hóa đơn được cấn trừ đã hoàn tiền thì bị chặn cả lúc gửi lẫn lúc duyệt (409 `REFUND_TARGET_HAS_REFUND`); trường hợp này được kiểm bằng unit test.
+
+**Kết quả: hủy phiếu hoàn tiền** (hóa đơn thanh lý trả thừa 100.000, đã lập phiếu cấn trừ 40.000 và phiếu trả lại tiền mặt 60.000 ở bảng 5.14)
+
+Bảng 5.16: Kết quả kiểm thử API hủy phiếu hoàn tiền
+
+| Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
+|---|---|---|---|---|
+| TC-HH-01 | Chủ nhà gửi yêu cầu hủy | Chủ nhà gửi yêu cầu hủy phiếu trả lại 60.000 | 403 `FORBIDDEN` | Đạt |
+| TC-HH-02 | Lý do quá ngắn | Kế toán gửi với lý do "Ab" | 400, `reason` không hợp lệ | Đạt |
+| TC-HH-03 | Gửi yêu cầu hợp lệ | Lý do "Lập nhầm, khách chưa nhận tiền" | 201, yêu cầu `PENDING` kèm số phiếu, cách hoàn; phiếu `PENDING_CANCELLATION`, hóa đơn vẫn tính đã hoàn 100.000; Chủ nhà có một thông báo `APPROVAL_REQUESTED` | Đạt |
+| TC-HH-04 | Gửi lần hai khi đang chờ | Gửi thêm một yêu cầu cho cùng phiếu | 409 `REFUND_CANCELLATION_ALREADY_PENDING` | Đạt |
+| TC-HH-05 | Người khác rút yêu cầu | Tài khoản Kế toán kiêm Quản lý rút yêu cầu của Kế toán | 403 `NOT_REQUESTER` | Đạt |
+| TC-HH-06 | Người gửi rút yêu cầu | Kế toán rút | 200 `WITHDRAWN`; phiếu về `VALID`, chi tiết kèm yêu cầu đã rút; không có thông báo kết quả | Đạt |
+| TC-HH-07 | Từ chối hủy | Gửi lại; Chủ nhà từ chối không ghi lý do, sau đó ghi "Khách đã ký nhận tiền" | 400, `note` bắt buộc; sau đó 200 `REJECTED` kèm ghi chú | Đạt |
+| TC-HH-08 | Duyệt yêu cầu đã xử lý | Chủ nhà duyệt yêu cầu vừa từ chối | 409 `REQUEST_ALREADY_PROCESSED` | Đạt |
+| TC-HH-09 | Tự duyệt, sai vai trò | Tài khoản Kế toán kiêm Quản lý gửi rồi tự duyệt; Kế toán duyệt | 403 `SELF_APPROVAL_NOT_ALLOWED`; 403 `FORBIDDEN` | Đạt |
+| TC-HH-10 | Duyệt hủy phiếu trả lại | Chủ nhà duyệt kèm ghi chú "Đồng ý hủy" | 200 `APPROVED`; người gửi nhận `APPROVAL_DECIDED` kèm ghi chú; hóa đơn đã hoàn 40.000, trả thừa 60.000, `OVERPAID`; phiếu `CANCELLED` kèm lý do, thời điểm hủy, người duyệt | Đạt |
+| TC-HH-11 | Hủy phiếu đã hủy | Gửi yêu cầu hủy phiếu vừa hủy | 409 `REFUND_ALREADY_CANCELLED` | Đạt |
+| TC-HH-12 | Báo cáo và danh sách | Xem doanh thu tháng; lọc phiếu `CANCELLED`; lọc yêu cầu `PENDING` | Số đã trả lại người thuê giảm 60.000; có 1 phiếu đã hủy; không còn yêu cầu chờ | Đạt |
+| TC-HH-13 | Lập lại phiếu sau khi hủy | Trả lại 60.000 tiền mặt | 201, hóa đơn về `PAID` | Đạt |
+| TC-HH-14 | Duyệt hủy phiếu cấn trừ | Gửi yêu cầu hủy phiếu cấn trừ 40.000, Quản lý duyệt | 200 `APPROVED`; thanh toán `CREDIT` chuyển `CANCELLED` với lý do "Hủy cùng phiếu hoàn" kèm số phiếu; hóa đơn được cấn trừ nợ lại 40.000; hóa đơn nguồn đã hoàn 60.000, trả thừa 40.000 | Đạt |
+| TC-HH-15 | Nhật ký | Tra nhật ký `REFUND_CANCELLED` của phiếu cấn trừ | Có 1 bản ghi | Đạt |
+
+**Kết quả: rút lại phiếu thay công tơ** (phiếu điện phòng B102 do Quản lý lập, kỳ hiện tại)
+
+Rút lại phiếu điều chỉnh và yêu cầu hủy thanh toán có test case trong file của US-17, US-20 và cùng nằm trong bộ kịch bản này.
+
+Bảng 5.17: Kết quả kiểm thử API rút lại phiếu thay công tơ
+
+| Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
+|---|---|---|---|---|
+| TC-RL-01 | Người khác rút phiếu | Tài khoản Kế toán kiêm Quản lý gọi rút phiếu của Quản lý | 403 `NOT_REQUESTER` | Đạt |
+| TC-RL-02 | Chủ nhà rút phiếu | Chủ nhà gọi rút | 403 `FORBIDDEN` | Đạt |
+| TC-RL-03 | Người lập rút phiếu | Quản lý rút | 200 `WITHDRAWN`, người đóng phiếu là người lập | Đạt |
+| TC-RL-04 | Sau khi rút | Chủ nhà duyệt phiếu đã rút; xem dòng ghi chỉ số điện B102; lập phiếu điện mới cùng phòng, kỳ | 409 `REQUEST_ALREADY_PROCESSED`; dòng chỉ số không gắn phiếu đã rút; lập được phiếu mới (201) | Đạt |
+
 **Kết quả: tiền phòng theo chu kỳ** (chạy ngày 02/12/2026, hợp đồng phòng B103 từ 20/01/2027, giá 3.000.000 đ)
+
+Bảng 5.18: Kết quả kiểm thử API tiền phòng theo chu kỳ
 
 | Mã | Kịch bản | Dữ liệu vào, thao tác | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|
@@ -2184,11 +2577,13 @@ Phiếu hoàn tiền chưa có màn hình lập phiếu, còn tiền phòng theo
 | TC-CK-10 | Tác vụ hằng ngày trước 5 ngày | Ngày giả lập 27/03/2027, chạy hai lần | Lần 1 lập `TP-20270401-B103` (01/04 đến 30/06/2027, 9.000.000), người lập trống, nhật ký ghi "Hệ thống", có thông báo; lần 2 không lập thêm | Đạt |
 | TC-CK-11 | Lập bù và chu kỳ của đoạn gia hạn | Ngày giả lập 15/01/2028 | Lập bù 4 hóa đơn; chu kỳ cuối đoạn cũ 01/01 đến 19/01/2028 (1.839.000); chu kỳ đầu đoạn gia hạn 20/01 đến 30/06/2028 (16.161.000) | Đạt |
 
-### 5.7. Kiểm thử hộp trắng: ghi nhận thanh toán
+### 5.6. Kiểm thử hộp trắng: ghi nhận thanh toán
 
 Hàm `PaymentsService.create` ghi nhận một lần nộp tiền. Đồ thị luồng điều khiển vẽ từ mã nguồn:
 
 ![Hình 5.18: Đồ thị luồng điều khiển của hàm ghi nhận thanh toán](images/cfg-thanh-toan.png)
+
+Bảng 5.19: Các nút của đồ thị luồng điều khiển hàm ghi nhận thanh toán
 
 | Nút | Câu lệnh hoặc điều kiện |
 |---|---|
@@ -2211,6 +2606,8 @@ Hàm `PaymentsService.create` ghi nhận một lần nộp tiền. Đồ thị l
 
 Đồ thị có 7 nút quyết định (2, 4, 6, 8, 10, 12, 13) nên V(G) = 7 + 1 = 8. Nút 4 còn hai lối ra lỗi của dịch vụ chống gửi lặp (thiếu khóa; cùng khóa nhưng khác nội dung) được kiểm riêng bằng hai ca. Các đường độc lập và ca kiểm thử trong `apis/test/us-18-payments.spec.ts`:
 
+Bảng 5.20: Các đường độc lập và ca kiểm thử hàm ghi nhận thanh toán
+
 | Đường | Các nút | Dữ liệu vào | Kết quả mong đợi | Ca kiểm thử | Kết quả |
 |---|---|---|---|---|---|
 | 1 | 1, 2, 3 | Chọn cả người ở và tên khác; hoặc chọn "Khác" nhưng để trống tên | 400, không lưu | 2 ca theo AC-18-04 | Đạt |
@@ -2222,33 +2619,38 @@ Hàm `PaymentsService.create` ghi nhận một lần nộp tiền. Đồ thị l
 | 7 | 1, 2, 4, 6, 8, 10, 12, 13, 15, 16 | Người ở của phòng nộp đủ bằng tiền mặt | 201, sinh biên lai, hóa đơn `PAID`, có nhật ký | AC-18-01 | Đạt |
 | 8 | 1, 2, 4, 6, 8, 10, 12, 15, 16 | Người nộp "Khác", chuyển khoản kèm mã giao dịch | 201, lưu tên đã nhập và mã giao dịch | AC-18-03 | Đạt |
 
-### 5.8. Kết quả kiểm thử tự động
+### 5.7. Kết quả kiểm thử tự động
 
-Chạy ngày 10/12/2026 trên máy của nhóm, CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung.
+Chạy ngày 11/12/2026 trên máy của nhóm, sau khi thêm rút lại phiếu, hủy phiếu hoàn tiền và thông báo duyệt phiếu; CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung.
 
-**Unit test** (`pnpm test` trong `apis/`): 62 bộ, **630/630** ca đạt.
+**Unit test** (`pnpm test` trong `apis/`): 64 bộ, **662/662** ca đạt.
+
+Bảng 5.21: Kết quả unit test theo nhóm chức năng
 
 | Nhóm chức năng | Số bộ | Số ca | Kết quả |
 |---|---|---|---|
 | Xác thực, phiên, tài khoản (US-01 đến US-05) | 8 | 119 | Đạt |
 | Phòng, người ở, hợp đồng (US-06 đến US-12) | 10 | 110 | Đạt |
-| Bảng giá, chỉ số, hóa đơn, tiền phòng theo chu kỳ (US-13 đến US-17, US-21) | 12 | 122 | Đạt |
-| Thanh toán, công nợ, báo cáo, khoản chi, tìm kiếm, xuất Excel (US-18 đến US-20, US-22 đến US-28) | 12 | 145 | Đạt |
+| Bảng giá, chỉ số, thay công tơ, hóa đơn, tiền phòng theo chu kỳ (US-13 đến US-17, US-21) | 13 | 133 | Đạt |
+| Thanh toán, hoàn tiền, công nợ, báo cáo, khoản chi, tìm kiếm, xuất Excel (US-18 đến US-20, US-22 đến US-28) | 13 | 166 | Đạt |
 | Cổng người thuê, yêu cầu, thông báo, nhật ký, email (US-29 đến US-34) | 9 | 88 | Đạt |
 | Phần dùng chung: kiểm tra dữ liệu vào, mật khẩu, ngày giờ, biến môi trường, lỗi CSDL, đọc phần thân yêu cầu, tạo Quản trị đầu tiên, trạng thái tài khoản | 11 | 46 | Đạt |
-| **Tổng** | **62** | **630** | **Đạt** |
+| **Tổng** | **64** | **662** | **Đạt** |
 
-**Kịch bản API đầu cuối** (`pnpm test:e2e`, API chạy với CSDL mới): `api.e2e.mjs` đạt 178/178 kịch bản (tài khoản, phòng, hợp đồng, người ở, bảng giá, lịch thu), `billing.e2e.mjs` đạt 244/244 kịch bản (chỉ số, hóa đơn, thanh toán, điều chỉnh, hoàn tiền, báo cáo, cổng người thuê, yêu cầu, thanh lý, tiền phòng theo chu kỳ). Tổng **422/422**. Một kịch bản lúc đầu báo lỗi vì vẫn mong hạn của hóa đơn chu kỳ bằng ngày bắt đầu, trong khi quy tắc đã đổi thành ngày bắt đầu cộng số ngày đến hạn mặc định; kịch bản được sửa theo quy tắc mới.
+**Kịch bản API đầu cuối** (`pnpm test:e2e`, API chạy với CSDL mới): `api.e2e.mjs` đạt 178/178 kịch bản (tài khoản, phòng, hợp đồng, người ở, bảng giá, lịch thu), `billing.e2e.mjs` đạt 310/310 kịch bản (chỉ số, thay công tơ, hóa đơn, thanh toán, điều chỉnh, hoàn tiền, hủy phiếu hoàn tiền, rút lại phiếu, thông báo duyệt phiếu, báo cáo, cổng người thuê, yêu cầu, thanh lý, tiền phòng theo chu kỳ). Tổng **488/488**. Ở lượt chạy ngày 10/12/2026, một kịch bản lúc đầu báo lỗi vì vẫn mong hạn của hóa đơn chu kỳ bằng ngày bắt đầu, trong khi quy tắc đã đổi thành ngày bắt đầu cộng số ngày đến hạn mặc định; kịch bản được sửa theo quy tắc mới.
 
 **Kiểm tra mã**: `tsc --noEmit`, ESLint và build đều không có lỗi ở cả `apis/` và `client/`.
 
-### 5.9. Rà soát bảo mật
+
+### 5.8. Rà soát bảo mật
 
 Mã nguồn được rà theo danh mục OWASP Top 10:2025, đi từ các điểm nhận dữ liệu từ bên ngoài (đường dẫn API, cookie, header, file xuất) tới nơi dữ liệu được dùng. Không phát hiện lỗ hổng khai thác được. Các biện pháp đã kiểm:
 
+Bảng 5.22: Rà soát bảo mật theo OWASP Top 10:2025
+
 | Nhóm rủi ro | Biện pháp trong hệ thống | Cách kiểm |
 |---|---|---|
-| Phân quyền, truy cập bản ghi của người khác | Kiểm vai trò ở mọi route; người thuê chỉ truy cập dữ liệu theo hợp đồng lấy từ phiên; tự duyệt phiếu bị chặn | Unit test 401, 403, 404 cho từng nhóm API; TC-01-10, TC-19-04, TC-29 |
+| Phân quyền, truy cập bản ghi của người khác | Kiểm vai trò ở mọi route; người thuê chỉ truy cập dữ liệu theo hợp đồng lấy từ phiên; tự duyệt phiếu bị chặn; chỉ người gửi rút lại được phiếu của mình | Unit test 401, 403, 404 cho từng nhóm API; TC-01-10, TC-19-04, TC-29 |
 | Xác thực, phiên | Mật khẩu băm bcrypt 12 vòng; cookie `HttpOnly`, `SameSite=Lax`, `Secure` khi chạy HTTPS; làm mới phiên có phát hiện dùng lại; tạm chặn sau 5 lần sai | Unit test US-01, US-02, US-05 |
 | Giả mạo yêu cầu, CORS | Kiểm header `Origin` với yêu cầu thay đổi dữ liệu; CORS theo danh sách địa chỉ | Kịch bản API đầu cuối gửi `Origin` |
 | Chèn mã | Chỉ dùng câu SQL có tham số; dữ liệu vào kiểm bằng DTO, từ chối trường thừa | Unit test kiểm tra dữ liệu vào |
@@ -2266,20 +2668,24 @@ Ba điểm được xử lý sau lượt rà:
 
 ### 6.1. Kết quả đạt được
 
+Bảng 6.1: Kết quả đạt được
+
 | Hạng mục | Kết quả |
 |---|---|
 | Nghiệp vụ | Bối cảnh, 8 vấn đề, 5 mục tiêu, phạm vi, 39 quy tắc nghiệp vụ |
-| Yêu cầu | 37 user story có mức ưu tiên và story point; 50 yêu cầu chức năng; 39 yêu cầu phi chức năng; 104 tiêu chí chấp nhận trong báo cáo và 297 tiêu chí chi tiết trong đặc tả từng story |
+| Yêu cầu | 37 user story có mức ưu tiên và story point; 50 yêu cầu chức năng; 39 yêu cầu phi chức năng; 104 tiêu chí chấp nhận trong báo cáo và 307 tiêu chí chi tiết trong đặc tả từng story |
 | Mô hình hóa | 23 use case, 7 biểu đồ use case, 9 đặc tả chi tiết, 5 biểu đồ hoạt động, 7 biểu đồ trạng thái |
 | Thiết kế | Kiến trúc ba tầng, 13 module, 2 mô hình lớp phân tích, 1 biểu đồ lớp thiết kế chi tiết, 4 biểu đồ trình tự, sơ đồ triển khai |
-| Dữ liệu | 20 thực thể, 30 bảng, 21 ràng buộc duy nhất, 19 ràng buộc miền giá trị, 15 quy tắc liên bảng |
-| API | 101 endpoint, 65 mã lỗi, quy ước chung về phiên, phân quyền, chống gửi lặp, giao dịch |
+| Dữ liệu | 20 thực thể, 31 bảng, 22 ràng buộc duy nhất, 21 ràng buộc miền giá trị, 17 quy tắc liên bảng |
+| API | 109 endpoint, 69 mã lỗi, quy ước chung về phiên, phân quyền, chống gửi lặp, giao dịch |
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
-| Cài đặt | 27 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
+| Cài đặt | 29 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10) |
-| Kiểm thử | 297 tiêu chí chấp nhận và 483 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 630 unit test và 422 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện và 17 test case giao diện bổ sung đạt (chương 5) |
+| Kiểm thử | 307 tiêu chí chấp nhận và 503 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 662 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
 
 ### 6.2. Tính khả thi
+
+Bảng 6.2: Đánh giá tính khả thi
 
 | Khía cạnh | Đánh giá | Lý do |
 |---|---|---|
@@ -2293,6 +2699,8 @@ Ba điểm được xử lý sau lượt rà:
 ### 6.3. Rủi ro chính
 
 Rủi ro được đánh giá theo xác suất và tác động (thấp 1, vừa 2, cao 3); điểm bằng tích hai giá trị. Có 19 rủi ro: 9 mức cao, 9 mức trung bình, 1 mức thấp. Các rủi ro cần xử lý sớm nhất:
+
+Bảng 6.3: Rủi ro chính và hướng giảm thiểu
 
 | Rủi ro | Điểm | Hướng giảm thiểu |
 |---|---|---|
@@ -2310,17 +2718,13 @@ Rủi ro được đánh giá theo xác suất và tác động (thấp 1, vừa
 
 **Hạn chế của phiên bản hiện tại**
 
-- Lập phiếu thay công tơ, duyệt phiếu thay và lập phiếu hoàn tiền mới có ở API (đã kiểm bằng unit test và kịch bản API); giao diện chỉ hiển thị trạng thái và các phiếu đã lập.
-- Yêu cầu sửa chữa, phản ánh (US-31) mới có ở API; giao diện yêu cầu hiện chỉ xử lý yêu cầu thay đổi người ở.
 - Chưa có CI tự động chạy kiểm thử khi đưa mã lên kho (NFR-33 chưa đạt); kiểm thử đang chạy trên máy trước khi gộp nhánh.
 - Chưa có sao lưu tự động ra ngoài Supabase, trong khi gói miễn phí của Supabase không tự sao lưu.
 - Chuyển khoản do Kế toán xác nhận thủ công, chưa đối soát tự động với ngân hàng.
 - Một số điểm nghiệp vụ dùng giá trị mặc định (mục 2.13).
-- Chưa có thao tác hủy phiếu hoàn tiền.
 
 **Hướng phát triển**
 
-- Thêm giao diện gửi và xử lý yêu cầu sửa chữa, lập phiếu thay công tơ, duyệt phiếu thay và lập phiếu hoàn tiền; thêm thao tác hủy phiếu hoàn tiền có duyệt, theo khuôn hủy thanh toán.
 - Thiết lập CI chạy unit test, kịch bản API đầu cuối và kiểm tra quy ước mã cho mỗi pull request; tác vụ sao lưu `pg_dump` hằng ngày ra ngoài Supabase và chạy thử khôi phục.
 - Ở phiên bản sau: thanh toán trực tuyến, phí phạt trễ hạn, thông báo qua SMS, Zalo, quản lý nhiều tòa. Kiến trúc chia module và quy ước API có phiên bản (`/api/v1`) cho phép bổ sung các tính năng này mà không phải thay đổi lớn.
 
@@ -2328,17 +2732,18 @@ Rủi ro được đánh giá theo xác suất và tác động (thấp 1, vừa
 
 1. Nhóm chuyên môn Nhập môn Công nghệ phần mềm, *Bộ bài tập Nhập môn Công nghệ phần mềm*, Đại học Bách khoa Hà Nội.
 2. Nhóm chuyên môn Nhập môn Công nghệ phần mềm, *Hướng dẫn bài tập: Giới thiệu một số tài liệu trong quy trình phát triển phần mềm*, Đại học Bách khoa Hà Nội.
-3. Đề cương chi tiết học phần IT3180 Nhập môn Công nghệ phần mềm, Đại học Bách khoa Hà Nội.
-4. R. Pressman, *Software Engineering: A Practitioner's Approach*, 8th ed., McGraw-Hill, 2016.
-5. I. Sommerville, *Software Engineering*, 10th ed., Addison-Wesley, 2017.
-6. Supabase, *Pricing*, https://supabase.com/pricing.
-7. Supabase, *Free project pausing*, https://supabase.com/docs/guides/platform/free-project-pausing.
-8. Vercel, *Next.js Documentation*, https://nextjs.org/docs.
-9. NestJS, *NestJS Documentation*, https://docs.nestjs.com.
+3. R. Pressman, *Software Engineering: A Practitioner's Approach*, 8th ed., McGraw-Hill, 2016.
+4. I. Sommerville, *Software Engineering*, 10th ed., Addison-Wesley, 2017.
+5. Supabase, *Pricing*, https://supabase.com/pricing.
+6. Supabase, *Free project pausing*, https://supabase.com/docs/guides/platform/free-project-pausing.
+7. Vercel, *Next.js Documentation*, https://nextjs.org/docs.
+8. NestJS, *NestJS Documentation*, https://docs.nestjs.com.
 
 ## Phụ lục A. Hướng dẫn cài đặt và chạy
 
 Cần Node.js, pnpm, Docker và Supabase CLI (chạy bằng `npx supabase`). Các lệnh chạy trong thư mục `next_nest`.
+
+Bảng A.1: Các việc cài đặt và chạy
 
 | Việc | Cách làm |
 |---|---|
@@ -2349,3 +2754,62 @@ Cần Node.js, pnpm, Docker và Supabase CLI (chạy bằng `npx supabase`). Cá
 | Kiểm thử máy chủ | Trong `apis/`: `pnpm test` (unit test), `pnpm lint`; `pnpm test:e2e` khi API chạy ở cổng 3101 với CSDL mới |
 | Kiểm tra giao diện | Trong `client/`: `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm build` |
 | Triển khai | Giao diện: Vercel, thư mục gốc `next_nest/client`, biến `NEXT_PUBLIC_API_URL`. API: Railway, thư mục gốc `next_nest/apis` (dùng `Dockerfile`), biến `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `TRUST_PROXY=1`. CSDL: Supabase, chạy migration trong `supabase/migrations` |
+
+## Phụ lục B. Hướng dẫn sử dụng
+
+Phụ lục này hướng dẫn các thao tác thường dùng của từng vai trò. Tên mục menu và tên nút ghi đúng như trên giao diện; ảnh các màn hình ở chương 4. Một tài khoản có thể có nhiều vai trò, khi đó menu hiện đủ các mục của các vai trò đó.
+
+### B.1. Bắt đầu sử dụng
+
+1. Mở địa chỉ của ứng dụng, nhập tên đăng nhập và mật khẩu, bấm **Đăng nhập**. Sai 5 lần liên tiếp trong 15 phút thì tên đăng nhập bị tạm chặn 15 phút.
+2. Lần đầu đăng nhập bằng mật khẩu tạm, ứng dụng chuyển sang trang **Đổi mật khẩu**; đổi xong mới vào được trang chính của vai trò.
+3. Menu bên trái chỉ hiện các mục mà vai trò được dùng, chia theo nhóm: Tài khoản & Hệ thống, Người thuê, Quản lý vận hành, Hóa đơn & Thu phí, Báo cáo & Thống kê. Các trang cùng việc gom dưới một mục cha, bấm mục cha để mở hoặc đóng danh sách mục con. Mở một trang không thuộc quyền thì ứng dụng báo không có quyền và có nút **Về trang chính**.
+4. Chuông ở đầu trang hiện số thông báo chưa đọc. Người thuê bấm vào thông báo để mở hóa đơn hoặc yêu cầu liên quan. Nhân viên được báo khi có phiếu chờ mình duyệt và khi phiếu mình gửi đã được duyệt hoặc bị từ chối; bấm **Xem phiếu** để mở trang xử lý phiếu. Bấm **Đánh dấu tất cả đã đọc** khi đã xem hết.
+5. Bấm họ tên ở cuối menu để mở menu tài khoản gồm **Thông tin tài khoản**, **Đổi mật khẩu** và **Đăng xuất**. **Thông tin tài khoản**: xem vai trò, tình trạng; tự sửa số điện thoại, email rồi bấm **Lưu thay đổi**. **Đổi mật khẩu**: nhập mật khẩu hiện tại và mật khẩu mới.
+6. Bấm **Đăng xuất** trong menu tài khoản khi dùng xong, nhất là trên máy dùng chung.
+
+Quy ước nhập liệu chung: ngày nhập theo dạng dd/mm/yyyy; số tiền nhập số nguyên, ứng dụng tự thêm dấu chấm ngăn cách; ô có dấu * là bắt buộc. Ô nhập sai được báo ngay dưới ô, kèm cách sửa.
+
+### B.2. Quản trị hệ thống
+
+1. Tạo tài khoản nhân viên: mở **Quản lý tài khoản**, bấm **Tạo tài khoản**, nhập họ tên, tên đăng nhập, chọn vai trò. Mật khẩu tạm chỉ hiện một lần trong hộp riêng; bấm sao chép rồi gửi cho nhân viên qua kênh riêng.
+2. Sửa thông tin, gán vai trò, khóa, mở khóa, đặt lại mật khẩu: mở menu "…" ở dòng tài khoản. Khóa phải ghi lý do; tài khoản bị khóa bị đăng xuất khỏi mọi phiên ngay. Không khóa và không đặt lại mật khẩu được cho chính mình.
+
+### B.3. Chủ nhà
+
+1. Bảng giá: mở **Bảng giá khoản thu**, bấm **Thêm khoản thu**, nhập tên, cách tính, đơn vị, đơn giá và ngày hiệu lực. Đổi giá từ một ngày: bấm **Thêm giá** ở dòng khoản thu, nhập đơn giá mới và ngày hiệu lực; các kỳ trước ngày đó vẫn dùng giá cũ. **Lịch sử giá** cho xem các mức giá đã dùng.
+2. Thôi thu một khoản: menu "…" ở dòng khoản thu, chọn **Ngừng áp dụng**. Khoản đã ngừng không còn vào hóa đơn của kỳ mới.
+3. Duyệt phiếu do người khác lập (từ chối thì phải ghi lý do): phiếu tăng, giảm số tiền hóa đơn ở **Phiếu điều chỉnh**; phiếu thay công tơ ở **Phiếu thay công tơ** (lọc **Chờ duyệt**, bấm **Duyệt** hoặc **Từ chối**; duyệt thì chỉ số đã ghi của kỳ cho công tơ đó bị xóa để Quản lý ghi lại); yêu cầu hủy khoản thanh toán ghi sai ở thẻ **Yêu cầu hủy** của trang **Thanh toán** hoặc ngay trong hộp chi tiết thanh toán; yêu cầu hủy phiếu hoàn tiền ở thẻ **Yêu cầu hủy** của trang **Phiếu hoàn tiền** (duyệt hủy phiếu cấn trừ thì khoản cấn trừ ở hóa đơn được cấn trừ hủy theo).
+4. Khoản chi: mở **Khoản chi**, bấm **Thêm loại chi** để tạo danh mục chi cho Kế toán dùng.
+5. Báo cáo: **Công nợ theo phòng**, **Báo cáo lấp đầy**, **Doanh thu theo tháng**, **Thu, chi và lợi nhuận**. Chọn khoảng tháng (tối đa 12 tháng) hoặc số ngày, bấm **Xuất Excel** để tải file theo đúng bộ lọc đang xem.
+6. **Nhật ký hoạt động**: lọc theo khoảng ngày, thao tác, loại đối tượng; mở một dòng để xem dữ liệu trước và sau thao tác.
+
+### B.4. Quản lý
+
+1. Phòng: mở **Căn hộ & Phòng trọ**, bấm **Thêm phòng**. Phòng cần sửa chữa thì mở hộp sửa phòng và bật **Trạng thái bảo trì**; phòng bảo trì không chọn được khi lập hợp đồng.
+2. Lập hợp đồng cho phòng trống: mở **Hợp đồng thuê**, bấm **Lập hợp đồng**, chọn phòng. Nhập thông tin trên hợp đồng giấy (ngày ký, thời hạn, tiền cọc, chu kỳ thu tiền phòng), chỉ số điện nước bàn giao, người đứng tên, tên đăng nhập cho người thuê và các dịch vụ đăng ký, rồi bấm **Lưu hợp đồng**. Mật khẩu tạm của người thuê chỉ hiện một lần.
+3. Trên trang chi tiết hợp đồng: **Gia hạn**; **Kết thúc hợp đồng** (nhập ngày kết thúc thực tế, chỉ số điện nước cuối, các khoản phát sinh, chọn có cấn trừ tiền cọc hay không, bấm **Xem trước thanh lý** để xem số tiền trước khi xác nhận); **Cập nhật dịch vụ** từ một kỳ chưa phát hành hóa đơn; **Đặt lại mật khẩu người thuê**.
+4. Người ở: mở **Người ở**, chọn phòng, bấm **Thêm người ở** hoặc **Ghi nhận người rời đi**; **Xuất Excel** để tải danh sách.
+5. Ghi chỉ số hằng tháng: mở **Dịch vụ & Điện nước**, chọn kỳ và phòng, nhập chỉ số mới của điện, nước, bấm **Lưu chỉ số điện nước** rồi xác nhận.
+6. Công tơ hỏng được thay hoặc quay vòng về 0: ở màn ghi chỉ số, bấm **Thay công tơ** trên dòng điện hoặc nước, nhập ngày thay, chỉ số cuối của công tơ cũ, chỉ số đầu của công tơ mới, lý do, bấm **Gửi phiếu**. Khi Chủ nhà duyệt, ghi chỉ số của kỳ theo công tơ mới. Phiếu lập nhầm mà còn chờ duyệt thì bấm **Rút lại** ở dòng phiếu trong **Phiếu thay công tơ**, sau đó lập phiếu mới nếu cần.
+7. Khoản phát sinh của phòng trong kỳ (sửa chữa, phí khác): mở **Khoản phát sinh**, chọn kỳ và phòng, thêm khoản trước khi phát hành hóa đơn.
+8. Phát hành hóa đơn tháng: mở **Kỳ thu & Lập hóa đơn**, chọn kỳ, bấm **Xem trước**. Kiểm tra số liệu từng phòng, chọn các phòng đủ dữ liệu, bấm **Phát hành hóa đơn**. Phòng thiếu chỉ số, thiếu đơn giá hoặc có phiếu thay công tơ chờ duyệt bị bỏ qua kèm lý do; bổ sung xong thì phát hành tiếp các phòng đó.
+9. Yêu cầu của người thuê: mở **Yêu cầu cần xử lý**, lọc theo loại, trạng thái, phòng, bấm **Chi tiết**. Yêu cầu thay đổi người ở: đối chiếu với danh sách người ở hiện tại rồi **Duyệt** hoặc **Từ chối**. Yêu cầu sửa chữa, phản ánh: bấm **Tiếp nhận xử lý** khi bắt đầu, **Hoàn thành** khi xong, hoặc **Từ chối** kèm lý do; phản hồi ghi trong hộp hiện cho người thuê xem.
+10. Duyệt phiếu điều chỉnh, yêu cầu hủy thanh toán và yêu cầu hủy phiếu hoàn tiền như Chủ nhà (mục B.3), trừ phiếu do chính mình lập.
+
+### B.5. Kế toán
+
+1. Lịch thu: mở **Kỳ thu & Lập hóa đơn**, bấm **Lịch thu mặc định** để đặt ngày thu hằng tháng và số ngày đến hạn thanh toán của tòa; bấm **Lên lịch kỳ thu**, chọn tháng thu (ngày thu và hạn thanh toán để trống thì lấy theo lịch mặc định). Kỳ chưa có hóa đơn nào thì sửa, xóa được.
+2. Ghi nhận tiền thu: mở **Thanh toán**, bấm **Ghi nhận thanh toán**, chọn hóa đơn, nhập số tiền (không vượt số còn nợ), hình thức, người nộp, ngày nộp rồi lưu. Biên lai hiện ngay sau khi lưu; bấm **In biên lai** để in.
+3. Khoản ghi sai: mở khoản thanh toán, bấm **Gửi yêu cầu hủy** kèm lý do; khoản chỉ bị hủy khi Quản lý hoặc Chủ nhà duyệt. Gửi nhầm thì khi yêu cầu còn chờ duyệt, bấm **Rút lại yêu cầu** trong hộp chi tiết thanh toán hoặc **Rút lại** ở thẻ **Yêu cầu hủy**.
+4. Điều chỉnh hóa đơn đã phát hành: mở chi tiết hóa đơn, bấm **Lập phiếu điều chỉnh**, chọn tăng hoặc giảm, nhập số tiền và lý do. Phiếu có hiệu lực khi được duyệt; phiếu lập nhầm mà còn chờ duyệt thì bấm **Rút lại** ở dòng phiếu trong **Phiếu điều chỉnh**.
+5. Hoàn tiền trả thừa: ở **Hóa đơn**, lọc trạng thái **Trả thừa**, mở chi tiết, bấm **Lập phiếu hoàn tiền**. Chọn trả lại bằng tiền mặt, chuyển khoản (ghi mã giao dịch) hoặc cấn trừ sang hóa đơn còn nợ của cùng hợp đồng; nhập số tiền (nút **Điền tối đa** điền sẵn số lớn nhất được phép) và ngày hoàn, bấm **Lập phiếu**. Danh sách phiếu ở **Phiếu hoàn tiền**; bấm số phiếu để xem và **In phiếu**. Phiếu lập sai: mở phiếu, bấm **Gửi yêu cầu hủy** kèm lý do; phiếu chỉ bị hủy khi Quản lý hoặc Chủ nhà duyệt, khi đó hóa đơn trở lại trả thừa để lập phiếu đúng. Gửi nhầm thì bấm **Rút lại yêu cầu** khi yêu cầu còn chờ duyệt.
+6. Công nợ: mở **Công nợ theo phòng**, bật **Chỉ hiện phòng có hóa đơn quá hạn** để nhắc nợ, **Xuất Excel** khi cần gửi đi.
+7. Khoản chi: mở **Khoản chi**, bấm **Ghi nhận khoản chi**, chọn loại chi, nhập số tiền, ngày chi và mô tả nếu cần.
+
+### B.6. Người thuê
+
+1. **Hóa đơn của tôi**: xem các hóa đơn của phòng; mở một hóa đơn để xem từng khoản, lịch sử thanh toán, biên lai; bấm **In phiếu báo tiền** để in hóa đơn.
+2. **Yêu cầu của tôi**: chọn **Loại yêu cầu** (sửa chữa, phản ánh hoặc thay đổi người ở), nhập tiêu đề, mô tả, bấm **Gửi yêu cầu**. Trạng thái và phản hồi của Quản lý hiện ở phần **Lịch sử yêu cầu**; khi yêu cầu sửa chữa hoàn thành hoặc bị từ chối, chuông có thông báo.
+3. **Hợp đồng thuê** và **Người ở**: xem hợp đồng của mình và họ tên người cùng phòng.
+4. Khi hợp đồng kết thúc, tài khoản chỉ còn quyền xem trong 30 ngày (không gửi yêu cầu được), sau đó bị khóa.

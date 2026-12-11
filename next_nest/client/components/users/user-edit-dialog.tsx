@@ -24,7 +24,7 @@ import { userEditSchema, type UserEditInput, type UserEditValues } from "@/lib/v
 
 const FIELDS = ["fullName", "phone", "email"] as const
 
-/** USR-04: ràng buộc như USR-02, không đổi được tên đăng nhập. */
+/** Ràng buộc như khi tạo tài khoản, không đổi được tên đăng nhập. */
 export function UserEditDialog({ user, onOpenChange }: { user: User | null; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={Boolean(user)} onOpenChange={onOpenChange}>

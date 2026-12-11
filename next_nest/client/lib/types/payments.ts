@@ -9,10 +9,10 @@ import {
   type UserRef,
 } from "@/lib/types/billing"
 
-/** Hình thức được phép gửi lên PAY-01 (CreatePaymentDto). */
+/** Hình thức được phép gửi lên khi ghi nhận thanh toán (CreatePaymentDto). */
 export type RecordablePaymentMethod = "CASH" | "BANK_TRANSFER"
 
-/** Giao dịch thanh toán (PAY-01, PAY-02, PAY-03). */
+/** Giao dịch thanh toán. */
 export type Payment = {
   id: string
   receiptNumber: string
@@ -33,9 +33,11 @@ export type Payment = {
   recordedAt: string
   cancelledAt: string | null
   cancelReason: string | null
+  /** Chỉ có ở chi tiết thanh toán: yêu cầu hủy gần nhất của phiếu, null nếu chưa từng có. */
+  cancellationRequest?: CancellationRequest | null
 }
 
-/** Tóm tắt hóa đơn trả về từ INV-01 / INV-02 phục vụ chọn và đối chiếu công nợ khi thu tiền. */
+/** Tóm tắt hóa đơn trả về từ danh sách và chi tiết hóa đơn, phục vụ chọn và đối chiếu công nợ khi thu tiền. */
 export type PaymentInvoiceSummary = {
   id: string
   code: string
@@ -61,14 +63,14 @@ export type PaymentInvoiceSummary = {
   status: InvoiceStatus
 }
 
-/** Chi tiết hóa đơn rút gọn từ INV-02 (chủ yếu lấy số tiền mới nhất sau điều chỉnh và thanh toán). */
+/** Chi tiết hóa đơn rút gọn (chủ yếu lấy số tiền mới nhất sau điều chỉnh và thanh toán). */
 export type PaymentInvoiceDetail = PaymentInvoiceSummary & {
   subtotal: number
   roundingAmount: number
   payments: Payment[]
 }
 
-/** Dữ liệu gửi lên PAY-01 (POST /payments). */
+/** Dữ liệu gửi lên khi ghi nhận thanh toán (POST /payments). */
 export type CreatePaymentPayload = {
   invoiceId: string
   amount: number
@@ -80,7 +82,7 @@ export type CreatePaymentPayload = {
   note?: string | null
 }
 
-/** Phản hồi thành công 201 từ PAY-01. */
+/** Phản hồi thành công 201 khi ghi nhận thanh toán. */
 export type CreatePaymentResult = {
   payment: Payment
   invoice: {
@@ -93,7 +95,7 @@ export type CreatePaymentResult = {
   }
 }
 
-/** Tham số truy vấn danh sách thanh toán (PAY-02). */
+/** Tham số truy vấn danh sách thanh toán. */
 export type PaymentsQueryParams = {
   invoiceId?: string
   roomId?: string
@@ -106,7 +108,7 @@ export type PaymentsQueryParams = {
   sort?: string
 }
 
-/** Yêu cầu hủy thanh toán (PAY-05 đến PAY-08). */
+/** Yêu cầu hủy thanh toán. */
 export type CancellationRequest = {
   id: string
   paymentId: string
@@ -128,7 +130,7 @@ export type CancellationRequestsQueryParams = {
   pageSize?: number
 }
 
-/** Tham số truy vấn hóa đơn khi chọn hóa đơn để ghi nhận thanh toán (INV-01). */
+/** Tham số truy vấn hóa đơn khi chọn hóa đơn để ghi nhận thanh toán. */
 export type PaymentInvoicesQueryParams = {
   q?: string
   roomId?: string
@@ -156,7 +158,7 @@ export const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string }[] =
   { value: "CANCELLED", label: PAYMENT_STATUS_LABELS.CANCELLED },
 ]
 
-/** Trả về chuỗi UUID v4 hợp lệ để gửi header `Idempotency-Key` (API Spec mục 2.7). */
+/** Trả về chuỗi UUID v4 hợp lệ để gửi header `Idempotency-Key`. */
 export function createIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()

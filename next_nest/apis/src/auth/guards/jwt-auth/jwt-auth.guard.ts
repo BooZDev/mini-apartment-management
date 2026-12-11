@@ -35,7 +35,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (err instanceof AppException) throw err;
     if (err || !user) throw new AppException('UNAUTHENTICATED');
 
-    // Tài khoản dùng mật khẩu được cấp chỉ gọi được AUTH-02, AUTH-03, AUTH-04
+    // Tài khoản dùng mật khẩu được cấp chỉ gọi được đăng xuất, xem thông tin của mình và đổi mật khẩu
     const allowPasswordChange = this.reflector.getAllAndOverride<boolean>(ALLOW_PASSWORD_CHANGE_KEY, [
       context.getHandler(),
       context.getClass(),

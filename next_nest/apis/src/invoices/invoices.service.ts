@@ -22,7 +22,7 @@ const SORT_FIELDS = {
 export class InvoicesService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  // INV-01 Danh sách hóa đơn; TEN-02 dùng cùng hàm với contractId của người thuê
+  // Danh sách hóa đơn; cổng người thuê dùng cùng hàm với contractId của người thuê
   async findAll(query: FindInvoicesDto, tenantContractId?: string) {
     const where = new WhereBuilder();
     where.param(vnToday());
@@ -50,7 +50,6 @@ export class InvoicesService {
     return new Paginated(rows.map(toInvoiceSummary), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // INV-02 Chi tiết hóa đơn
   findOne(id: string) {
     return loadInvoice(this.dataSource.manager, id);
   }

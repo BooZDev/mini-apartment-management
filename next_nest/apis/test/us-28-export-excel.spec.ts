@@ -172,7 +172,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     jest.restoreAllMocks();
   });
 
-  // AC-28-01
   it('AC-28-01: kế toán xuất công nợ trả về file bao-cao-debts-20261111.xlsx đủ 7 cột và 4 dòng', async () => {
     const debtsSpy = jest
       .spyOn(service, 'debts')
@@ -211,7 +210,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     );
   });
 
-  // AC-28-02
   it('AC-28-02: truyền đúng bộ lọc (overdueOnly, sort, q) và xuất không phân trang (paginate=false)', async () => {
     const debtsSpy = jest
       .spyOn(service, 'debts')
@@ -235,7 +233,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     );
   });
 
-  // AC-28-03
   it('AC-28-03: chủ nhà xuất doanh thu đủ 9 cột và giữ nguyên số âm tháng 2026-12', async () => {
     jest.spyOn(service, 'revenue').mockResolvedValue(sampleRevenue as never);
 
@@ -286,7 +283,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(netCol.value(decRows[0])).toBe(-2_500_000);
   });
 
-  // AC-28-04
   it('AC-28-04: chủ nhà xuất profit (4 cột "Thu chi") và occupancy (3 cột "Hợp đồng sắp hết hạn")', async () => {
     jest.spyOn(service, 'profit').mockResolvedValue([
       { month: '2026-10', revenue: 25_000_000, expenses: 0, profit: 25_000_000, expensesByCategory: [] },
@@ -328,7 +324,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(occRows).toHaveLength(2);
   });
 
-  // AC-28-05
   it('AC-28-05: không có dữ liệu vẫn trả 200 và gọi buildWorkbook với mảng rỗng', async () => {
     jest.spyOn(service, 'debts').mockResolvedValue({ data: [], meta: {} } as never);
 
@@ -337,7 +332,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(workbookSpy).toHaveBeenCalledWith('Công nợ', expect.any(Array), []);
   });
 
-  // AC-28-06
   it('AC-28-06: phân quyền theo từng loại báo cáo (KT chỉ debts, QL chỉ occupancy, CN cả 4)', async () => {
     jest.spyOn(service, 'debts').mockResolvedValue({ data: [], meta: {} } as never);
     jest.spyOn(service, 'revenue').mockResolvedValue([] as never);
@@ -374,7 +368,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(workbookSpy).toHaveBeenCalledTimes(6);
   });
 
-  // AC-28-07
   it('AC-28-07: RoleGuard lớp ngoài cho ACCOUNTANT/OWNER/MANAGER; TENANT, ADMIN bị 403; chưa đăng nhập bị 401', () => {
     expect(guard.canActivate(makeRoleContext([Role.ACCOUNTANT]))).toBe(true);
     expect(guard.canActivate(makeRoleContext([Role.OWNER]))).toBe(true);
@@ -389,7 +382,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(anonymous.getStatus()).toBe(401);
   });
 
-  // AC-28-08
   it('AC-28-08: reportType không tồn tại hoặc sai chữ hoa (Debts) bị 404 RESOURCE_NOT_FOUND', async () => {
     await expect(controller.export('khong-co', {}, owner)).rejects.toMatchObject({
       code: 'RESOURCE_NOT_FOUND',
@@ -400,7 +392,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(workbookSpy).not.toHaveBeenCalled();
   });
 
-  // AC-28-09
   it('AC-28-09: tham số sai hoặc tham số lạ bị 400 VALIDATION_ERROR và không tạo file', async () => {
     // Mỗi ca: loại báo cáo, tham số, người gọi, trường phải được chỉ ra trong chi tiết lỗi
     const invalidCalls: Array<[string, Record<string, unknown>, CurrentUser, string]> = [
@@ -432,7 +423,6 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
     expect(workbookSpy).not.toHaveBeenCalled();
   });
 
-  // AC-28-10
   it('AC-28-10: 23:30 UTC ngày 10/11/2026 tên file ghi ngày 11/11 giờ Việt Nam; file Excel thật có tiêu đề in đậm, cố định, cột số là số', async () => {
     // Dùng vnToday và buildWorkbook thật; chỉ giả lập đồng hồ
     vnTodaySpy.mockRestore();

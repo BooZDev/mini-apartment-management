@@ -35,7 +35,7 @@ import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { UserStatus } from 'src/users/enums/user-status.enum';
 
-// Đăng nhập giả: người thao tác lấy từ header, không qua JWT (giống US-04, US-05)
+// Đăng nhập giả: người thao tác lấy từ header, không qua JWT
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

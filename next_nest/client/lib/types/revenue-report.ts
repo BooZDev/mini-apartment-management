@@ -3,7 +3,7 @@ export type RevenueReportQuery = {
   toMonth: string
 }
 
-/** RPT-02 Doanh thu theo tháng (`GET /api/v1/reports/revenue`). */
+/** Doanh thu theo tháng (`GET /api/v1/reports/revenue`). */
 export type RevenueReportRow = {
   month: string
   totalCollected: number

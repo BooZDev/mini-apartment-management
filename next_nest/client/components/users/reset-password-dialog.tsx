@@ -25,7 +25,7 @@ export type ResetPasswordTarget = {
 }
 
 /**
- * US-05 (USR-08): xác nhận rồi đặt lại mật khẩu, hiện mật khẩu tạm một lần.
+ * Xác nhận rồi đặt lại mật khẩu, hiện mật khẩu tạm một lần.
  * Quản lý chỉ đặt lại được cho người thuê; Quản trị hệ thống đặt lại được mọi tài khoản trừ chính mình.
  */
 export function ResetPasswordDialog({

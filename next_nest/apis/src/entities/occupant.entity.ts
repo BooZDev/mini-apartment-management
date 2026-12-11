@@ -27,7 +27,7 @@ export class Occupant {
   @Column({ type: 'varchar', length: 200, nullable: true })
   hometown: string | null;
 
-  // CCCD chỉ trả ở OCC-03, có ghi nhật ký
+  // CCCD chỉ trả khi xem chi tiết người ở, có ghi nhật ký
   @Column({ name: 'id_number', type: 'varchar', length: 12, nullable: true })
   idNumber: string | null;
 

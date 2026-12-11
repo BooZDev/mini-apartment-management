@@ -10,7 +10,7 @@ function isValidIsoDate(value: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
 }
 
-/** Biểu mẫu lên lịch kỳ thu (BIL-02, AC-15-10, AC-15-11). */
+/** Biểu mẫu lên lịch kỳ thu. */
 export const createBillingPeriodSchema = z
   .object({
     period: z
@@ -39,7 +39,7 @@ export const createBillingPeriodSchema = z
 
 export type CreateBillingPeriodFormValues = z.infer<typeof createBillingPeriodSchema>
 
-/** Biểu mẫu sửa lịch thu của kỳ chưa phát hành (BIL-08, AC-15-11). */
+/** Biểu mẫu sửa lịch thu của kỳ chưa phát hành. */
 export const updateBillingPeriodSchema = z
   .object({
     billingDate: z
@@ -65,7 +65,7 @@ export const updateBillingPeriodSchema = z
 
 export type UpdateBillingPeriodFormValues = z.infer<typeof updateBillingPeriodSchema>
 
-/** Biểu mẫu thiết lập lịch thu mặc định của tòa (SET-02). */
+/** Biểu mẫu thiết lập lịch thu mặc định của tòa. */
 export const billingSettingsSchema = z.object({
   defaultBillingDay: z
     .string()

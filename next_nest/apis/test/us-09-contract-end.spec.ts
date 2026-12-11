@@ -29,7 +29,7 @@ import { UserStatus } from 'src/users/enums/user-status.enum';
 import { UsersController } from 'src/users/users.controller';
 import { UsersService } from 'src/users/users.service';
 
-// Đăng nhập giả: người thao tác lấy từ header (như US-07, US-21), để giả lập được ngày hệ thống
+// Đăng nhập giả: người thao tác lấy từ header, để giả lập được ngày hệ thống
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -74,7 +74,7 @@ const CT = { electricity: '00000000-0000-4000-8000-000000000501', water: '000000
   motorbike: '00000000-0000-4000-8000-000000000505' };
 const PERIOD = { oct: '00000000-0000-4000-8000-000000000701', nov: '00000000-0000-4000-8000-000000000702' };
 
-// Ngày giả lập 10/11/2026 (ngày trả phòng của P105, AC-09-04); TC-09-07 đổi sang 28/11/2026
+// Ngày giả lập 10/11/2026 (ngày trả phòng của P105); TC-09-07 đổi sang 28/11/2026
 const TODAY = '2026-11-10';
 const at = (date: string) => new Date(`${date}T03:00:00Z`);
 const as = (userId: string, username: string, ...roles: Role[]) => ({
@@ -90,7 +90,7 @@ const OWNER = as(U.owner, 'chunha01', Role.OWNER);
 // Khóa chống gửi lặp của lần kết thúc hợp đồng P105 (TC-09-04, gửi lại ở TC-09-10)
 const END_KEY = '9f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
-// Thanh lý P105 theo ví dụ CTR-04 của đặc tả: trả phòng 10/11/2026, điện 1.400, nước 50, phát sinh sửa vòi nước
+// Thanh lý P105 theo ví dụ trong đặc tả: trả phòng 10/11/2026, điện 1.400, nước 50, phát sinh sửa vòi nước
 const P105_END = {
   endedOn: '2026-11-10',
   finalReadings: [
@@ -223,7 +223,7 @@ describe('US-09: kết thúc, thanh lý, gia hạn hợp đồng qua API (PGlite
         'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
     });
 
-    // Kỳ 10 của P105 đã lập hóa đơn và trả đủ (AC-09-04: "kỳ trước đã trả đủ")
+    // Kỳ 10 của P105 đã lập hóa đơn và trả đủ ("kỳ trước đã trả đủ")
     const issued = await http().post(`/api/v1/billing-periods/${PERIOD.oct}/issue`).set(MANAGER).send({ roomIds: [R.p105] }).expect(200);
     const october = issued.body.data.issued[0] as { id: string; totalAmount: number };
     await http()

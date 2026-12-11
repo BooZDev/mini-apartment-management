@@ -14,7 +14,6 @@ import { MeterReplacementsService } from './meter-replacements.service';
 export class MeterReplacementsController {
   constructor(private readonly meterReplacementsService: MeterReplacementsService) {}
 
-  // MTR-03 Lập phiếu thay công tơ
   @Roles(Role.MANAGER)
   @Post()
   @ApiOperation({
@@ -27,7 +26,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.create(dto, ctx);
   }
 
-  // MTR-04 Danh sách phiếu thay công tơ
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({
@@ -38,7 +36,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.findAll(query);
   }
 
-  // MTR-05 Duyệt phiếu thay công tơ
   @Roles(Role.OWNER)
   @Post(':replacementId/approve')
   @HttpCode(200)
@@ -57,7 +54,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.approve(replacementId, dto, ctx);
   }
 
-  // MTR-06 Từ chối phiếu thay công tơ
   @Roles(Role.OWNER)
   @Post(':replacementId/reject')
   @HttpCode(200)
@@ -70,5 +66,18 @@ export class MeterReplacementsController {
     @ReqCtx() ctx: RequestContext,
   ) {
     return this.meterReplacementsService.reject(replacementId, dto, ctx);
+  }
+
+  // Rút lại phiếu thay công tơ còn chờ duyệt
+  @Roles(Role.MANAGER)
+  @Post(':replacementId/withdraw')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Rút lại phiếu thay công tơ',
+    description: 'Cần quyền MANAGER; chỉ người lập rút được phiếu còn chờ duyệt',
+  })
+  @ApiParam({ name: 'replacementId', description: 'ID phiếu thay công tơ' })
+  withdraw(@Param('replacementId', ParseIdPipe) replacementId: string, @ReqCtx() ctx: RequestContext) {
+    return this.meterReplacementsService.withdraw(replacementId, ctx);
   }
 }

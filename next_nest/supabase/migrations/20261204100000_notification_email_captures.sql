@@ -1,4 +1,4 @@
--- US-34: hộp thư thử nghiệm. Một thông báo tạo tối đa một bản thư.
+-- Hộp thư thử nghiệm. Một thông báo tạo tối đa một bản thư.
 create table public.notification_email_captures (
   notification_id uuid primary key references public.notifications (id) on delete cascade,
   recipient_email varchar(150) not null,

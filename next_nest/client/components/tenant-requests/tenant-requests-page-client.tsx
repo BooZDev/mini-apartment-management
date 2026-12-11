@@ -84,7 +84,7 @@ function TenantRequestsContent({ user }: { user: User }) {
   const validateDraft = () => {
     const next: { field: string; message: string }[] = []
     const trimmedTitle = title.trim()
-    // Cùng thông báo với kiểm tra ở API (AC-31-02)
+    // Cùng thông báo với kiểm tra ở API
     if (!trimmedTitle) next.push({ field: "title", message: "Tiêu đề không được để trống" })
     else if (trimmedTitle.length < 5 || trimmedTitle.length > 100) next.push({ field: "title", message: "Tiêu đề từ 5 đến 100 ký tự" })
     if (description.trim().length > 1000) next.push({ field: "description", message: "Mô tả tối đa 1.000 ký tự" })

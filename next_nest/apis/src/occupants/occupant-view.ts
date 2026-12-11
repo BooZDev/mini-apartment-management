@@ -4,7 +4,7 @@ import { selectRows } from 'src/common/database/query.util';
 import { Gender, ResidenceRegistrationStatus } from './enums/occupant.enum';
 
 /**
- * Lọc trường cá nhân theo vai trò (đặc tả 2.6), lấy mức cao nhất tài khoản có:
+ * Lọc trường cá nhân theo vai trò, lấy mức cao nhất tài khoản có:
  * FULL (MANAGER), BASIC (ACCOUNTANT: id, roomCode, fullName, isPrimary),
  * NAME_ONLY (TENANT: fullName, isPrimary), NONE (OWNER: chỉ số liệu tổng hợp).
  */

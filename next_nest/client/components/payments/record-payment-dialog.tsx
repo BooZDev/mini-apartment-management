@@ -91,7 +91,7 @@ function RecordPaymentDialogBody({
   defaultInvoiceId?: string
   onClose: () => void
 }) {
-  // Sinh Idempotency-Key mới mỗi lần mở form (API Spec mục 2.7 & PAY-01)
+  // Sinh Idempotency-Key mới mỗi lần mở form
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey)
   const [invoiceFilterMode, setInvoiceFilterMode] = useState<"UNPAID" | "ALL">("UNPAID")
   const [invoiceSearch, setInvoiceSearch] = useState("")
@@ -230,13 +230,13 @@ function RecordPaymentDialogBody({
 
     const amount = parseMoneyInput(values.amount)
 
-    // AC-18-05 (BR-33): Hóa đơn đã thanh toán đủ không nhận thêm thanh toán
+    // Hóa đơn đã thanh toán đủ không nhận thêm thanh toán
     if (activeInvoice && activeInvoice.balance === 0) {
       setServerError("Hóa đơn đã được thanh toán đủ")
       return
     }
 
-    // AC-18-06 (Q-57): Chặn nộp vượt số còn nợ và báo rõ số còn nợ hiện tại
+    // Chặn nộp vượt số còn nợ và báo rõ số còn nợ hiện tại
     if (activeInvoice && amount > activeInvoice.balance) {
       const msg = `Số tiền vượt quá số còn nợ (hiện còn nợ ${formatVnd(activeInvoice.balance)})`
       form.setError("amount", { type: "manual", message: msg })
@@ -289,7 +289,7 @@ function RecordPaymentDialogBody({
         setServerError(message)
       }
 
-      // AC-18-09: Hóa đơn vừa thay đổi bởi kế toán khác -> tải lại số còn nợ mới nhất
+      // Hóa đơn vừa thay đổi bởi kế toán khác -> tải lại số còn nợ mới nhất
       if (
         code === "INVOICE_ALREADY_PAID" ||
         code === "AMOUNT_EXCEEDS_BALANCE" ||
@@ -319,7 +319,7 @@ function RecordPaymentDialogBody({
     }
   }
 
-  // Màn hình kết quả sau khi lưu thành công (AC-18-01, AC-18-02)
+  // Màn hình kết quả sau khi lưu thành công
   if (result) {
     const { payment, invoice } = result
     if (showReceipt) {
@@ -572,7 +572,7 @@ function RecordPaymentDialogBody({
           )}
         </div>
 
-        {/* Thẻ tóm tắt công nợ của hóa đơn đã chọn (UC-13 bước 2, AC-18-10) */}
+        {/* Thẻ tóm tắt công nợ của hóa đơn đã chọn */}
         {activeInvoice && (
           <div className="space-y-3 rounded-xl border bg-muted/30 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -718,7 +718,7 @@ function RecordPaymentDialogBody({
               ) : null}
             </div>
 
-            {/* Ngày nộp (BR-30, AC-18-07) */}
+            {/* Ngày nộp */}
             <div className="space-y-1.5">
               <Label htmlFor="payment-paid-on">
                 Ngày nộp <span className="text-destructive">*</span>
@@ -746,7 +746,7 @@ function RecordPaymentDialogBody({
             </div>
           </div>
 
-          {/* Hình thức thanh toán (BR-29) */}
+          {/* Hình thức thanh toán */}
           <div className="space-y-1.5">
             <Label>
               Hình thức thanh toán <span className="text-destructive">*</span>
@@ -797,7 +797,7 @@ function RecordPaymentDialogBody({
             </div>
           )}
 
-          {/* Người nộp (BR-28, AC-18-01, AC-18-03, AC-18-04) */}
+          {/* Người nộp */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className={cn("space-y-1.5", payerSelection !== OTHER_PAYER_VALUE && "sm:col-span-2")}>
               <Label htmlFor="payment-payer">

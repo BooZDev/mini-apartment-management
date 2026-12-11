@@ -18,7 +18,7 @@ import { errorMessage } from "@/lib/api"
 import { STAFF_ROLES, type StaffRole, type User } from "@/lib/types/users"
 import { RolesPicker } from "./roles-picker"
 
-/** USR-05: gán lại vai trò, danh sách gửi lên thay thế toàn bộ vai trò hiện có. */
+/** Gán lại vai trò, danh sách gửi lên thay thế toàn bộ vai trò hiện có. */
 export function UserRolesDialog({
   user,
   onOpenChange,

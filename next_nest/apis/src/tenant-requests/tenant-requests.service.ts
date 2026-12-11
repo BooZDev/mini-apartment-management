@@ -62,7 +62,7 @@ const REQUEST_SELECT = `
     join public.users su on su.id = t.submitted_by
     left join public.users hu on hu.id = t.handled_by`;
 
-// REQ-05: chuyển trạng thái hợp lệ của yêu cầu sửa chữa
+// Chuyển trạng thái hợp lệ của yêu cầu sửa chữa
 const MAINTENANCE_TRANSITIONS: Record<string, MaintenanceStatus[]> = {
   NEW: [MaintenanceStatus.IN_PROGRESS, MaintenanceStatus.REJECTED],
   IN_PROGRESS: [MaintenanceStatus.DONE, MaintenanceStatus.REJECTED],
@@ -83,7 +83,7 @@ export class TenantRequestsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  // TEN-07 Gửi yêu cầu: phòng, hợp đồng lấy từ phiên đăng nhập
+  // Phòng, hợp đồng lấy từ phiên đăng nhập
   async create(user: CurrentUser, dto: CreateTenantRequestDto) {
     if (user.status === UserStatus.READ_ONLY) throw new AppException('TENANT_READ_ONLY');
     const tenant = user.tenant;
@@ -156,7 +156,7 @@ export class TenantRequestsService {
     return this.findOne(row!.id);
   }
 
-  // TEN-08 Yêu cầu đã gửi; REQ-01 Danh sách yêu cầu
+  // Yêu cầu đã gửi của người thuê; danh sách yêu cầu cho Quản lý
   async findAll(query: FindTenantRequestsDto, contractId?: string) {
     const where = new WhereBuilder();
     if (contractId) where.add('t.contract_id = ?', contractId);
@@ -174,14 +174,13 @@ export class TenantRequestsService {
     return new Paginated(rows.map(toRequest), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // REQ-02 Chi tiết yêu cầu
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<RequestRow>(manager, `${REQUEST_SELECT} where t.id = $1`, [id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toRequest(row);
   }
 
-  // REQ-03 Duyệt yêu cầu thay đổi người ở: áp dụng qua chức năng người ở trong cùng giao dịch
+  // Áp dụng qua chức năng người ở trong cùng giao dịch
   approve(id: string, dto: ResponseNoteDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const request = await this.lockPending(manager, id, RequestType.OCCUPANT_CHANGE);
@@ -217,7 +216,6 @@ export class TenantRequestsService {
     });
   }
 
-  // REQ-04 Từ chối yêu cầu thay đổi người ở
   reject(id: string, dto: ResponseNoteDto, ctx: RequestContext) {
     if (!dto.responseNote) throw AppException.field('responseNote', DetailCode.REQUIRED, 'Cần ghi lý do từ chối');
     return this.dataSource.transaction(async (manager) => {
@@ -226,7 +224,6 @@ export class TenantRequestsService {
     });
   }
 
-  // REQ-05 Cập nhật trạng thái yêu cầu sửa chữa
   updateStatus(id: string, dto: UpdateMaintenanceStatusDto, ctx: RequestContext) {
     if (dto.status === MaintenanceStatus.REJECTED && !dto.responseNote) {
       throw AppException.field('responseNote', DetailCode.REQUIRED, 'Cần ghi lý do từ chối');

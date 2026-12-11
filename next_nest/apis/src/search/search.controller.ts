@@ -14,7 +14,6 @@ import { SearchService } from './search.service';
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}
 
-  // SRCH-01 Tìm kiếm không dấu
   @Get()
   @ApiOperation({
     summary: 'Tìm kiếm không dấu',

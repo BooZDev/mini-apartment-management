@@ -19,7 +19,7 @@ import { useRooms } from "@/hooks/use-rooms"
 import { errorMessage } from "@/lib/api"
 import type { Room } from "@/lib/types/room"
 
-/** Tình trạng phòng khi chọn để lập hợp đồng (CTR-02). */
+/** Tình trạng phòng khi chọn để lập hợp đồng. */
 function roomHint(room: Room): { label: string; disabled: boolean } {
   if (room.isUnderMaintenance) return { label: "Đang bảo trì", disabled: true }
   // Hợp đồng nối tiếp không được trùng thời hạn; API kiểm tra khi lưu

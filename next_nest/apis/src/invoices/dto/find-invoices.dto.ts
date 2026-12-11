@@ -9,7 +9,7 @@ export enum InvoiceStatus {
   PARTIALLY_PAID = 'PARTIALLY_PAID',
   PAID = 'PAID',
   OVERDUE = 'OVERDUE',
-  // Trả thừa, chờ hoàn tiền (BR-39)
+  // Trả thừa, chờ hoàn tiền
   OVERPAID = 'OVERPAID',
 }
 

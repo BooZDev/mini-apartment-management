@@ -14,7 +14,7 @@ const IDS = {
 };
 
 const PROFILE = '/api/v1/me/profile';
-// Hợp đồng P103 kết thúc 10 ngày trước hôm nay: người thuê còn trong 30 ngày chỉ đọc (BR-04)
+// Hợp đồng P103 kết thúc 10 ngày trước hôm nay: người thuê còn trong 30 ngày chỉ đọc
 const P103_ENDED_ON = addDays(vnToday(), -10);
 
 // Email đúng 150 và 151 ký tự (phần trước @ tối đa 64 ký tự, mỗi nhãn tên miền tối đa 63)

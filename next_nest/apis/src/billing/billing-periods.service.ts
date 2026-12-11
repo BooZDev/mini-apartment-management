@@ -70,7 +70,6 @@ export class BillingPeriodsService {
     private readonly idempotencyService: IdempotencyService,
   ) {}
 
-  // BIL-01 Danh sách kỳ
   async findAll(query: PaginationQueryDto) {
     const rows = await selectRows<PeriodRow>(
       this.dataSource.manager,
@@ -80,14 +79,12 @@ export class BillingPeriodsService {
     return new Paginated(rows.map(toPeriod), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // BIL-03 Chi tiết kỳ
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<PeriodRow>(manager, `${PERIOD_SELECT} where bp.id = $1`, [id]);
     if (!row) throw new AppException('PERIOD_NOT_FOUND');
     return toPeriod(row);
   }
 
-  // BIL-02 Lên lịch kỳ thu
   async create(dto: CreateBillingPeriodDto, userId: string) {
     const settings = await selectOne<{ default_billing_day: number; default_payment_term_days: number }>(
       this.dataSource.manager,
@@ -108,7 +105,7 @@ export class BillingPeriodsService {
     return this.findOne(row!.id);
   }
 
-  // BIL-08 Sửa lịch thu của kỳ: kỳ đã có hóa đơn thì không sửa
+  // Kỳ đã có hóa đơn thì không sửa
   async update(id: string, dto: UpdateBillingPeriodDto) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'billing_periods', id))) throw new AppException('PERIOD_NOT_FOUND');
@@ -127,7 +124,7 @@ export class BillingPeriodsService {
     });
   }
 
-  // BIL-09 Xóa kỳ thu chưa dùng (lên lịch nhầm tháng). Khóa kỳ trước khi kiểm tra để ghi chỉ số,
+  // Xóa kỳ thu chưa dùng (lên lịch nhầm tháng). Khóa kỳ trước khi kiểm tra để ghi chỉ số,
   // thêm khoản phát sinh, phát hành không chen vào giữa lúc kiểm tra và lúc xóa
   async remove(id: string, ctx: RequestContext) {
     await this.dataSource.transaction(async (manager) => {
@@ -154,7 +151,7 @@ export class BillingPeriodsService {
     });
   }
 
-  // BIL-04 Xem trước hóa đơn của kỳ, không lưu gì
+  // Xem trước hóa đơn của kỳ, không lưu gì
   async preview(id: string) {
     const manager = this.dataSource.manager;
     const period = await this.findOne(id);
@@ -201,7 +198,7 @@ export class BillingPeriodsService {
     };
   }
 
-  // BIL-05 Phát hành hóa đơn: tính lại tại lúc phát hành, mỗi phòng một giao dịch
+  // Tính lại tại lúc phát hành, mỗi phòng một giao dịch
   async issue(id: string, dto: IssueInvoicesDto, ctx: RequestContext, idempotencyKey?: string) {
     const period = await this.findOne(id);
     return this.idempotencyService.runEach(
@@ -253,7 +250,6 @@ export class BillingPeriodsService {
     );
   }
 
-  // BIL-06 Thêm khoản phát sinh
   async createExtraCharge(periodId: string, dto: CreateExtraChargeDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const period = await this.findOne(periodId, manager);
@@ -279,7 +275,6 @@ export class BillingPeriodsService {
     });
   }
 
-  // BIL-07 Xóa khoản phát sinh chưa phát hành
   async deleteExtraCharge(periodId: string, extraChargeId: string, ctx: RequestContext) {
     await this.dataSource.transaction(async (manager) => {
       const extra = await selectOne<{ room_id: string; description: string; amount: number }>(

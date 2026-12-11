@@ -8,7 +8,7 @@ import type {
   TenantReceipt,
 } from "@/lib/types/tenant-billing"
 
-/** TEN-02: Danh sách hóa đơn của người thuê hiện tại. */
+/** Danh sách hóa đơn của người thuê hiện tại. */
 export async function getMyInvoices(query: TenantInvoicesQuery = {}): Promise<Paginated<TenantInvoiceSummary>> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
@@ -21,13 +21,13 @@ export async function getMyInvoices(query: TenantInvoicesQuery = {}): Promise<Pa
   return res.data
 }
 
-/** TEN-03: Chi tiết một hóa đơn của người thuê hiện tại. */
+/** Chi tiết một hóa đơn của người thuê hiện tại. */
 export async function getMyInvoiceDetail(invoiceId: string): Promise<TenantInvoiceDetail> {
   const res = await api.get<ApiData<TenantInvoiceDetail>>(`/me/invoices/${invoiceId}`)
   return res.data.data
 }
 
-/** TEN-04: Lịch sử thanh toán của người thuê hiện tại. */
+/** Lịch sử thanh toán của người thuê hiện tại. */
 export async function getMyPayments(query: TenantPaymentsQuery = {}): Promise<Paginated<TenantPayment>> {
   const res = await api.get<Paginated<TenantPayment>>("/me/payments", {
     params: {
@@ -38,7 +38,7 @@ export async function getMyPayments(query: TenantPaymentsQuery = {}): Promise<Pa
   return res.data
 }
 
-/** TEN-05: Biên lai của một giao dịch thanh toán thuộc người thuê hiện tại. */
+/** Biên lai của một giao dịch thanh toán thuộc người thuê hiện tại. */
 export async function getMyReceipt(paymentId: string): Promise<TenantReceipt> {
   const res = await api.get<ApiData<TenantReceipt>>(`/me/payments/${paymentId}/receipt`)
   return res.data.data

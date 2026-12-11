@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { errorStatus } from "@/lib/api"
-import { createAdjustment, decideAdjustment, getAdjustments } from "@/lib/api/adjustments"
+import { createAdjustment, decideAdjustment, getAdjustments, withdrawAdjustment } from "@/lib/api/adjustments"
 import type { AdjustmentsQueryParams, CreateAdjustmentPayload } from "@/lib/types/adjustments"
 import { invoiceKeys } from "./use-invoices"
 import { paymentKeys } from "./use-payments"
@@ -12,7 +12,7 @@ export const adjustmentKeys = {
   list: (params: AdjustmentsQueryParams) => ["adjustments", "list", params] as const,
 }
 
-/** Danh sách phiếu điều chỉnh (ADJ-02). */
+/** Danh sách phiếu điều chỉnh. */
 export function useAdjustments(params: AdjustmentsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: adjustmentKeys.list(params),
@@ -44,7 +44,7 @@ function useRefreshOnConflict() {
   }
 }
 
-/** Kế toán lập phiếu điều chỉnh (ADJ-01). */
+/** Kế toán lập phiếu điều chỉnh. */
 export function useCreateAdjustment() {
   const invalidate = useInvalidateAfterAdjustment()
   const refreshOnConflict = useRefreshOnConflict()
@@ -56,7 +56,18 @@ export function useCreateAdjustment() {
   })
 }
 
-/** Quản lý hoặc Chủ nhà duyệt (ADJ-03) hoặc từ chối (ADJ-04) phiếu điều chỉnh. */
+/** Người lập rút lại phiếu điều chỉnh còn chờ duyệt. */
+export function useWithdrawAdjustment() {
+  const invalidate = useInvalidateAfterAdjustment()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: (adjustmentId: string) => withdrawAdjustment(adjustmentId),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
+  })
+}
+
+/** Quản lý hoặc Chủ nhà duyệt hoặc từ chối phiếu điều chỉnh. */
 export function useDecideAdjustment() {
   const invalidate = useInvalidateAfterAdjustment()
   const refreshOnConflict = useRefreshOnConflict()

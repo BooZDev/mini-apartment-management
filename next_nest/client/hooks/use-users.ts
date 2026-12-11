@@ -61,7 +61,7 @@ export function useUser(userId: string | null) {
   })
 }
 
-/** Cập nhật xong thì làm mới danh sách; sửa chính mình thì làm mới cả AUTH-03. */
+/** Cập nhật xong thì làm mới danh sách; sửa chính mình thì làm mới cả thông tin người dùng hiện tại. */
 function useUserMutation<TVars>(mutationFn: (vars: TVars) => Promise<User>) {
   const queryClient = useQueryClient()
   return useMutation({

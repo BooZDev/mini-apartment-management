@@ -12,6 +12,7 @@ import {
   getPaymentInvoices,
   getPayments,
   requestPaymentCancellation,
+  withdrawCancellationRequest,
 } from "@/lib/api/payments"
 import type { OccupantBasicSummary, OccupantFullSummary } from "@/lib/types/occupants"
 import type {
@@ -36,7 +37,7 @@ export const paymentKeys = {
   cancellations: (params: CancellationRequestsQueryParams) => ["payments", "cancellations", params] as const,
 }
 
-/** Danh sách thanh toán (PAY-02). */
+/** Danh sách thanh toán. */
 export function usePayments(params: PaymentsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: paymentKeys.list(params),
@@ -46,7 +47,7 @@ export function usePayments(params: PaymentsQueryParams = {}, enabled = true) {
   })
 }
 
-/** Chi tiết một giao dịch thanh toán (PAY-03). */
+/** Chi tiết một giao dịch thanh toán. */
 export function usePayment(paymentId: string | null, enabled = true) {
   return useQuery({
     queryKey: paymentKeys.detail(paymentId ?? ""),
@@ -55,7 +56,7 @@ export function usePayment(paymentId: string | null, enabled = true) {
   })
 }
 
-/** Tìm và chọn hóa đơn khi ghi nhận thanh toán (INV-01). */
+/** Tìm và chọn hóa đơn khi ghi nhận thanh toán. */
 export function usePaymentInvoices(params: PaymentInvoicesQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: paymentKeys.invoices(params),
@@ -66,9 +67,9 @@ export function usePaymentInvoices(params: PaymentInvoicesQueryParams = {}, enab
 }
 
 /**
- * Chi tiết hóa đơn được chọn (INV-02).
- * Luôn tải lại để phản ánh số còn nợ mới nhất sau phiếu điều chỉnh duyệt (AC-18-10)
- * hoặc thanh toán vừa phát sinh từ kế toán khác (AC-18-09).
+ * Chi tiết hóa đơn được chọn.
+ * Luôn tải lại để phản ánh số còn nợ mới nhất sau phiếu điều chỉnh duyệt
+ * hoặc thanh toán vừa phát sinh từ kế toán khác.
  */
 export function usePaymentInvoice(invoiceId: string | null, enabled = true) {
   return useQuery({
@@ -80,7 +81,7 @@ export function usePaymentInvoice(invoiceId: string | null, enabled = true) {
 }
 
 /**
- * Danh sách người ở thuộc hợp đồng của hóa đơn (OCC-01, BR-28).
+ * Danh sách người ở thuộc hợp đồng của hóa đơn.
  * Ưu tiên người đang ở; nếu hợp đồng đã thanh lý (mọi người ở đã rời đi) thì tự tải lại với includeMovedOut=true
  * để Kế toán vẫn chọn được người đứng tên hoặc người ở của hợp đồng đó.
  */
@@ -105,7 +106,7 @@ export function useInvoicePayers(roomId: string | null, contractId: string | nul
   })
 }
 
-/** Ghi nhận thanh toán (PAY-01, bắt buộc Idempotency-Key). */
+/** Ghi nhận thanh toán (bắt buộc Idempotency-Key). */
 export function useCreatePayment() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -127,7 +128,7 @@ export function useCreatePayment() {
   })
 }
 
-/** Danh sách yêu cầu hủy thanh toán (PAY-06). */
+/** Danh sách yêu cầu hủy thanh toán. */
 export function useCancellationRequests(params: CancellationRequestsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: paymentKeys.cancellations(params),
@@ -156,7 +157,7 @@ function useRefreshOnConflict() {
   }
 }
 
-/** Kế toán gửi yêu cầu hủy thanh toán (PAY-05). */
+/** Kế toán gửi yêu cầu hủy thanh toán. */
 export function useRequestPaymentCancellation() {
   const invalidate = useInvalidateAfterCancellation()
   const refreshOnConflict = useRefreshOnConflict()
@@ -168,7 +169,18 @@ export function useRequestPaymentCancellation() {
   })
 }
 
-/** Quản lý hoặc Chủ nhà duyệt (PAY-07) hoặc từ chối (PAY-08) yêu cầu hủy. */
+/** Kế toán rút lại yêu cầu hủy của mình còn chờ duyệt. */
+export function useWithdrawCancellationRequest() {
+  const invalidate = useInvalidateAfterCancellation()
+  const refreshOnConflict = useRefreshOnConflict()
+  return useMutation({
+    mutationFn: (requestId: string) => withdrawCancellationRequest(requestId),
+    onSuccess: invalidate,
+    onError: refreshOnConflict,
+  })
+}
+
+/** Quản lý hoặc Chủ nhà duyệt hoặc từ chối yêu cầu hủy. */
 export function useDecideCancellationRequest() {
   const invalidate = useInvalidateAfterCancellation()
   const refreshOnConflict = useRefreshOnConflict()

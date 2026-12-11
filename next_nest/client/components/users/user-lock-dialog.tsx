@@ -20,7 +20,7 @@ import { errorMessage, fieldErrors } from "@/lib/api"
 import type { User } from "@/lib/types/users"
 import { LOCK_REASON_MAX } from "@/lib/validations/user.schema"
 
-/** USR-06 khóa, USR-07 mở khóa tài khoản; lý do không bắt buộc, được ghi nhật ký. */
+/** Khóa, mở khóa tài khoản; lý do không bắt buộc, được ghi nhật ký. */
 export function UserLockDialog({ user, onOpenChange }: { user: User | null; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={Boolean(user)} onOpenChange={onOpenChange}>

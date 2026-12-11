@@ -21,7 +21,7 @@ export function useDebouncedValue<T>(value: T, delayMs = 250): T {
   return debounced
 }
 
-/** Hook tìm kiếm chung (US-27), chỉ gọi API khi từ khóa sau trim đạt tối thiểu 2 ký tự. */
+/** Hook tìm kiếm chung, chỉ gọi API khi từ khóa sau trim đạt tối thiểu 2 ký tự. */
 export function useGlobalSearch(rawQuery: string, types?: SearchType[], enabled = true) {
   const trimmed = useDebouncedValue(rawQuery.trim(), 250)
   const canQuery = enabled && trimmed.length >= 2 && trimmed.length <= 100

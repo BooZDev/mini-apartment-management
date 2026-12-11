@@ -13,6 +13,9 @@ import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
+import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { NotificationType } from 'src/notifications/enums/notification-type.enum';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreatePaymentDto, FindCancellationRequestsDto, FindPaymentsDto, INVALID_PAYMENT } from './dto/payment.dto';
 import { loadReceipt, PAYMENT_SELECT, PaymentRow, toPayment } from './payment-view';
 import { nextReceiptNumber } from './receipt-number';
@@ -53,9 +56,10 @@ export class PaymentsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
-  // PAY-01 Ghi nhận thanh toán: khóa theo hóa đơn, số còn nợ tính lại ngay (trigger)
+  // Khóa theo hóa đơn, số còn nợ tính lại ngay (trigger)
   create(dto: CreatePaymentDto, ctx: RequestContext, idempotencyKey?: string) {
     const hasOccupant = dto.payerOccupantId !== undefined;
     const hasName = dto.payerName !== undefined && dto.payerName !== '';
@@ -141,7 +145,7 @@ export class PaymentsService {
     );
   }
 
-  // PAY-02 Danh sách thanh toán; TEN-04 dùng cùng hàm với hợp đồng của người thuê
+  // Danh sách thanh toán; cổng người thuê dùng cùng hàm với hợp đồng của người thuê
   async findAll(query: FindPaymentsDto, options: { contractId?: string; hideRecordedBy?: boolean } = {}) {
     const where = new WhereBuilder();
     if (options.contractId) where.add('i.contract_id = ?', options.contractId);
@@ -169,19 +173,28 @@ export class PaymentsService {
     );
   }
 
-  // PAY-03 Chi tiết thanh toán
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<PaymentRow>(manager, `${PAYMENT_SELECT} where p.id = $1`, [id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toPayment(row);
   }
 
-  // PAY-04 Biên lai
+  // Kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
+  async findDetail(id: string) {
+    const payment = await this.findOne(id);
+    const latest = await selectOne<CancellationRow>(
+      this.dataSource.manager,
+      `${CANCELLATION_SELECT} where c.payment_id = $1 order by c.requested_at desc, c.id desc limit 1`,
+      [id],
+    );
+    return { ...payment, cancellationRequest: latest ? toCancellation(latest) : null };
+  }
+
   receipt(id: string) {
     return loadReceipt(this.dataSource.manager, id);
   }
 
-  // PAY-05 Gửi yêu cầu hủy: thanh toán chờ duyệt hủy vẫn được tính
+  // Thanh toán chờ duyệt hủy vẫn được tính
   requestCancellation(paymentId: string, dto: ReasonDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'payments', paymentId))) throw new AppException('RESOURCE_NOT_FOUND');
@@ -208,11 +221,17 @@ export class PaymentsService {
         summary: `Yêu cầu hủy ${payment.receiptNumber} (${formatMoney(payment.amount)})`,
         after: { reason: dto.reason },
       });
+      await this.notificationsService.createForRoles(manager, APPROVER_ROLES, ctx.user.id, {
+        type: NotificationType.APPROVAL_REQUESTED,
+        title: `Yêu cầu hủy phiếu thu ${payment.receiptNumber} chờ duyệt`,
+        message: `${ctx.user.fullName} xin hủy phiếu thu ${formatMoney(payment.amount)} của hóa đơn ${payment.invoiceCode}. Lý do: ${dto.reason}`,
+        relatedType: 'PAYMENT_CANCELLATION',
+        relatedId: row!.id,
+      });
       return this.findCancellation(manager, row!.id);
     });
   }
 
-  // PAY-06 Danh sách yêu cầu hủy
   async findCancellations(query: FindCancellationRequestsDto) {
     const where = new WhereBuilder();
     if (query.status) where.add('c.status = ?', query.status);
@@ -227,14 +246,39 @@ export class PaymentsService {
     return new Paginated(rows.map(toCancellation), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // PAY-07 Duyệt hủy: thanh toán CANCELLED, hóa đơn tính lại số còn nợ
+  // Thanh toán CANCELLED, hóa đơn tính lại số còn nợ
   approveCancellation(id: string, dto: ApproveDto, ctx: RequestContext) {
     return this.decideCancellation(id, 'APPROVED', dto.note ?? null, ctx);
   }
 
-  // PAY-08 Từ chối hủy: thanh toán trở về VALID
+  // Thanh toán trở về VALID
   rejectCancellation(id: string, dto: RejectDto, ctx: RequestContext) {
     return this.decideCancellation(id, 'REJECTED', dto.note, ctx);
+  }
+
+  // Kế toán rút lại yêu cầu hủy của mình: thanh toán trở về VALID
+  withdrawCancellation(id: string, ctx: RequestContext) {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockRow(manager, 'payment_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
+      const request = await this.findCancellation(manager, id);
+      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
+      if (request.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+
+      await manager.query(
+        `update public.payment_cancellation_requests set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
+        [id, ctx.user.id],
+      );
+      await manager.query(`update public.payments set status = 'VALID' where id = $1`, [request.paymentId]);
+      await this.auditLogsService.log(manager, ctx, {
+        action: 'PAYMENT_CANCELLATION_WITHDRAWN',
+        entityType: 'PAYMENT',
+        entityId: request.paymentId,
+        summary: `Rút lại yêu cầu hủy ${request.receiptNumber} (${formatMoney(request.amount)})`,
+        before: { status: 'PENDING_CANCELLATION' },
+        after: { status: 'VALID' },
+      });
+      return this.findCancellation(manager, id);
+    });
   }
 
   private decideCancellation(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
@@ -269,6 +313,14 @@ export class PaymentsService {
         before: { status: 'PENDING_CANCELLATION' },
         after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', note },
       });
+      if (request.requestedBy.id !== ctx.user.id) {
+        await this.notificationsService.create(manager, {
+          userId: request.requestedBy.id,
+          ...decisionNotification(`Yêu cầu hủy phiếu thu ${request.receiptNumber}`, status === 'APPROVED', ctx.user.fullName, note),
+          relatedType: 'PAYMENT_CANCELLATION',
+          relatedId: id,
+        });
+      }
       return this.findCancellation(manager, id);
     });
   }

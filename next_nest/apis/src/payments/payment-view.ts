@@ -57,7 +57,7 @@ export function toPayment(r: PaymentRow, options: { hideRecordedBy?: boolean } =
   };
 }
 
-/** Biên lai (PAY-04, TEN-05). `contractId` giới hạn trong hợp đồng của người thuê. */
+/** Biên lai. `contractId` giới hạn trong hợp đồng của người thuê. */
 export async function loadReceipt(manager: EntityManager, paymentId: string, contractId?: string) {
   const row = await selectOne<
     PaymentRow & { amount_due: number; period: string | null; building_name: string; paid_to_date: number }

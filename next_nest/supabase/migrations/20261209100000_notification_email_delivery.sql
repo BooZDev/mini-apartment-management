@@ -1,4 +1,4 @@
--- US-34: gửi thư thật qua Resend. Bảng hộp thư thử giữ thêm trạng thái gửi của từng thư.
+-- Gửi thư thật qua Resend. Bảng hộp thư thử giữ thêm trạng thái gửi của từng thư.
 -- MOCK: chép ở chế độ mock, không bao giờ gửi. PENDING: chờ gửi. SENT: Resend đã nhận. FAILED: thôi gửi.
 alter table public.notification_email_captures
   add column delivery_status varchar(10) not null default 'MOCK'

@@ -195,7 +195,7 @@ function ExtraChargesBody() {
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {/* Form thêm khoản phát sinh (BIL-06) */}
+          {/* Form thêm khoản phát sinh */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Thêm khoản phát sinh</CardTitle>
@@ -243,7 +243,7 @@ function ExtraChargesBody() {
                   )}
                 </div>
 
-                {/* Phòng đã phát hành thì khóa phần nhập (BR-19) */}
+                {/* Phòng đã phát hành thì khóa phần nhập */}
                 <fieldset disabled={isIssued} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="extra-desc">
@@ -301,7 +301,7 @@ function ExtraChargesBody() {
             </CardContent>
           </Card>
 
-          {/* Xem trước hóa đơn của phòng, xóa khoản phát sinh ngay trên dòng (BIL-07) */}
+          {/* Xem trước hóa đơn của phòng, xóa khoản phát sinh ngay trên dòng */}
           <Card className="lg:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
