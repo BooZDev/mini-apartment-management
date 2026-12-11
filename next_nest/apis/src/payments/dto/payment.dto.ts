@@ -24,7 +24,7 @@ export enum PaymentMethod {
   CASH = 'CASH',
   BANK_TRANSFER = 'BANK_TRANSFER',
   DEPOSIT = 'DEPOSIT',
-  // Cấn trừ tiền trả thừa của hóa đơn khác cùng hợp đồng, chỉ do REF-01 tạo
+  // Cấn trừ tiền trả thừa của hóa đơn khác cùng hợp đồng, chỉ do phiếu hoàn tiền tạo
   CREDIT = 'CREDIT',
 }
 
@@ -47,7 +47,7 @@ export class CreatePaymentDto {
   @Max(MAX_MONEY * 10, { message: 'Số tiền quá lớn', context: INVALID_PAYMENT })
   amount: number;
 
-  // Cấn trừ tiền cọc chỉ do CTR-04 tạo
+  // Cấn trừ tiền cọc chỉ do kết thúc hợp đồng tạo
   @ApiProperty({ description: 'Hình thức', enum: ['CASH', 'BANK_TRANSFER'] })
   @IsNotEmpty({ message: 'Hình thức không được để trống' })
   @IsIn([PaymentMethod.CASH, PaymentMethod.BANK_TRANSFER], { message: 'Hình thức chỉ gồm CASH, BANK_TRANSFER' })

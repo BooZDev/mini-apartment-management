@@ -22,7 +22,6 @@ import {
 export class BillingPeriodsController {
   constructor(private readonly billingPeriodsService: BillingPeriodsService) {}
 
-  // BIL-01 Danh sách kỳ hóa đơn
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({ summary: 'Danh sách kỳ hóa đơn', description: 'BIL-01. Cần quyền MANAGER, OWNER hoặc ACCOUNTANT. Sắp -period' })
@@ -30,7 +29,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.findAll(query);
   }
 
-  // BIL-02 Lên lịch kỳ thu
   @Roles(Role.ACCOUNTANT)
   @Post()
   @ApiOperation({
@@ -42,7 +40,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.create(dto, user.id);
   }
 
-  // BIL-03 Chi tiết kỳ
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get(':periodId')
   @ApiOperation({ summary: 'Chi tiết kỳ', description: 'BIL-03. Cần quyền MANAGER, OWNER hoặc ACCOUNTANT' })
@@ -51,7 +48,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.findOne(periodId);
   }
 
-  // BIL-04 Xem trước hóa đơn của kỳ
   @Get(':periodId/preview')
   @ApiOperation({ summary: 'Xem trước hóa đơn của kỳ', description: 'BIL-04. Cần quyền MANAGER. Không lưu gì' })
   @ApiParam({ name: 'periodId', description: 'ID kỳ hóa đơn' })
@@ -59,7 +55,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.preview(periodId);
   }
 
-  // BIL-05 Phát hành hóa đơn
   @Post(':periodId/issue')
   @HttpCode(200)
   @ApiOperation({
@@ -79,7 +74,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.issue(periodId, dto, ctx, idempotencyKey);
   }
 
-  // BIL-06 Thêm khoản phát sinh
   @Post(':periodId/extra-charges')
   @ApiOperation({
     summary: 'Thêm khoản phát sinh',
@@ -95,7 +89,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.createExtraCharge(periodId, dto, ctx);
   }
 
-  // BIL-07 Xóa khoản phát sinh
   @Delete(':periodId/extra-charges/:extraChargeId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Xóa khoản phát sinh chưa phát hành', description: 'BIL-07. Cần quyền MANAGER' })
@@ -109,7 +102,6 @@ export class BillingPeriodsController {
     await this.billingPeriodsService.deleteExtraCharge(periodId, extraChargeId, ctx);
   }
 
-  // BIL-08 Sửa lịch thu của kỳ
   @Roles(Role.ACCOUNTANT)
   @Patch(':periodId')
   @ApiOperation({ summary: 'Sửa lịch thu của kỳ', description: 'BIL-08. Cần quyền ACCOUNTANT. Kỳ đã có hóa đơn thì không sửa' })
@@ -119,7 +111,6 @@ export class BillingPeriodsController {
     return this.billingPeriodsService.update(periodId, dto);
   }
 
-  // BIL-09 Xóa kỳ thu chưa dùng
   @Roles(Role.ACCOUNTANT)
   @Delete(':periodId')
   @HttpCode(204)

@@ -15,7 +15,7 @@ export type ContractService = {
   toPeriod: string | null
 }
 
-/** Một dịch vụ đăng ký gửi lên khi lập hợp đồng (CTR-02) hoặc cập nhật từ một kỳ (CTR-05). */
+/** Một dịch vụ đăng ký gửi lên khi lập hợp đồng hoặc cập nhật từ một kỳ. */
 export type ContractServiceInput = {
   chargeTypeId: string
   quantity: number
@@ -32,7 +32,7 @@ export type ContractRenewal = {
   effectiveFrom: string
 }
 
-/** Người ở trong CTR-03, TEN-06; các trường có hay không tùy vai trò người xem. */
+/** Người ở trong chi tiết hợp đồng và hợp đồng của người thuê; các trường có hay không tùy vai trò người xem. */
 export type ContractOccupant = {
   id?: string
   fullName: string
@@ -43,7 +43,7 @@ export type ContractOccupant = {
   moveOutDate?: string | null
 }
 
-/** Contract của CTR-01, CTR-03, TEN-06. CTR-01 và vai trò Chủ nhà không có `occupants`. */
+/** Hợp đồng trong danh sách, chi tiết và hợp đồng của người thuê. Danh sách và vai trò Chủ nhà không có `occupants`. */
 export type Contract = {
   id: string
   roomId: string

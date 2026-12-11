@@ -22,7 +22,7 @@ export class AdjustmentsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  // ADJ-01 Lập phiếu điều chỉnh: chưa duyệt thì không ảnh hưởng số còn nợ
+  // Chưa duyệt thì không ảnh hưởng số còn nợ
   async create(invoiceId: string, dto: CreateAdjustmentDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const invoice = await selectOne<{ code: string }>(manager, `select code from public.invoices where id = $1`, [invoiceId]);
@@ -53,7 +53,6 @@ export class AdjustmentsService {
     });
   }
 
-  // ADJ-02 Danh sách phiếu điều chỉnh
   async findAll(query: FindAdjustmentsDto) {
     const where = new WhereBuilder();
     if (query.status) where.add('a.status = ?', query.status);
@@ -69,12 +68,11 @@ export class AdjustmentsService {
     return new Paginated(rows.map(toAdjustment), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // ADJ-03 Duyệt phiếu: số phải trả, còn nợ của hóa đơn tính lại ngay (trigger)
+  // Số phải trả, còn nợ của hóa đơn tính lại ngay (trigger)
   approve(id: string, dto: ApproveDto, ctx: RequestContext) {
     return this.decide(id, 'APPROVED', dto.note ?? null, ctx);
   }
 
-  // ADJ-04 Từ chối phiếu
   reject(id: string, dto: RejectDto, ctx: RequestContext) {
     return this.decide(id, 'REJECTED', dto.note, ctx);
   }

@@ -6,7 +6,7 @@ export enum Role {
   TENANT = 'TENANT',
 }
 
-// Vai trò của tài khoản nhân viên, gán được ở USR-02, USR-05
+// Vai trò của tài khoản nhân viên, gán được khi tạo tài khoản hoặc gán lại vai trò
 export const STAFF_ROLES = [
   Role.SYSTEM_ADMIN,
   Role.OWNER,

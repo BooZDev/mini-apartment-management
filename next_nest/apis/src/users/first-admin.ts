@@ -52,11 +52,11 @@ export async function findDefaultPasswordAccounts(manager: EntityManager) {
 
 /**
  * Tạo quản trị viên đầu tiên khi dựng hệ thống mới (`supabase db push` không chạy seed.sql nên CSDL
- * chưa có tài khoản nào). Mật khẩu tạm ngẫu nhiên, bắt đổi ở lần đăng nhập đầu như USR-02.
+ * chưa có tài khoản nào). Mật khẩu tạm ngẫu nhiên, bắt đổi ở lần đăng nhập đầu như mọi tài khoản mới.
  * Gọi trong một giao dịch.
  */
 export async function createFirstAdmin(manager: EntityManager, auditLogs: AuditLogsService, input: FirstAdminInput) {
-  // Còn quản trị viên hoạt động thì tạo thêm bằng USR-02, không dùng lối tắt này
+  // Còn quản trị viên hoạt động thì tạo thêm bằng chức năng tạo tài khoản, không dùng lối tắt này
   const active = await selectOne<{ username: string }>(
     manager,
     `select u.username from public.users u join public.user_roles r on r.user_id = u.id

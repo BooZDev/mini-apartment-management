@@ -29,7 +29,7 @@ import {
 } from "@/lib/types/occupants"
 import { cn } from "@/lib/utils"
 
-/** OCC-05. Người đứng tên không ghi nhận rời đi được, phải kết thúc hợp đồng (CTR-04). */
+/** Người đứng tên không ghi nhận rời đi được, phải kết thúc hợp đồng. */
 export function MoveOutDialog({
   open,
   onOpenChange,

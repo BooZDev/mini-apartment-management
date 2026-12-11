@@ -23,7 +23,7 @@ import { requestIdMiddleware } from 'src/common/middleware/request-id.middleware
 import { createValidationPipe } from 'src/common/pipes/validation.pipe';
 
 /**
- * App thử dùng đúng cơ chế đăng nhập của API: AUTH-01 đặt cookie, JwtAuthGuard đọc cookie và kiểm phiên trong CSDL,
+ * App thử dùng đúng cơ chế đăng nhập của API: đăng nhập đặt cookie, JwtAuthGuard đọc cookie và kiểm phiên trong CSDL,
  * RoleGuard kiểm vai trò. CSDL là PGlite trong bộ nhớ, chạy đủ migration. Không đọc file .env (không chạm CSDL thật).
  */
 

@@ -12,7 +12,6 @@ import { NotificationsService } from './notifications.service';
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
-  // NTF-01 Thông báo của tôi
   @Get()
   @ApiOperation({
     summary: 'Thông báo của tôi',
@@ -22,7 +21,7 @@ export class NotificationsController {
     return this.notificationsService.findMine(user.id, query);
   }
 
-  // NTF-03 Đánh dấu tất cả đã đọc (khai báo trước :notificationId để không bị nhận nhầm là id)
+  // Đánh dấu tất cả đã đọc (khai báo trước :notificationId để không bị nhận nhầm là id)
   @Post('read-all')
   @HttpCode(204)
   @ApiOperation({ summary: 'Đánh dấu tất cả đã đọc', description: 'NTF-03. Mọi vai trò' })
@@ -30,7 +29,6 @@ export class NotificationsController {
     await this.notificationsService.markAllRead(user.id);
   }
 
-  // NTF-02 Đánh dấu đã đọc
   @Post(':notificationId/read')
   @HttpCode(204)
   @ApiOperation({ summary: 'Đánh dấu đã đọc', description: 'NTF-02. Mọi vai trò. Thông báo của người khác trả 404' })

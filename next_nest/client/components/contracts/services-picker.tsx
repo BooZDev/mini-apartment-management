@@ -16,7 +16,7 @@ export type ServiceSelection = Record<string, string>
 
 const MAX_QUANTITY = 1000
 
-/** Khoản thu đăng ký được: không bắt buộc, đang áp dụng, không phải tiền phòng (CTR-02). */
+/** Khoản thu đăng ký được: không bắt buộc, đang áp dụng, không phải tiền phòng. */
 export function isOptionalService(chargeType: ChargeType) {
   return !chargeType.isMandatory && chargeType.isActive && chargeType.calculationMethod !== "CONTRACT_RENT"
 }

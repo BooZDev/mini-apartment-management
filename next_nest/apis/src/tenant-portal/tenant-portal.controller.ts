@@ -17,21 +17,18 @@ import { TenantPortalService } from './tenant-portal.service';
 export class TenantPortalController {
   constructor(private readonly tenantPortalService: TenantPortalService) {}
 
-  // TEN-01 Phòng của tôi
   @Get('room')
   @ApiOperation({ summary: 'Phòng của tôi', description: 'TEN-01. Người thuê. Không có CCCD hay thông tin cá nhân của người khác' })
   room(@AuthUser() user: CurrentUser) {
     return this.tenantPortalService.room(user);
   }
 
-  // TEN-02 Hóa đơn của tôi
   @Get('invoices')
   @ApiOperation({ summary: 'Hóa đơn của tôi', description: 'TEN-02. Người thuê. Gồm cả hóa đơn thanh lý' })
   invoices(@AuthUser() user: CurrentUser, @Query() query: MyInvoicesQueryDto) {
     return this.tenantPortalService.invoices(user, query);
   }
 
-  // TEN-03 Chi tiết một hóa đơn của tôi
   @Get('invoices/:invoiceId')
   @ApiOperation({
     summary: 'Chi tiết một hóa đơn của tôi',
@@ -42,14 +39,12 @@ export class TenantPortalController {
     return this.tenantPortalService.invoice(user, invoiceId);
   }
 
-  // TEN-04 Lịch sử thanh toán của tôi
   @Get('payments')
   @ApiOperation({ summary: 'Lịch sử thanh toán của tôi', description: 'TEN-04. Người thuê' })
   payments(@AuthUser() user: CurrentUser, @Query() query: PaginationQueryDto) {
     return this.tenantPortalService.payments(user, query);
   }
 
-  // TEN-05 Biên lai
   @Get('payments/:paymentId/receipt')
   @ApiOperation({ summary: 'Biên lai', description: 'TEN-05. Người thuê' })
   @ApiParam({ name: 'paymentId', description: 'ID thanh toán' })
@@ -57,14 +52,12 @@ export class TenantPortalController {
     return this.tenantPortalService.receipt(user, paymentId);
   }
 
-  // TEN-06 Hợp đồng của tôi
   @Get('contract')
   @ApiOperation({ summary: 'Hợp đồng của tôi', description: 'TEN-06. Người thuê. Người ở chỉ có họ tên' })
   contract(@AuthUser() user: CurrentUser) {
     return this.tenantPortalService.contract(user);
   }
 
-  // TEN-07 Gửi yêu cầu
   @Post('requests')
   @ApiOperation({
     summary: 'Gửi yêu cầu',
@@ -75,7 +68,6 @@ export class TenantPortalController {
     return this.tenantPortalService.createRequest(user, dto);
   }
 
-  // TEN-08 Yêu cầu đã gửi
   @Get('requests')
   @ApiOperation({ summary: 'Yêu cầu đã gửi', description: 'TEN-08. Người thuê' })
   requests(@AuthUser() user: CurrentUser, @Query() query: PaginationQueryDto) {

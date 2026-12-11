@@ -29,7 +29,7 @@ const STATUS_OPTIONS: { value: ApprovalStatus | typeof ALL_VALUE; label: string 
 ]
 const COLUMN_COUNT = 6
 
-/** US-20 (PAY-06): danh sách yêu cầu hủy phiếu thu; Quản lý, Chủ nhà duyệt hoặc từ chối, Kế toán theo dõi. */
+/** Danh sách yêu cầu hủy phiếu thu; Quản lý, Chủ nhà duyệt hoặc từ chối, Kế toán theo dõi. */
 export function CancellationRequestsPanel({
   user,
   onOpenPayment,

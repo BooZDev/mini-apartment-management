@@ -6,7 +6,7 @@ export type Gender = "MALE" | "FEMALE" | "OTHER"
 export type ResidenceRegistrationStatus = "NOT_REGISTERED" | "REGISTERED"
 export type ContractStatus = "UPCOMING" | "ACTIVE" | "ENDED"
 
-/** OCC-01 với MANAGER. */
+/** Với MANAGER. */
 export type OccupantFullSummary = {
   id: string
   roomId: string
@@ -21,7 +21,7 @@ export type OccupantFullSummary = {
   residenceRegistrationStatus: ResidenceRegistrationStatus
 }
 
-/** OCC-01 với ACCOUNTANT: chỉ tên và phòng. */
+/** Chỉ tên và phòng. */
 export type OccupantBasicSummary = {
   id: string
   roomCode: string
@@ -29,7 +29,7 @@ export type OccupantBasicSummary = {
   isPrimary: boolean
 }
 
-/** OCC-03. Người đã bị ẩn dữ liệu cá nhân chỉ còn `fullName`. */
+/** Người đã bị ẩn dữ liệu cá nhân chỉ còn `fullName`. */
 export type OccupantDetail = OccupantFullSummary & {
   dateOfBirth: string | null
   gender: Gender | null
@@ -40,7 +40,7 @@ export type OccupantDetail = OccupantFullSummary & {
   userId: string | null
 }
 
-/** TEN-01: người thuê chỉ thấy họ tên người cùng phòng. */
+/** Người thuê chỉ thấy họ tên người cùng phòng. */
 export type TenantRoom = {
   room: { code: string; floor: number; areaM2: number }
   contract: {
@@ -74,7 +74,7 @@ export type UpdateOccupantPayload = Partial<Omit<CreateOccupantPayload, "contrac
 
 export type MoveOutPayload = { moveOutDate: string }
 
-/** Mức xem dữ liệu người ở theo vai trò (mục 2.6 đặc tả API). */
+/** Mức xem dữ liệu người ở theo vai trò. */
 export type OccupantVisibility = "FULL" | "BASIC" | "AGGREGATE" | "NAME_ONLY" | "NONE"
 
 export function getOccupantVisibility(roles: Role[] = []): OccupantVisibility {
@@ -114,7 +114,7 @@ function monthLabel(year: number, month: number) {
 
 /**
  * Kỳ cuối còn tính người này trong các khoản theo người và kỳ đầu không tính nữa.
- * BIL-04 bước 4: kỳ M tính người có ngày vào không sau ngày chốt và ngày rời sau ngày chốt;
+ * Kỳ M tính người có ngày vào không sau ngày chốt và ngày rời sau ngày chốt;
  * ngày chốt là ngày muộn hơn giữa ngày đầu tháng M và ngày bắt đầu hợp đồng.
  * Trả `lastCounted = null` khi người này chưa được tính kỳ nào.
  */
@@ -142,7 +142,7 @@ export function moveOutBillingPeriods(
   }
 }
 
-/** OccupantInput, thêm `moveInDate` (OCC-02) và `residenceRegistrationStatus` (OCC-04). */
+/** OccupantInput, thêm `moveInDate` và `residenceRegistrationStatus`. */
 export const occupantFormSchema = z.object({
   fullName: z.string().trim().min(1, "Họ và tên không được để trống").max(100, "Họ và tên tối đa 100 ký tự"),
   dateOfBirth: z

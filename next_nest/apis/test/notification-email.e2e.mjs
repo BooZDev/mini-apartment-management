@@ -238,7 +238,7 @@ try {
     delivery_status: 'SENT', attempts: 1, provider_message_id: `email-${sent.length}`, last_error: null, has_sent_at: true,
   }]);
 
-  // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm thì hộp thư thử nghiệm không còn giữ email của họ
+  // Ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm thì hộp thư thử nghiệm không còn giữ email của họ
   await db.exec(`
     insert into public.rooms (id, code, floor, area_m2, listed_price, is_under_maintenance)
     values ('00000000-0000-4000-8000-000000000101', 'P901', 9, 20, 2000000, false);

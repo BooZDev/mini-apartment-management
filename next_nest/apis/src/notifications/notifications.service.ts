@@ -57,7 +57,6 @@ export class NotificationsService {
     );
   }
 
-  // NTF-01 Thông báo của tôi
   async findMine(userId: string, query: { isRead?: boolean; page: number; pageSize: number }) {
     const where = new WhereBuilder().add('n.user_id = ?', userId);
     if (query.isRead !== undefined) where.add('n.is_read = ?', query.isRead);
@@ -99,7 +98,7 @@ export class NotificationsService {
     );
   }
 
-  // NTF-02 Đánh dấu đã đọc: thông báo của người khác trả 404
+  // Thông báo của người khác trả 404
   async markRead(userId: string, id: string) {
     const row = await selectOne(
       this.dataSource.manager,
@@ -114,7 +113,6 @@ export class NotificationsService {
     );
   }
 
-  // NTF-03 Đánh dấu tất cả đã đọc
   async markAllRead(userId: string) {
     await this.dataSource.query(
       `update public.notifications set is_read = true, read_at = now()

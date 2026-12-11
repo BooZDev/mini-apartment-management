@@ -1,6 +1,6 @@
 -- Phiên đăng nhập (refresh token), ghi chú hợp đồng, chặn đăng nhập sai theo tên đăng nhập và IP
 
--- E01: mỗi lần đăng nhập một phiên; chỉ lưu mã băm SHA-256 của refresh token
+-- Mỗi lần đăng nhập một phiên; chỉ lưu mã băm SHA-256 của refresh token
 create table public.user_sessions (
   id                   uuid        primary key default gen_random_uuid(),
   user_id              uuid        not null references public.users (id) on delete cascade,
@@ -19,7 +19,7 @@ create table public.user_sessions (
 create index user_sessions_user_idx on public.user_sessions (user_id) where revoked_at is null;
 create index user_sessions_expires_idx on public.user_sessions (expires_at);
 
--- E06: ghi chú khi nhập, sửa hợp đồng (CTR-02, CTR-06)
+-- Ghi chú khi nhập, sửa hợp đồng
 alter table public.contracts add column note text;
 alter table public.contracts add constraint contracts_note_len check (note is null or char_length(note) <= 500);
 

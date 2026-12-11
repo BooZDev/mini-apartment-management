@@ -1,4 +1,4 @@
--- BR-39 Hoàn tiền trả thừa (đặc tả API 0.12: REF-01 đến REF-03, mục 4.3).
+-- Hoàn tiền trả thừa.
 -- Phiếu điều chỉnh giảm được làm số phải trả nhỏ hơn số đã trả; phần trả thừa (refund_due)
 -- được trả lại người thuê hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng
 -- bằng thanh toán CREDIT. Trước đây trigger chặn mọi trường hợp này (ADJUSTMENT_BELOW_PAID)
@@ -31,7 +31,7 @@ alter table public.invoices
                                                             else 'UNPAID' end);
 
 -- ---------------------------------------------------------------------
--- 2. Thanh toán CREDIT: cấn trừ tiền trả thừa của hóa đơn khác, chỉ do REF-01 tạo
+-- 2. Thanh toán CREDIT: cấn trừ tiền trả thừa của hóa đơn khác, chỉ do phiếu hoàn tiền tạo
 -- ---------------------------------------------------------------------
 alter table public.payments drop constraint payments_method;
 alter table public.payments
@@ -161,7 +161,7 @@ begin
   return new;
 end $$;
 
--- Phiếu điều chỉnh: chỉ chặn khi số phải trả nhỏ hơn 0 (ADJ-01, ADJ-03 kiểm tra lại qua recalc_invoice)
+-- Phiếu điều chỉnh: chỉ chặn khi số phải trả nhỏ hơn 0 (kiểm tra lại qua recalc_invoice)
 create or replace function public.invoice_adjustments_before_insert()
 returns trigger
 language plpgsql

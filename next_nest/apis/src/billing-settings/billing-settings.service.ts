@@ -19,7 +19,6 @@ type SettingsRow = {
 export class BillingSettingsService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  // SET-01 Xem thiết lập lịch thu mặc định
   async find() {
     const row = await selectOne<SettingsRow>(
       this.dataSource.manager,
@@ -38,7 +37,7 @@ export class BillingSettingsService {
     };
   }
 
-  // SET-02 Cập nhật: chỉ là gợi ý cho kỳ mới, kỳ đã tạo không đổi
+  // Chỉ là gợi ý cho kỳ mới, kỳ đã tạo không đổi
   async update(dto: UpdateBillingSettingsDto, userId: string) {
     await this.dataSource.getRepository(BuildingSetting).update(
       { id: 1 },

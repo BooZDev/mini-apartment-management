@@ -75,7 +75,7 @@ describe('US-06: quản lý danh sách phòng (đăng nhập, phiên thật trê
       )
     ).rows;
   const roomCount = async () => Number((await t.db.query<{ n: string }>(`select count(*) as n from public.rooms`)).rows[0].n);
-  // Nhật ký thao tác phòng (BR-36, E20)
+  // Nhật ký thao tác phòng
   const roomLogs = async () =>
     (
       await t.db.query<{

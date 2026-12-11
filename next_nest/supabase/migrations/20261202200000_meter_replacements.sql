@@ -1,4 +1,4 @@
--- Q-51 chốt lại 02/12/2026: thay công tơ, công tơ quay vòng về 0 (đặc tả API 0.15: MTR-03 đến MTR-06).
+-- Thay công tơ, công tơ quay vòng về 0.
 -- Trước đây chỉ số mới nhỏ hơn chỉ số cũ bị chặn và không có cách khai báo công tơ mới, nên phòng
 -- thay công tơ bị bỏ qua mãi khi phát hành hóa đơn. Quản lý lập phiếu thay công tơ, Chủ nhà duyệt;
 -- kỳ có thay công tơ thì dòng chỉ số lưu bản chép của phiếu đã duyệt, tiêu thụ là tổng hai đoạn
@@ -23,7 +23,6 @@ create table public.meter_replacements (
   decided_by         uuid        references public.users (id),
   decided_at         timestamptz,
   decision_note      text,
-  -- CK-19
   constraint meter_replacements_type     check (meter_type in ('ELECTRICITY', 'WATER')),
   constraint meter_replacements_period   check (
     period = lpad(extract(year from replaced_on)::int::text, 4, '0') || '-' || lpad(extract(month from replaced_on)::int::text, 2, '0')),
@@ -34,7 +33,7 @@ create table public.meter_replacements (
   constraint meter_replacements_no_self  check (status <> 'APPROVED' or decided_by <> requested_by),
   constraint meter_replacements_note     check (status <> 'REJECTED' or char_length(btrim(coalesce(decision_note, ''))) > 0)
 );
--- UK-20 -> METER_REPLACEMENT_EXISTS: mỗi phòng, loại công tơ, kỳ tối đa một phiếu chờ duyệt hoặc đã duyệt
+-- Vi phạm thì báo METER_REPLACEMENT_EXISTS: mỗi phòng, loại công tơ, kỳ tối đa một phiếu chờ duyệt hoặc đã duyệt
 create unique index meter_replacements_active_uk on public.meter_replacements (room_id, meter_type, period)
   where status <> 'REJECTED';
 create index meter_replacements_pending_idx on public.meter_replacements (requested_at) where status = 'PENDING';
@@ -53,11 +52,10 @@ alter table public.meter_readings
   add column replacement_id     uuid references public.meter_replacements (id),
   add column replaced_old_final integer,
   add column replaced_new_start integer;
--- UK-21
 create unique index meter_readings_replacement_uk on public.meter_readings (replacement_id)
   where replacement_id is not null;
 
--- CK-09: không thay công tơ thì chỉ số mới không nhỏ hơn chỉ số cũ; có thay thì mỗi đoạn không giảm
+-- Không thay công tơ thì chỉ số mới không nhỏ hơn chỉ số cũ; có thay thì mỗi đoạn không giảm
 alter table public.meter_readings drop constraint meter_readings_current;
 alter table public.meter_readings add constraint meter_readings_current check (
   (replacement_id is null and replaced_old_final is null and replaced_new_start is null
@@ -70,7 +68,7 @@ alter table public.meter_readings alter column consumption set expression as (
        else (replaced_old_final - previous_reading) + (current_reading - replaced_new_start) end
 );
 
--- IR-15: dòng chỉ số phải khớp phiếu thay công tơ đã duyệt của cùng phòng, công tơ, kỳ; kỳ có phiếu
+-- Dòng chỉ số phải khớp phiếu thay công tơ đã duyệt của cùng phòng, công tơ, kỳ; kỳ có phiếu
 -- đã duyệt thì dòng chỉ số bắt buộc kèm phiếu đó; phiếu đang chờ duyệt thì chưa ghi được chỉ số.
 -- Phiếu chỉ áp cho hợp đồng của dòng chỉ số khi ngày thay không trước ngày bắt đầu hợp đồng
 create or replace function public.meter_readings_replacement_match()
@@ -82,7 +80,7 @@ declare
   v_replacement public.meter_replacements%rowtype;
   v_start       date;
 begin
-  -- Hợp đồng của dòng chỉ số như BIL-04 bước 1: chưa kết thúc, bắt đầu muộn nhất, không sau ngày cuối kỳ
+  -- Hợp đồng của dòng chỉ số như khi xem trước hóa đơn: chưa kết thúc, bắt đầu muộn nhất, không sau ngày cuối kỳ
   select max(c.start_date) into v_start
     from public.contracts c
    where c.room_id = new.room_id and c.ended_on is null
@@ -118,8 +116,8 @@ create trigger meter_readings_replacement_match
   for each row execute function public.meter_readings_replacement_match();
 
 -- ---------------------------------------------------------------------
--- 3. Chỉ số trả phòng (CK-04): thay công tơ trong thời gian hợp đồng thì chỉ số trả phòng là của
--- công tơ mới, có thể nhỏ hơn chỉ số bàn giao; CTR-04 kiểm tra theo từng công tơ
+-- 3. Chỉ số trả phòng: thay công tơ trong thời gian hợp đồng thì chỉ số trả phòng là của
+-- công tơ mới, có thể nhỏ hơn chỉ số bàn giao; kết thúc hợp đồng kiểm tra theo từng công tơ
 -- ---------------------------------------------------------------------
 alter table public.contracts
   drop constraint contracts_final_elec,

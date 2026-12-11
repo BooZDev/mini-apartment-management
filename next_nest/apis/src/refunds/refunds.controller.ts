@@ -15,7 +15,6 @@ import { RefundsService } from './refunds.service';
 export class RefundsController {
   constructor(private readonly refundsService: RefundsService) {}
 
-  // REF-01 Lập phiếu hoàn tiền
   @Roles(Role.ACCOUNTANT)
   @Post('invoices/:invoiceId/refunds')
   @ApiOperation({
@@ -35,7 +34,6 @@ export class RefundsController {
     return this.refundsService.create(invoiceId, dto, ctx, idempotencyKey);
   }
 
-  // REF-02 Danh sách phiếu hoàn tiền
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('refunds')
   @ApiOperation({ summary: 'Danh sách phiếu hoàn tiền', description: 'REF-02. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
@@ -43,7 +41,6 @@ export class RefundsController {
     return this.refundsService.findAll(query);
   }
 
-  // REF-03 Chi tiết phiếu hoàn tiền
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('refunds/:refundId')
   @ApiOperation({

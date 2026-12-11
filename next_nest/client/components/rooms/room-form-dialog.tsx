@@ -168,7 +168,7 @@ function RoomFormDialogContent({
       return
     }
 
-    // ROOM-04: chỉ gửi trường đã đổi, không gửi `status`
+    // Chỉ gửi trường đã đổi, không gửi `status`
     const payload: UpdateRoomPayload = {}
     if (values.code !== room.code) payload.code = values.code
     if (floor !== room.floor) payload.floor = floor

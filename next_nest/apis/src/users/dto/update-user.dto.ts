@@ -4,7 +4,7 @@ import { Trim } from 'src/common/decorators/trim.decorator';
 import { IsOptionalNotNull } from 'src/common/decorators/validators.decorator';
 import { CreateUserDto } from './create-user.dto';
 
-// USR-04: không đổi được username
+// Không đổi được username
 export class UpdateUserDto extends PickType(CreateUserDto, ['phone', 'email'] as const) {
   @ApiPropertyOptional({ description: 'Họ tên', example: 'Lê Thị Thu' })
   @IsOptionalNotNull()

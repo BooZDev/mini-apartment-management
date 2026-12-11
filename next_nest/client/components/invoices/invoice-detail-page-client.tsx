@@ -53,15 +53,15 @@ export function InvoiceDetailPageClient({ invoiceId }: { invoiceId: string }) {
 
 function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: User }) {
   const invoiceQuery = useInvoice(invoiceId)
-  // ADJ-01: Kế toán lập phiếu điều chỉnh ngay trên hóa đơn đang xem
+  // Kế toán lập phiếu điều chỉnh ngay trên hóa đơn đang xem
   const canCreateAdjustment = hasAnyRole(user.roles, ["ACCOUNTANT"])
   const [adjustmentOpen, setAdjustmentOpen] = useState(false)
-  // REF-01: Kế toán xử lý tiền trả thừa; REF-03: xem, in phiếu hoàn tiền đã lập
+  // Kế toán xử lý tiền trả thừa; xem, in phiếu hoàn tiền đã lập
   const canCreateRefund = hasAnyRole(user.roles, ["ACCOUNTANT"])
   const [refundOpen, setRefundOpen] = useState(false)
   const [viewingRefund, setViewingRefund] = useState<Refund | null>(null)
   const [refundViewOpen, setRefundViewOpen] = useState(false)
-  // PAY-03: mở phiếu thu ngay từ lịch sử thanh toán (xem biên lai, gửi hoặc duyệt yêu cầu hủy)
+  // Mở phiếu thu ngay từ lịch sử thanh toán (xem biên lai, gửi hoặc duyệt yêu cầu hủy)
   const [detailPaymentId, setDetailPaymentId] = useState<string | null>(null)
 
   if (invoiceQuery.isPending) {
@@ -139,7 +139,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </div>
       </div>
 
-      {/* 4 thẻ số liệu tài chính (API Spec mục 4.3) */}
+      {/* 4 thẻ số liệu tài chính */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="rounded-2xl shadow-xs">
           <CardContent className="py-4">
@@ -239,7 +239,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </CardContent>
       </Card>
 
-      {/* Bảng chi tiết dòng hóa đơn đã chụp (BR-19, AC-15-07) */}
+      {/* Bảng chi tiết dòng hóa đơn đã chụp */}
       <Card className="gap-4 rounded-2xl shadow-xs">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -261,7 +261,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </CardContent>
       </Card>
 
-      {/* Phiếu điều chỉnh theo dữ liệu INV-02; Kế toán lập phiếu mới (ADJ-01) */}
+      {/* Phiếu điều chỉnh của hóa đơn; Kế toán lập phiếu mới */}
       <Card className="gap-4 rounded-2xl shadow-xs">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -322,7 +322,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </CardContent>
       </Card>
 
-      {/* Lịch sử thanh toán (chỉ xem theo dữ liệu INV-02) */}
+      {/* Lịch sử thanh toán (chỉ xem) */}
       <Card className="gap-4 rounded-2xl shadow-xs">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -382,7 +382,7 @@ function InvoiceDetailContent({ invoiceId, user }: { invoiceId: string; user: Us
         </CardContent>
       </Card>
 
-      {/* Phiếu hoàn tiền trả thừa theo dữ liệu INV-02; Kế toán lập phiếu mới (REF-01) */}
+      {/* Phiếu hoàn tiền trả thừa của hóa đơn; Kế toán lập phiếu mới */}
       {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
         <Card className="gap-4 rounded-2xl shadow-xs">
           <CardHeader>

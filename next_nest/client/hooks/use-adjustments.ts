@@ -12,7 +12,7 @@ export const adjustmentKeys = {
   list: (params: AdjustmentsQueryParams) => ["adjustments", "list", params] as const,
 }
 
-/** Danh sách phiếu điều chỉnh (ADJ-02). */
+/** Danh sách phiếu điều chỉnh. */
 export function useAdjustments(params: AdjustmentsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: adjustmentKeys.list(params),
@@ -44,7 +44,7 @@ function useRefreshOnConflict() {
   }
 }
 
-/** Kế toán lập phiếu điều chỉnh (ADJ-01). */
+/** Kế toán lập phiếu điều chỉnh. */
 export function useCreateAdjustment() {
   const invalidate = useInvalidateAfterAdjustment()
   const refreshOnConflict = useRefreshOnConflict()
@@ -67,7 +67,7 @@ export function useWithdrawAdjustment() {
   })
 }
 
-/** Quản lý hoặc Chủ nhà duyệt (ADJ-03) hoặc từ chối (ADJ-04) phiếu điều chỉnh. */
+/** Quản lý hoặc Chủ nhà duyệt hoặc từ chối phiếu điều chỉnh. */
 export function useDecideAdjustment() {
   const invalidate = useInvalidateAfterAdjustment()
   const refreshOnConflict = useRefreshOnConflict()

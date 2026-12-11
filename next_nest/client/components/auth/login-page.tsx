@@ -24,7 +24,7 @@ function targetAfterLogin(user: User): string {
   return next ?? homePathFor(user)
 }
 
-/** M01: màn đăng nhập (US-01). */
+/** Màn đăng nhập. */
 export function LoginPage() {
   const router = useRouter()
   const { data: currentUser, isPending } = useCurrentUser()

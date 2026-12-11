@@ -1,4 +1,4 @@
-// Mã lỗi của API (đặc tả mục 6)
+// Mã lỗi của API
 export const ERROR_CODES = {
   VALIDATION_ERROR: { status: 400, message: 'Dữ liệu không hợp lệ' },
   READ_ONLY_FIELD: { status: 400, message: 'Trường này không được sửa trực tiếp' },

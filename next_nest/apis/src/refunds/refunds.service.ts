@@ -31,7 +31,7 @@ import {
 
 const SORT_FIELDS = { refundedOn: 'x.refunded_on', amount: 'x.amount', recordedAt: 'x.recorded_at' };
 
-/** Số tiền của hóa đơn sau thao tác, trả kèm phản hồi REF-01. */
+/** Số tiền của hóa đơn sau thao tác, trả kèm phản hồi lập phiếu hoàn tiền. */
 function amountsOf(r: InvoiceRow) {
   return {
     id: r.id,
@@ -54,7 +54,7 @@ export class RefundsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  // REF-01 Lập phiếu hoàn tiền: khóa hóa đơn trả thừa (và hóa đơn được cấn trừ), số tiền tính lại ngay (trigger)
+  // Khóa hóa đơn trả thừa (và hóa đơn được cấn trừ), số tiền tính lại ngay (trigger)
   create(invoiceId: string, dto: CreateRefundDto, ctx: RequestContext, idempotencyKey?: string) {
     const offset = dto.method === RefundMethod.OFFSET;
     if (offset && dto.targetInvoiceId === undefined) {
@@ -189,7 +189,6 @@ export class RefundsService {
     );
   }
 
-  // REF-02 Danh sách phiếu hoàn tiền
   async findAll(query: FindRefundsDto) {
     const where = new WhereBuilder();
     if (query.invoiceId) where.add('f.invoice_id = ?', query.invoiceId);
@@ -212,14 +211,13 @@ export class RefundsService {
     return new Paginated(rows.map((r) => toRefund(r)), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // REF-03 Chi tiết phiếu hoàn tiền
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<RefundRow>(manager, `${REFUND_SELECT} where f.id = $1`, [id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toRefund(row);
   }
 
-  // REF-03 kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
+  // Kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
   async findDetail(id: string) {
     const refund = await this.findOne(id);
     const latest = await selectOne<RefundCancellationRow>(
@@ -309,7 +307,7 @@ export class RefundsService {
         throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
       }
 
-      // Cùng thứ tự khóa với REF-01: các hóa đơn theo id, rồi tới phiếu
+      // Cùng thứ tự khóa với lập phiếu hoàn tiền: các hóa đơn theo id, rồi tới phiếu
       const refund = await this.findOne(request.refundId, manager);
       const invoiceIds = [refund.invoiceId, refund.targetInvoice?.id].filter((x): x is string => Boolean(x)).sort();
       for (const invoiceId of invoiceIds) await lockRow(manager, 'invoices', invoiceId);

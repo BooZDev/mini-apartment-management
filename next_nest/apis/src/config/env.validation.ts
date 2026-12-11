@@ -73,7 +73,7 @@ export class EnvironmentVariables {
   @IsIn(['true', 'false'])
   SCHEDULER: 'true' | 'false' = 'true';
 
-  // US-34: off không gửi; mock chép thư vào CSDL; resend gửi thật qua Resend
+  // Giá trị off: không gửi; mock: chép thư vào CSDL; resend: gửi thật qua Resend
   @IsOptional()
   @IsIn(['off', 'mock', 'resend'])
   EMAIL_NOTIFICATIONS: 'off' | 'mock' | 'resend' = 'off';

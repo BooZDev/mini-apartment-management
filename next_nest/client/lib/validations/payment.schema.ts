@@ -2,12 +2,11 @@ import { z } from "zod"
 import { todayIsoDate } from "@/lib/format"
 
 /**
- * Thông báo bắt buộc theo test case Chương 9 (Bảng 9-8), AC-18-04 và API Spec PAY-01
- * khi chưa chọn hóa đơn hoặc chưa chọn người nộp.
+ * Thông báo khi chưa chọn hóa đơn hoặc chưa chọn người nộp.
  */
 export const INVALID_PAYMENT_MESSAGE = "Vui lòng nhập khoản nộp hợp lí!"
 
-/** Giá trị đặc biệt cho lựa chọn người nộp "Khác" (BR-28, AC-18-03). */
+/** Giá trị đặc biệt cho lựa chọn người nộp "Khác". */
 export const OTHER_PAYER_VALUE = "__OTHER__"
 
 /** Giới hạn số tiền khớp với backend CreatePaymentDto (MAX_MONEY * 10 = 10 tỷ đồng). */
@@ -29,7 +28,7 @@ export function parseMoneyInput(raw: string): number {
   return Number(cleaned)
 }
 
-/** Biểu mẫu ghi nhận thanh toán (PAY-01, BR-27..BR-30, BR-33, AC-18-01..AC-18-08). */
+/** Biểu mẫu ghi nhận thanh toán. */
 export const createPaymentSchema = z
   .object({
     invoiceId: z.string().trim().min(1, INVALID_PAYMENT_MESSAGE),

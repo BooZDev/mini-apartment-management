@@ -147,7 +147,7 @@ export class ContractsService {
     private readonly rentCycles: RentCycleService,
   ) {}
 
-  // CTR-01 Danh sách hợp đồng (không kèm người ở)
+  // Danh sách hợp đồng (không kèm người ở)
   async findAll(query: FindContractsDto) {
     const today = vnToday();
     const where = new WhereBuilder();
@@ -186,7 +186,7 @@ export class ContractsService {
     return new Paginated(data, query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // CTR-03 Chi tiết hợp đồng, người ở lọc trường theo vai trò
+  // Chi tiết hợp đồng, người ở lọc trường theo vai trò
   async findOne(id: string, user: CurrentUser) {
     return this.findView(this.dataSource.manager, id, occupantVisibility(user.roles));
   }
@@ -218,7 +218,7 @@ export class ContractsService {
     return { username: `${phone}.${suffix}` };
   }
 
-  // CTR-02 Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê (một giao dịch)
+  // Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê (một giao dịch)
   async create(dto: CreateContractDto, ctx: RequestContext, idempotencyKey?: string) {
     this.assertDistinctIdNumbers(dto);
 
@@ -331,7 +331,7 @@ export class ContractsService {
           },
         });
 
-        // Chu kỳ từ 2 tháng: lập hóa đơn tiền phòng của chu kỳ đầu chưa kết thúc tại ngày nhập (BR-26)
+        // Chu kỳ từ 2 tháng: lập hóa đơn tiền phòng của chu kỳ đầu chưa kết thúc tại ngày nhập
         let rentCycleInvoice: ReturnType<typeof toInvoiceSummary> | null = null;
         const rentCycleMonths = dto.rentCycleMonths ?? 1;
         if (rentCycleMonths >= 2) {
@@ -374,7 +374,7 @@ export class ContractsService {
     );
   }
 
-  // CTR-05 Cập nhật dịch vụ đăng ký từ một kỳ
+  // Cập nhật dịch vụ đăng ký từ một kỳ
   async updateServices(id: string, dto: UpdateServicesDto) {
     return this.dataSource.transaction(async (manager) => {
       const contract = await this.lockOpenContract(manager, id);
@@ -409,7 +409,6 @@ export class ContractsService {
     });
   }
 
-  // CTR-06 Sửa thông tin hợp đồng nhập sai
   async update(id: string, dto: UpdateContractDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const before = await this.lockOpenContract(manager, id);
@@ -500,7 +499,6 @@ export class ContractsService {
     });
   }
 
-  // CTR-07 Gia hạn hợp đồng theo phụ lục
   async renew(id: string, dto: RenewContractDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const contract = await this.lockOpenContract(manager, id);

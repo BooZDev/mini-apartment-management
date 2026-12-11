@@ -7,7 +7,7 @@ export enum CalculationMethod {
   MANUAL = 'MANUAL',
 }
 
-// Cách tính được chọn khi thêm khoản thu (CHG-02): Tiền phòng tạo sẵn, khoản phát sinh nhập ở BIL-06
+// Cách tính được chọn khi thêm khoản thu: Tiền phòng tạo sẵn, khoản phát sinh nhập riêng cho từng kỳ
 export const CREATABLE_METHODS = [
   CalculationMethod.METER,
   CalculationMethod.PER_PERSON,

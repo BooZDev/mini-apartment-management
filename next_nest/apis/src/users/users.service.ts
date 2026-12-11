@@ -149,7 +149,6 @@ export class UsersService {
     return this.toResponse(row);
   }
 
-  // USR-02 Tạo tài khoản nhân viên
   async create(dto: CreateUserDto, ctx: RequestContext) {
     const temporaryPassword = generateTemporaryPassword();
     const passwordHash = await hashPassword(temporaryPassword);
@@ -181,7 +180,6 @@ export class UsersService {
     });
   }
 
-  // USR-04 Sửa thông tin tài khoản
   async update(id: string, dto: UpdateUserDto) {
     const changes = definedOnly({ fullName: dto.fullName, phone: dto.phone, email: dto.email });
     if (Object.keys(changes).length > 0) {
@@ -191,7 +189,6 @@ export class UsersService {
     return this.findOne(id);
   }
 
-  // USR-09 Cập nhật thông tin cá nhân
   async updateProfile(user: CurrentUser, dto: UpdateProfileDto) {
     if (user.status === UserStatus.READ_ONLY) throw new AppException('TENANT_READ_ONLY');
     const changes = definedOnly({ phone: dto.phone, email: dto.email });
@@ -201,7 +198,6 @@ export class UsersService {
     return this.findOne(user.id);
   }
 
-  // USR-05 Gán lại vai trò
   async replaceRoles(id: string, dto: UpdateRolesDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       await manager.query(SYSTEM_ADMIN_LOCK);
@@ -233,7 +229,6 @@ export class UsersService {
     });
   }
 
-  // USR-06 Khóa tài khoản, USR-07 Mở khóa
   async setLocked(id: string, locked: boolean, dto: LockUserDto, ctx: RequestContext) {
     if (locked && id === ctx.user.id) throw new AppException('CANNOT_LOCK_SELF');
 
@@ -269,7 +264,6 @@ export class UsersService {
     });
   }
 
-  // USR-08 Đặt lại mật khẩu
   async resetPassword(id: string, ctx: RequestContext) {
     if (id === ctx.user.id) throw new AppException('CANNOT_RESET_SELF');
 

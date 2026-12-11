@@ -1,13 +1,13 @@
 import { api, type ApiData } from "@/lib/api"
 import type { RevenueReportQuery, RevenueReportRow } from "@/lib/types/revenue-report"
 
-/** RPT-02: Lấy báo cáo doanh thu theo tháng (`OWNER`). */
+/** Lấy báo cáo doanh thu theo tháng (`OWNER`). */
 export async function getRevenueReport(params: RevenueReportQuery): Promise<RevenueReportRow[]> {
   const res = await api.get<ApiData<RevenueReportRow[]>>("/reports/revenue", { params })
   return res.data.data
 }
 
-/** RPT-05: Xuất báo cáo doanh thu ra Excel theo khoảng tháng đang xem (`OWNER`). */
+/** Xuất báo cáo doanh thu ra Excel theo khoảng tháng đang xem (`OWNER`). */
 export async function exportRevenueReport(params: RevenueReportQuery): Promise<void> {
   const res = await api.get<Blob>("/reports/revenue/export", {
     params: { fromMonth: params.fromMonth, toMonth: params.toMonth },

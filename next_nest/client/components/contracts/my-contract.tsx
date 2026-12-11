@@ -10,7 +10,7 @@ import { formatVnDate } from "@/lib/format"
 import type { User } from "@/lib/types/auth"
 import { ContractDetailView } from "./contract-detail-view"
 
-/** TEN-06: người thuê xem hợp đồng của mình, chỉ thấy họ tên người cùng phòng. */
+/** Người thuê xem hợp đồng của mình, chỉ thấy họ tên người cùng phòng. */
 export function MyContract({ user }: { user: User }) {
   const contractQuery = useMyContract()
 

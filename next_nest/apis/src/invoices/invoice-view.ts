@@ -82,7 +82,7 @@ export function toInvoiceSummary(r: InvoiceRow) {
 }
 
 /**
- * Invoice chi tiết. Người thuê (TEN-03) chỉ thấy phiếu điều chỉnh đã duyệt và thanh toán
+ * Invoice chi tiết. Người thuê chỉ thấy phiếu điều chỉnh đã duyệt và thanh toán
  * không kèm người thu; `contractId` giới hạn trong hợp đồng của người thuê.
  */
 export async function loadInvoice(

@@ -175,7 +175,7 @@ function BillingPeriodsContent({ user }: { user: User }) {
         </div>
       </div>
 
-      {/* Tóm tắt lịch thu mặc định (SET-01) */}
+      {/* Tóm tắt lịch thu mặc định */}
       <Card className="rounded-2xl shadow-xs">
         <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -221,7 +221,7 @@ function BillingPeriodsContent({ user }: { user: User }) {
         </Alert>
       )}
 
-      {/* Bảng danh sách kỳ hóa đơn (BIL-01) */}
+      {/* Bảng danh sách kỳ hóa đơn */}
       <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
         <Table>
           <TableHeader>

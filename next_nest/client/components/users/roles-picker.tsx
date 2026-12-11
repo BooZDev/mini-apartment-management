@@ -13,7 +13,7 @@ const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
   ACCOUNTANT: "Ghi nhận thanh toán, theo dõi công nợ và các khoản chi.",
 }
 
-/** Chọn một hoặc nhiều vai trò nhân viên (US-04). */
+/** Chọn một hoặc nhiều vai trò nhân viên. */
 export function RolesPicker({
   idPrefix,
   value,

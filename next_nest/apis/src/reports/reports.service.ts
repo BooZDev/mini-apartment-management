@@ -64,7 +64,7 @@ const DEBT_SORT = {
   oldestDueDate: 'x.oldest_due_date',
 };
 
-// Doanh thu là tiền thực thu theo ngày nộp trừ tiền trả lại người thuê theo ngày hoàn (BR-39).
+// Doanh thu là tiền thực thu theo ngày nộp trừ tiền trả lại người thuê theo ngày hoàn.
 // Thanh toán CREDIT chỉ chuyển tiền đã thu sang hóa đơn khác nên không tính; thanh toán đã hủy chỉ để đối chiếu
 const REVENUE_SELECT = `
   with months as (
@@ -113,7 +113,6 @@ const REPORT_ROLES: Record<ReportType, Role[]> = {
 export class ReportsService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  // RPT-01 Công nợ
   async debts(query: DebtsQueryDto, paginate = true) {
     const where = new WhereBuilder();
     where.param(vnToday());
@@ -157,7 +156,6 @@ export class ReportsService {
     return new Paginated(data, query.page, query.pageSize, totals.rowCount, { totals });
   }
 
-  // RPT-02 Doanh thu theo tháng
   async revenue(query: MonthRangeDto) {
     assertMonthRange(query);
     const rows = await selectRows<RevenueRow>(this.dataSource.manager, REVENUE_SELECT, [
@@ -177,7 +175,6 @@ export class ReportsService {
     }));
   }
 
-  // RPT-03 Thu, chi, lợi nhuận
   async profit(query: MonthRangeDto) {
     const revenue = await this.revenue(query);
     const expenses = await selectRows<{ month: string; category_name: string; amount: number }>(
@@ -201,7 +198,7 @@ export class ReportsService {
     });
   }
 
-  // RPT-04 Lấp đầy, phòng trống, hợp đồng sắp hết hạn
+  // Lấp đầy, phòng trống, hợp đồng sắp hết hạn
   async occupancy(query: OccupancyQueryDto) {
     const today = vnToday();
     const counts = await selectOne<{ total: number; occupied: number; maintenance: number; occupants: number }>(
@@ -248,7 +245,6 @@ export class ReportsService {
     };
   }
 
-  // RPT-05 Xuất báo cáo ra Excel
   async export(type: string, rawQuery: Record<string, unknown>, user: CurrentUser) {
     if (!Object.values(ReportType).includes(type as ReportType)) throw new AppException('RESOURCE_NOT_FOUND');
     const reportType = type as ReportType;

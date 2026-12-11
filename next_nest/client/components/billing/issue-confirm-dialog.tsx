@@ -83,7 +83,7 @@ function IssueConfirmDialogContent({
   onClose: () => void
   onIssued: (result: IssueInvoicesResult) => void
 }) {
-  // Sinh Idempotency-Key mới mỗi lần mở hộp xác nhận (API Spec mục 2.7 & BIL-05)
+  // Sinh Idempotency-Key mới mỗi lần mở hộp xác nhận
   const [idempotencyKey] = useState(createIdempotencyKey)
   const [serverError, setServerError] = useState<string | null>(null)
   const issueMutation = useIssueInvoices()

@@ -34,7 +34,7 @@ import { UserStatus } from 'src/users/enums/user-status.enum';
 import { UsersController } from 'src/users/users.controller';
 import { UsersService } from 'src/users/users.service';
 
-// Đăng nhập giả: người thao tác lấy từ header, không qua JWT (giống US-04)
+// Đăng nhập giả: người thao tác lấy từ header, không qua JWT
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

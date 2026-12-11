@@ -15,7 +15,7 @@ export type AdjustmentsQueryParams = {
 
 export const ADJUSTMENT_REASON_MAX = 500
 
-/** Lập phiếu điều chỉnh (ADJ-01): số dương để cộng, số âm để giảm, khác 0. */
+/** Lập phiếu điều chỉnh: số dương để cộng, số âm để giảm, khác 0. */
 export const adjustmentSchema = z.object({
   invoiceId: z.string().min(1, "Vui lòng chọn hóa đơn"),
   amount: z

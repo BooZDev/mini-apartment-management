@@ -41,7 +41,7 @@ const BREADCRUMBS = [{ label: "Báo cáo & Thống kê" }, { label: "Công nợ 
 const DEFAULT_PAGE_SIZE = 20
 const PAGE_SIZES = [10, 20, 50, 100]
 
-/** US-22 (RPT-01): chỉ Kế toán và Chủ nhà xem được công nợ toàn tòa. */
+/** Chỉ Kế toán và Chủ nhà xem được công nợ toàn tòa. */
 export function DebtReportPageClient() {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => hasAnyRole(user.roles, ["ACCOUNTANT", "OWNER"])}>

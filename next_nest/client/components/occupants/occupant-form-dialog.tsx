@@ -68,7 +68,7 @@ function toFormValues(d: OccupantDetail): OccupantFormValues {
 }
 
 function createDefaults(contractStartDate: string | null | undefined): OccupantFormValues {
-  // OCC-02: mặc định ngày muộn hơn giữa hôm nay và ngày bắt đầu hợp đồng
+  // Mặc định ngày muộn hơn giữa hôm nay và ngày bắt đầu hợp đồng
   const today = todayIsoDate()
   return {
     ...DEFAULT_VALUES,
@@ -79,7 +79,7 @@ function createDefaults(contractStartDate: string | null | undefined): OccupantF
 const orNull = (value: string) => value.trim() || null
 const toGender = (value: OccupantFormValues["gender"]): Gender | null => (value ? value : null)
 
-/** OCC-04: chỉ gửi trường đã đổi so với hồ sơ hiện tại. */
+/** Chỉ gửi trường đã đổi so với hồ sơ hiện tại. */
 function changedFields(values: OccupantFormValues, current: OccupantDetail): UpdateOccupantPayload {
   const next: UpdateOccupantPayload = {
     fullName: values.fullName.trim(),

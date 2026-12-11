@@ -13,7 +13,6 @@ import { InvoicesService } from './invoices.service';
 export class InvoicesController {
   constructor(private readonly invoicesService: InvoicesService) {}
 
-  // INV-01 Danh sách hóa đơn
   @Get()
   @ApiOperation({
     summary: 'Danh sách hóa đơn',
@@ -23,7 +22,6 @@ export class InvoicesController {
     return this.invoicesService.findAll(query);
   }
 
-  // INV-02 Chi tiết hóa đơn
   @Get(':invoiceId')
   @ApiOperation({
     summary: 'Chi tiết hóa đơn',

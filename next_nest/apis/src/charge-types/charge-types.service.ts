@@ -72,7 +72,7 @@ export class ChargeTypesService {
     private readonly auditLogsService: AuditLogsService,
   ) {}
 
-  // CHG-01 Danh sách khoản thu kèm đơn giá hiện hành
+  // Danh sách khoản thu kèm đơn giá hiện hành
   async findAll(query: FindChargeTypesDto) {
     const where = new WhereBuilder();
     where.param(vnToday());
@@ -91,7 +91,6 @@ export class ChargeTypesService {
     return toChargeTypeResponse(row);
   }
 
-  // CHG-02 Thêm khoản thu
   async create(dto: CreateChargeTypeDto, ctx: RequestContext) {
     const isMeter = dto.calculationMethod === CalculationMethod.METER;
     if (!isMeter && dto.meterType !== undefined) {
@@ -136,7 +135,6 @@ export class ChargeTypesService {
     });
   }
 
-  // CHG-03 Sửa, ngừng dùng khoản thu
   async update(id: string, dto: UpdateChargeTypeDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'charge_types', id))) throw new AppException('RESOURCE_NOT_FOUND');
@@ -188,7 +186,6 @@ export class ChargeTypesService {
     });
   }
 
-  // CHG-04 Lịch sử đơn giá
   async findPrices(chargeTypeId: string) {
     await this.findOne(chargeTypeId);
     const rows = await selectRows<PriceRow>(
@@ -203,7 +200,6 @@ export class ChargeTypesService {
     return rows.map(toPriceResponse);
   }
 
-  // CHG-05 Thêm đơn giá có ngày hiệu lực
   async createPrice(chargeTypeId: string, dto: CreatePriceDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'charge_types', chargeTypeId))) throw new AppException('RESOURCE_NOT_FOUND');
@@ -224,7 +220,6 @@ export class ChargeTypesService {
     });
   }
 
-  // CHG-06 Xóa đơn giá chưa từng dùng
   async deletePrice(chargeTypeId: string, priceId: string, ctx: RequestContext) {
     await this.dataSource.transaction(async (manager) => {
       // Khóa khoản thu: hai người xóa cùng lúc không làm mất hết đơn giá

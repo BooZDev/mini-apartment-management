@@ -12,7 +12,6 @@ import { FindAuditLogsDto } from './dto/find-audit-logs.dto';
 export class AuditLogsController {
   constructor(private readonly auditLogsService: AuditLogsService) {}
 
-  // AUD-01 Tra cứu nhật ký
   @Get()
   @ApiOperation({
     summary: 'Tra cứu nhật ký',

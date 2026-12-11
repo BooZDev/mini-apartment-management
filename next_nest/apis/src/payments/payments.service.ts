@@ -59,7 +59,7 @@ export class PaymentsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  // PAY-01 Ghi nhận thanh toán: khóa theo hóa đơn, số còn nợ tính lại ngay (trigger)
+  // Khóa theo hóa đơn, số còn nợ tính lại ngay (trigger)
   create(dto: CreatePaymentDto, ctx: RequestContext, idempotencyKey?: string) {
     const hasOccupant = dto.payerOccupantId !== undefined;
     const hasName = dto.payerName !== undefined && dto.payerName !== '';
@@ -145,7 +145,7 @@ export class PaymentsService {
     );
   }
 
-  // PAY-02 Danh sách thanh toán; TEN-04 dùng cùng hàm với hợp đồng của người thuê
+  // Danh sách thanh toán; cổng người thuê dùng cùng hàm với hợp đồng của người thuê
   async findAll(query: FindPaymentsDto, options: { contractId?: string; hideRecordedBy?: boolean } = {}) {
     const where = new WhereBuilder();
     if (options.contractId) where.add('i.contract_id = ?', options.contractId);
@@ -173,14 +173,13 @@ export class PaymentsService {
     );
   }
 
-  // PAY-03 Chi tiết thanh toán
   async findOne(id: string, manager: EntityManager = this.dataSource.manager) {
     const row = await selectOne<PaymentRow>(manager, `${PAYMENT_SELECT} where p.id = $1`, [id]);
     if (!row) throw new AppException('RESOURCE_NOT_FOUND');
     return toPayment(row);
   }
 
-  // PAY-03 kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
+  // Kèm yêu cầu hủy gần nhất, để hộp chi tiết hiện lý do, người gửi, người duyệt
   async findDetail(id: string) {
     const payment = await this.findOne(id);
     const latest = await selectOne<CancellationRow>(
@@ -191,12 +190,11 @@ export class PaymentsService {
     return { ...payment, cancellationRequest: latest ? toCancellation(latest) : null };
   }
 
-  // PAY-04 Biên lai
   receipt(id: string) {
     return loadReceipt(this.dataSource.manager, id);
   }
 
-  // PAY-05 Gửi yêu cầu hủy: thanh toán chờ duyệt hủy vẫn được tính
+  // Thanh toán chờ duyệt hủy vẫn được tính
   requestCancellation(paymentId: string, dto: ReasonDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'payments', paymentId))) throw new AppException('RESOURCE_NOT_FOUND');
@@ -234,7 +232,6 @@ export class PaymentsService {
     });
   }
 
-  // PAY-06 Danh sách yêu cầu hủy
   async findCancellations(query: FindCancellationRequestsDto) {
     const where = new WhereBuilder();
     if (query.status) where.add('c.status = ?', query.status);
@@ -249,12 +246,12 @@ export class PaymentsService {
     return new Paginated(rows.map(toCancellation), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // PAY-07 Duyệt hủy: thanh toán CANCELLED, hóa đơn tính lại số còn nợ
+  // Thanh toán CANCELLED, hóa đơn tính lại số còn nợ
   approveCancellation(id: string, dto: ApproveDto, ctx: RequestContext) {
     return this.decideCancellation(id, 'APPROVED', dto.note ?? null, ctx);
   }
 
-  // PAY-08 Từ chối hủy: thanh toán trở về VALID
+  // Thanh toán trở về VALID
   rejectCancellation(id: string, dto: RejectDto, ctx: RequestContext) {
     return this.decideCancellation(id, 'REJECTED', dto.note, ctx);
   }

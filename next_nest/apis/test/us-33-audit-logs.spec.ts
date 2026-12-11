@@ -290,7 +290,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
   const toQuery = (raw: Record<string, unknown> = {}) =>
     plainToInstance(FindAuditLogsDto, raw);
 
-  // AC-33-01
   it('AC-33-01: trả 8 mục từ AL-08 đến AL-01 (mới nhất trước) và meta mặc định', async () => {
     const res = await controller.findAll(toQuery());
 
@@ -312,7 +311,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     });
   });
 
-  // AC-33-02
   it('AC-33-02: lọc khoảng ngày theo giờ VN (bao gồm cả toDate)', async () => {
     const a = await controller.findAll(
       toQuery({ fromDate: '2026-11-11', toDate: '2026-11-12' }),
@@ -336,7 +334,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(e.data.map((x) => x.id)).toEqual(['AL-02', 'AL-01']);
   });
 
-  // AC-33-03
   it('AC-33-03: lọc theo actorId, action, entityType, entityId và kết hợp AND', async () => {
     expect(
       (await controller.findAll(toQuery({ actorId: UUID_QL }))).data.map((x) => x.id),
@@ -367,7 +364,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     ).toEqual(['AL-02', 'AL-01']);
   });
 
-  // AC-33-04
   it('AC-33-04: lọc PERSONAL_DATA_VIEWED và PERSONAL_DATA_EXPORTED', async () => {
     const viewed = await controller.findAll(
       toQuery({ action: 'PERSONAL_DATA_VIEWED' }),
@@ -390,7 +386,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     });
   });
 
-  // AC-33-05
   it('AC-33-05: thao tác tiền ghi kèm actor, summary và after', async () => {
     const al01 = (
       await controller.findAll(toQuery({ action: 'PAYMENT_CREATED' }))
@@ -401,7 +396,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(al01.after).toEqual({ amount: 2_000_000, invoiceCode: 'HD-202611-P101' });
   });
 
-  // AC-33-06
   it('AC-33-06: tác vụ hệ thống có actor.id = null, username = he-thong, fullName = Hệ thống', async () => {
     const sysRes = await controller.findAll(
       toQuery({ action: 'RENT_CYCLE_INVOICE_ISSUED' }),
@@ -413,7 +407,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     });
   });
 
-  // AC-33-07
   it('AC-33-07: không có kết quả trả 200, data = [] và totalItems = 0', async () => {
     const res = await controller.findAll(
       toQuery({ fromDate: '2026-12-01', toDate: '2026-12-06' }),
@@ -422,7 +415,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(res.meta.totalItems).toBe(0);
   });
 
-  // AC-33-08
   it('AC-33-08: phân trang pageSize = 3 qua 3 trang và pageSize = 100 trả đủ 8 mục', async () => {
     const p1 = await controller.findAll(toQuery({ pageSize: 3, page: 1 }));
     const p2 = await controller.findAll(toQuery({ pageSize: 3, page: 2 }));
@@ -437,7 +429,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(p100.data).toHaveLength(8);
   });
 
-  // AC-33-09
   it('AC-33-09: tham số không hợp lệ bị validate lỗi (fromDate, toDate < fromDate, UUID, action, entityType, page, pageSize)', async () => {
     const invalidCases: Record<string, unknown>[] = [
       { fromDate: '2026-13-01' },
@@ -456,7 +447,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     }
   });
 
-  // AC-33-10
   it('AC-33-10: chỉ OWNER mới qua RoleGuard; MANAGER, ACCOUNTANT, TENANT bị từ chối', () => {
     expect(guard.canActivate(makeRoleCtx([Role.OWNER]))).toBe(true);
     expect(guard.canActivate(makeRoleCtx([Role.MANAGER, Role.OWNER]))).toBe(true);
@@ -465,7 +455,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(() => guard.canActivate(makeRoleCtx([Role.TENANT]))).toThrow(AppException);
   });
 
-  // AC-33-11
   it('AC-33-11: AuditLogsController không expose POST, PUT, PATCH, DELETE', () => {
     const proto = AuditLogsController.prototype as unknown as Record<string, unknown>;
     expect(proto.create).toBeUndefined();
@@ -475,7 +464,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(proto.delete).toBeUndefined();
   });
 
-  // AC-33-12
   it('AC-33-12: tên người thao tác giữ nguyên theo snapshot lúc ghi', async () => {
     const al03 = (
       await controller.findAll(toQuery({ action: 'PERSONAL_DATA_VIEWED' }))
@@ -484,7 +472,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     expect(al03.actor.fullName).toBe('Quản Lý 01');
   });
 
-  // AC-33-13
   it('AC-33-13: không có CCCD hay mật khẩu trong before, after, summary', async () => {
     const all = await controller.findAll(toQuery({ pageSize: 100 }));
     for (const item of all.data) {
@@ -497,7 +484,6 @@ describe('US-33: Chủ nhà xem nhật ký (AC-33-01 đến AC-33-14)', () => {
     }
   });
 
-  // AC-33-14
   it('AC-33-14: log ghi trong giao dịch; lỗi rollback không để lại log; xem nhật ký không sinh log mới', async () => {
     const ctx: RequestContext = {
       requestId: 'req-tx-1',

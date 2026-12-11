@@ -56,7 +56,6 @@ export class OccupantChangeDto {
   moveOutDate?: string;
 }
 
-// TEN-07 Gửi yêu cầu
 export class CreateTenantRequestDto {
   @ApiProperty({ description: 'Loại yêu cầu', enum: RequestType })
   @IsNotEmpty({ message: 'Chưa chọn loại yêu cầu' })
@@ -110,7 +109,6 @@ export class ResponseNoteDto {
   responseNote?: string | null;
 }
 
-// REQ-05 Cập nhật trạng thái yêu cầu sửa chữa
 export class UpdateMaintenanceStatusDto extends ResponseNoteDto {
   @ApiProperty({ description: 'Trạng thái mới', enum: MaintenanceStatus })
   @IsNotEmpty({ message: 'Chưa chọn trạng thái' })

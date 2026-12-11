@@ -8,7 +8,7 @@ const R = (n: number) => `00000000-0000-4000-8000-0000000002${String(n).padStart
 const O = (n: number) => `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`;
 const C = (n: number) => `00000000-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`;
 
-// TC-26-03: ba hợp đồng hết hạn hôm nay, sau 30 ngày, sau 31 ngày (tính theo ngày chạy test)
+// Ba hợp đồng hết hạn hôm nay, sau 30 ngày, sau 31 ngày (tính theo ngày chạy test)
 const T = vnToday();
 const d = (offset: number) => addDays(T, offset);
 

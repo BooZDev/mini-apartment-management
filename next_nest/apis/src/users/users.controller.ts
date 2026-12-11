@@ -18,7 +18,6 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  // USR-01 Danh sách tài khoản
   @Get()
   @ApiOperation({
     summary: 'Danh sách tài khoản',
@@ -28,7 +27,6 @@ export class UsersController {
     return this.usersService.findAll(query);
   }
 
-  // USR-02 Tạo tài khoản nhân viên
   @Post()
   @ApiOperation({
     summary: 'Tạo tài khoản nhân viên',
@@ -40,7 +38,6 @@ export class UsersController {
     return this.usersService.create(dto, ctx);
   }
 
-  // USR-03 Chi tiết tài khoản
   @Get(':userId')
   @ApiOperation({ summary: 'Chi tiết tài khoản', description: 'USR-03. Cần quyền SYSTEM_ADMIN' })
   @ApiParam({ name: 'userId', description: 'ID tài khoản' })
@@ -48,7 +45,6 @@ export class UsersController {
     return this.usersService.findOne(userId);
   }
 
-  // USR-04 Sửa thông tin tài khoản
   @Patch(':userId')
   @ApiOperation({
     summary: 'Sửa thông tin tài khoản',
@@ -60,7 +56,6 @@ export class UsersController {
     return this.usersService.update(userId, dto);
   }
 
-  // USR-05 Gán lại vai trò
   @Put(':userId/roles')
   @ApiOperation({
     summary: 'Gán lại vai trò',
@@ -77,7 +72,6 @@ export class UsersController {
     return this.usersService.replaceRoles(userId, dto, ctx);
   }
 
-  // USR-06 Khóa tài khoản
   @Post(':userId/lock')
   @HttpCode(200)
   @ApiOperation({
@@ -94,7 +88,6 @@ export class UsersController {
     return this.usersService.setLocked(userId, true, dto, ctx);
   }
 
-  // USR-07 Mở khóa tài khoản
   @Post(':userId/unlock')
   @HttpCode(200)
   @ApiOperation({ summary: 'Mở khóa tài khoản', description: 'USR-07. Cần quyền SYSTEM_ADMIN' })
@@ -108,7 +101,6 @@ export class UsersController {
     return this.usersService.setLocked(userId, false, dto, ctx);
   }
 
-  // USR-08 Đặt lại mật khẩu
   @Roles(Role.MANAGER, Role.SYSTEM_ADMIN)
   @Post(':userId/reset-password')
   @HttpCode(200)

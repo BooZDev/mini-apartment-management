@@ -84,7 +84,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </Button>
       </div>
 
-      {/* Tiêu đề hóa đơn (M18) */}
+      {/* Tiêu đề hóa đơn */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +104,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </div>
       </div>
 
-      {/* 4 thẻ tóm tắt công nợ (M18) */}
+      {/* 4 thẻ tóm tắt công nợ */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
@@ -163,7 +163,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </Card>
       </div>
 
-      {/* Bảng kê chi tiết các khoản thu (M18) */}
+      {/* Bảng kê chi tiết các khoản thu */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
@@ -236,7 +236,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Lịch sử thanh toán của hóa đơn (M18) */}
+      {/* Lịch sử thanh toán của hóa đơn */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
@@ -305,7 +305,7 @@ function TenantInvoiceDetailWorkspace({ invoiceId }: { invoiceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Phiếu hoàn tiền trả thừa của hóa đơn (TEN-03, không có người lập phiếu) */}
+      {/* Phiếu hoàn tiền trả thừa của hóa đơn (không có người lập phiếu) */}
       {(invoice.refunds.length > 0 || invoice.refundDue > 0) && (
         <Card>
           <CardHeader className="pb-3">

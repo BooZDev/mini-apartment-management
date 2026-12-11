@@ -33,7 +33,7 @@ export class SchedulerService {
       // Lập hóa đơn tiền phòng các chu kỳ đến hạn trước, để thông báo sắp đến hạn tính cả hóa đơn mới
       const cycles = await this.rentCycles.issueDue(today);
       const notified = await this.notifyInvoices(today);
-      // BR-37: ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm
+      // Ẩn dữ liệu cá nhân của người đã rời đi đủ 1 năm
       const retention = await this.retention.anonymizeDue(today);
       await this.cleanup();
       this.logger.log(

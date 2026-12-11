@@ -24,8 +24,8 @@ import type { CancellationRequest } from "@/lib/types/payments"
 const NOTE_MAX = 500
 
 /**
- * PAY-07 duyệt hủy (hỏi xác nhận vì không hoàn tác được, ghi chú không bắt buộc)
- * và PAY-08 từ chối hủy (bắt buộc lý do).
+ * Duyệt hủy (hỏi xác nhận vì không hoàn tác được, ghi chú không bắt buộc)
+ * và từ chối hủy (bắt buộc lý do).
  */
 export function CancellationDecisionDialog({
   open,

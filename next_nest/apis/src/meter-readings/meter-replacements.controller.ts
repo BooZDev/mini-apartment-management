@@ -14,7 +14,6 @@ import { MeterReplacementsService } from './meter-replacements.service';
 export class MeterReplacementsController {
   constructor(private readonly meterReplacementsService: MeterReplacementsService) {}
 
-  // MTR-03 Lập phiếu thay công tơ
   @Roles(Role.MANAGER)
   @Post()
   @ApiOperation({
@@ -27,7 +26,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.create(dto, ctx);
   }
 
-  // MTR-04 Danh sách phiếu thay công tơ
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({
@@ -38,7 +36,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.findAll(query);
   }
 
-  // MTR-05 Duyệt phiếu thay công tơ
   @Roles(Role.OWNER)
   @Post(':replacementId/approve')
   @HttpCode(200)
@@ -57,7 +54,6 @@ export class MeterReplacementsController {
     return this.meterReplacementsService.approve(replacementId, dto, ctx);
   }
 
-  // MTR-06 Từ chối phiếu thay công tơ
   @Roles(Role.OWNER)
   @Post(':replacementId/reject')
   @HttpCode(200)

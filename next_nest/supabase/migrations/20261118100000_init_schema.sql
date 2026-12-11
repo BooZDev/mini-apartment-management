@@ -17,7 +17,7 @@ stable
 set search_path = ''
 as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date $$;
 
--- E01, E02: tài khoản, vai trò
+-- Tài khoản, vai trò
 create table public.users (
   id                    uuid primary key default gen_random_uuid(),
   username              varchar(50)  not null,
@@ -38,7 +38,7 @@ create table public.users (
   constraint users_status_check    check (status in ('ACTIVE', 'LOCKED')),
   constraint users_session_version check (session_version >= 0)
 );
--- UK-01 -> USERNAME_TAKEN
+-- Vi phạm thì báo USERNAME_TAKEN
 create unique index users_username_uk on public.users (lower(username));
 
 create table public.user_roles (
@@ -50,7 +50,7 @@ create table public.user_roles (
   constraint user_roles_role_check check (role in ('SYSTEM_ADMIN', 'OWNER', 'MANAGER', 'ACCOUNTANT', 'TENANT'))
 );
 
--- E03: cấu hình tòa nhà (một dòng duy nhất)
+-- Cấu hình tòa nhà (một dòng duy nhất)
 create table public.building_settings (
   id                         smallint     primary key default 1,
   building_name              varchar(100) not null default 'ASHES',
@@ -61,14 +61,13 @@ create table public.building_settings (
   rounding_mode              varchar(20)  not null default 'NEAREST',
   updated_by                 uuid         references public.users (id),
   updated_at                 timestamptz  not null default now(),
-  -- CK-01
   constraint building_settings_single_row  check (id = 1),
   constraint building_settings_billing_day check (default_billing_day between 1 and 31),
   constraint building_settings_term_days   check (default_payment_term_days between 0 and 60),
   constraint building_settings_rounding    check (rounding_unit = 1000 and rounding_mode = 'NEAREST')
 );
 
--- E04: phòng
+-- Phòng
 create table public.rooms (
   id                    uuid          primary key default gen_random_uuid(),
   code                  varchar(20)   not null,
@@ -80,15 +79,14 @@ create table public.rooms (
   created_at            timestamptz   not null default now(),
   updated_at            timestamptz   not null default now(),
   constraint rooms_code_format   check (code ~ '^[A-Za-z0-9-]{1,20}$'),
-  -- CK-02
   constraint rooms_floor_range   check (floor between 0 and 100),
   constraint rooms_area_range    check (area_m2 > 0 and area_m2 <= 1000),
   constraint rooms_listed_price  check (listed_price >= 0)
 );
--- UK-02 -> ROOM_CODE_TAKEN
+-- Vi phạm thì báo ROOM_CODE_TAKEN
 create unique index rooms_code_uk on public.rooms (upper(code));
 
--- E05: người ở
+-- Người ở
 create table public.occupants (
   id                             uuid         primary key default gen_random_uuid(),
   full_name                      varchar(100) not null,
@@ -111,7 +109,6 @@ create table public.occupants (
   constraint occupants_phone_format   check (phone is null or phone ~ '^0[0-9]{9}$'),
   constraint occupants_email_format   check (email is null or email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
   constraint occupants_residence_chk  check (residence_registration_status in ('NOT_REGISTERED', 'REGISTERED')),
-  -- CK-03
   constraint occupants_required_info  check (
     (not is_anonymized and date_of_birth is not null and hometown is not null and id_number is not null)
     or (is_anonymized and anonymized_at is not null)
@@ -119,7 +116,7 @@ create table public.occupants (
 );
 create index occupants_id_number_idx on public.occupants (id_number) where id_number is not null;
 
--- E06: hợp đồng, gia hạn
+-- Hợp đồng, gia hạn
 create table public.contracts (
   id                           uuid        primary key default gen_random_uuid(),
   room_id                      uuid        not null references public.rooms (id) on delete restrict,
@@ -144,7 +141,6 @@ create table public.contracts (
   updated_at                   timestamptz not null default now(),
   constraint contracts_number_len     check (contract_number is null or char_length(btrim(contract_number)) between 1 and 50),
   constraint contracts_signed_on      check (signed_on <= public.vn_today()),
-  -- CK-04
   constraint contracts_end_after_start check (end_date > start_date),
   constraint contracts_monthly_rent    check (monthly_rent > 0),
   constraint contracts_deposit         check (deposit >= 0),
@@ -159,7 +155,7 @@ create table public.contracts (
   constraint contracts_final_water     check (final_water_reading is null
                                               or final_water_reading >= coalesce(initial_water_reading, 0)),
   constraint contracts_deposit_refund  check (deposit_refund_amount is null or deposit_refund_amount between 0 and deposit),
-  -- IR-01 -> CONTRACT_PERIOD_OVERLAP; hủy trước khi vào ở (ended_on < start_date) không chiếm khoảng nào
+  -- Vi phạm thì báo CONTRACT_PERIOD_OVERLAP; hủy trước khi vào ở (ended_on < start_date) không chiếm khoảng nào
   constraint contracts_period_overlap exclude using gist (
     room_id with =,
     (case
@@ -168,7 +164,7 @@ create table public.contracts (
      end) with &&
   )
 );
--- UK-13 -> CONTRACT_NUMBER_TAKEN
+-- Vi phạm thì báo CONTRACT_NUMBER_TAKEN
 create unique index contracts_contract_number_uk on public.contracts (contract_number) where contract_number is not null;
 create index contracts_room_idx on public.contracts (room_id);
 create index contracts_tenant_user_idx on public.contracts (tenant_user_id);
@@ -194,7 +190,7 @@ create table public.contract_renewals (
 );
 create index contract_renewals_contract_idx on public.contract_renewals (contract_id, effective_from);
 
--- E07: người ở theo hợp đồng
+-- Người ở theo hợp đồng
 create table public.contract_occupants (
   id                       uuid        primary key default gen_random_uuid(),
   contract_id              uuid        not null references public.contracts (id) on delete restrict,
@@ -204,15 +200,14 @@ create table public.contract_occupants (
   move_in_date             date        not null,
   move_out_date            date,
   note                     text,
-  -- CK-05
   constraint contract_occupants_dates check (move_out_date is null or move_out_date >= move_in_date)
 );
--- UK-11: mỗi hợp đồng đúng một người đứng tên
+-- Mỗi hợp đồng đúng một người đứng tên
 create unique index contract_occupants_primary_uk on public.contract_occupants (contract_id) where is_primary;
 create index contract_occupants_contract_idx on public.contract_occupants (contract_id);
 create index contract_occupants_occupant_idx on public.contract_occupants (occupant_id);
 
--- E08, E09, E10: khoản thu, đơn giá, dịch vụ đăng ký
+-- Khoản thu, đơn giá, dịch vụ đăng ký
 create table public.charge_types (
   id                  uuid        primary key default gen_random_uuid(),
   name                varchar(50) not null,
@@ -223,17 +218,16 @@ create table public.charge_types (
   is_active           boolean     not null default true,
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now(),
-  -- CK-06
   constraint charge_types_name_len   check (char_length(btrim(name)) between 1 and 50),
   constraint charge_types_method     check (calculation_method in ('CONTRACT_RENT', 'METER', 'PER_PERSON', 'PER_ROOM', 'PER_VEHICLE', 'MANUAL')),
   constraint charge_types_meter_type check (meter_type is null or meter_type in ('ELECTRICITY', 'WATER')),
   constraint charge_types_meter_iff  check ((calculation_method = 'METER') = (meter_type is not null))
 );
--- UK-03 -> CHARGE_NAME_TAKEN
+-- Vi phạm thì báo CHARGE_NAME_TAKEN
 create unique index charge_types_name_uk on public.charge_types (lower(name));
--- UK-05 -> METER_TYPE_IN_USE: mỗi loại công tơ chỉ một khoản thu đang dùng
+-- Vi phạm thì báo METER_TYPE_IN_USE: mỗi loại công tơ chỉ một khoản thu đang dùng
 create unique index charge_types_active_meter_uk on public.charge_types (meter_type) where calculation_method = 'METER' and is_active;
--- UK-14: chỉ một khoản "Tiền phòng" của hệ thống
+-- Chỉ một khoản "Tiền phòng" của hệ thống
 create unique index charge_types_contract_rent_uk on public.charge_types (calculation_method) where calculation_method = 'CONTRACT_RENT';
 
 create table public.charge_prices (
@@ -244,10 +238,9 @@ create table public.charge_prices (
   is_used         boolean     not null default false,
   created_by      uuid        not null references public.users (id),
   created_at      timestamptz not null default now(),
-  -- CK-07
   constraint charge_prices_unit_price check (unit_price between 0 and 1000000000)
 );
--- UK-04 -> PRICE_EFFECTIVE_DATE_TAKEN
+-- Vi phạm thì báo PRICE_EFFECTIVE_DATE_TAKEN
 create unique index charge_prices_type_effective_uk on public.charge_prices (charge_type_id, effective_from);
 
 create table public.contract_services (
@@ -260,13 +253,12 @@ create table public.contract_services (
   updated_at      timestamptz not null default now(),
   constraint contract_services_from_fmt check (from_period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
   constraint contract_services_to_fmt   check (to_period is null or to_period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
-  -- CK-08
   constraint contract_services_quantity check (quantity >= 1),
   constraint contract_services_range    check (to_period is null or to_period >= from_period)
 );
 create index contract_services_contract_idx on public.contract_services (contract_id);
 
--- E11: chỉ số công tơ
+-- Chỉ số công tơ
 create table public.meter_readings (
   id                uuid        primary key default gen_random_uuid(),
   room_id           uuid        not null references public.rooms (id) on delete restrict,
@@ -274,7 +266,7 @@ create table public.meter_readings (
   period            char(7)     not null,
   previous_reading  integer     not null,
   current_reading   integer     not null,
-  -- CK-09: luôn bằng current_reading - previous_reading (cột sinh tự động)
+  -- Luôn bằng current_reading - previous_reading (cột sinh tự động)
   consumption       integer     generated always as (current_reading - previous_reading) stored,
   is_locked         boolean     not null default false,
   recorded_by       uuid        not null references public.users (id),
@@ -284,11 +276,10 @@ create table public.meter_readings (
   constraint meter_readings_previous check (previous_reading >= 0),
   constraint meter_readings_current  check (current_reading >= previous_reading)
 );
--- UK-06
 create unique index meter_readings_room_type_period_uk on public.meter_readings (room_id, meter_type, period);
 create index meter_readings_period_idx on public.meter_readings (period);
 
--- E12: kỳ hóa đơn, khoản phát sinh
+-- Kỳ hóa đơn, khoản phát sinh
 create table public.billing_periods (
   id            uuid        primary key default gen_random_uuid(),
   period        char(7)     not null,
@@ -296,11 +287,10 @@ create table public.billing_periods (
   due_date      date        not null,
   created_by    uuid        not null references public.users (id),
   created_at    timestamptz not null default now(),
-  -- CK-10
   constraint billing_periods_period_fmt check (period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
   constraint billing_periods_due        check (due_date >= billing_date)
 );
--- UK-07 -> PERIOD_ALREADY_EXISTS
+-- Vi phạm thì báo PERIOD_ALREADY_EXISTS
 create unique index billing_periods_period_uk on public.billing_periods (period);
 
 create table public.extra_charges (
@@ -313,13 +303,12 @@ create table public.extra_charges (
   note         text,
   created_by   uuid         not null references public.users (id),
   created_at   timestamptz  not null default now(),
-  -- CK-11
   constraint extra_charges_amount      check (amount > 0),
   constraint extra_charges_description check (char_length(btrim(description)) between 1 and 100)
 );
 create index extra_charges_period_room_idx on public.extra_charges (period_id, room_id);
 
--- E13, E14, E15: hóa đơn, dòng hóa đơn, phiếu điều chỉnh
+-- Hóa đơn, dòng hóa đơn, phiếu điều chỉnh
 -- MONTHLY: hóa đơn tháng, gắn kỳ. SETTLEMENT: hóa đơn thanh lý, không gắn kỳ.
 -- adjustment_total, amount_due, paid_amount, balance, status do trigger tự tính.
 create table public.invoices (
@@ -345,7 +334,6 @@ create table public.invoices (
   constraint invoices_due_date check (due_date >= billing_date),
   constraint invoices_type     check (invoice_type in ('MONTHLY', 'SETTLEMENT')),
   constraint invoices_type_period check ((invoice_type = 'MONTHLY') = (period_id is not null)),
-  -- CK-12
   constraint invoices_subtotal     check (subtotal >= 0),
   constraint invoices_rounding     check (rounding_amount between -499 and 500),
   constraint invoices_total        check (total_amount = subtotal + rounding_amount
@@ -359,11 +347,10 @@ create table public.invoices (
                                                         when paid_amount > 0 then 'PARTIALLY_PAID'
                                                         else 'UNPAID' end)
 );
--- UK-09
 create unique index invoices_code_uk on public.invoices (code);
--- UK-08 -> phòng đã có hóa đơn tháng trong kỳ (ALREADY_ISSUED ở BIL-05)
+-- Phòng đã có hóa đơn tháng trong kỳ (phát hành báo ALREADY_ISSUED)
 create unique index invoices_room_period_uk on public.invoices (room_id, period_id) where invoice_type = 'MONTHLY';
--- UK-15 -> mỗi hợp đồng tối đa một hóa đơn thanh lý
+-- Mỗi hợp đồng tối đa một hóa đơn thanh lý
 create unique index invoices_settlement_uk on public.invoices (contract_id) where invoice_type = 'SETTLEMENT';
 create index invoices_contract_idx on public.invoices (contract_id);
 create index invoices_period_idx on public.invoices (period_id);
@@ -386,7 +373,6 @@ create table public.invoice_lines (
   sort_order          smallint     not null default 0,
   constraint invoice_lines_method   check (calculation_method in ('CONTRACT_RENT', 'METER', 'PER_PERSON', 'PER_ROOM', 'PER_VEHICLE', 'MANUAL')),
   constraint invoice_lines_manual   check ((calculation_method = 'MANUAL') = (charge_type_id is null)),
-  -- CK-13
   constraint invoice_lines_values   check (quantity >= 0 and unit_price >= 0 and amount >= 0),
   constraint invoice_lines_days     check ((days_charged is null) = (days_in_period is null)
                                            and (days_in_period is null or days_in_period between 28 and 31)
@@ -416,7 +402,6 @@ create table public.invoice_adjustments (
   decided_by     uuid        references public.users (id),
   decided_at     timestamptz,
   decision_note  text,
-  -- CK-14
   constraint invoice_adjustments_amount  check (amount <> 0 and abs(amount) <= 1000000000),
   constraint invoice_adjustments_reason  check (char_length(btrim(reason)) between 5 and 500),
   constraint invoice_adjustments_status  check (status in ('PENDING', 'APPROVED', 'REJECTED')),
@@ -427,7 +412,7 @@ create table public.invoice_adjustments (
 create index invoice_adjustments_invoice_idx on public.invoice_adjustments (invoice_id);
 create index invoice_adjustments_pending_idx on public.invoice_adjustments (requested_at) where status = 'PENDING';
 
--- E16: thanh toán, yêu cầu hủy thanh toán
+-- Thanh toán, yêu cầu hủy thanh toán
 create table public.payments (
   id                 uuid         primary key default gen_random_uuid(),
   receipt_number     varchar(30)  not null,
@@ -444,7 +429,6 @@ create table public.payments (
   recorded_at        timestamptz  not null default now(),
   cancelled_at       timestamptz,
   cancel_reason      text,
-  -- CK-15
   constraint payments_amount      check (amount > 0),
   constraint payments_payer_name  check (char_length(btrim(payer_name)) between 1 and 100),
   -- DEPOSIT: cấn trừ tiền cọc khi thanh lý hợp đồng
@@ -452,10 +436,8 @@ create table public.payments (
   constraint payments_status      check (status in ('VALID', 'PENDING_CANCELLATION', 'CANCELLED')),
   constraint payments_cancelled   check ((status = 'CANCELLED') = (cancelled_at is not null)
                                          and (status <> 'CANCELLED' or cancel_reason is not null)),
-  -- IR-09
   constraint payments_paid_on     check (paid_on <= public.vn_today())
 );
--- UK-10
 create unique index payments_receipt_number_uk on public.payments (receipt_number);
 create index payments_invoice_idx on public.payments (invoice_id);
 create index payments_paid_on_idx on public.payments (paid_on);
@@ -470,17 +452,16 @@ create table public.payment_cancellation_requests (
   decided_by     uuid        references public.users (id),
   decided_at     timestamptz,
   decision_note  text,
-  -- CK-16
   constraint pcr_reason  check (char_length(btrim(reason)) between 5 and 500),
   constraint pcr_status  check (status in ('PENDING', 'APPROVED', 'REJECTED')),
   constraint pcr_decided check ((status = 'PENDING') = (decided_by is null and decided_at is null)),
   constraint pcr_no_self check (status <> 'APPROVED' or decided_by <> requested_by),
   constraint pcr_note    check (status <> 'REJECTED' or char_length(btrim(coalesce(decision_note, ''))) > 0)
 );
--- UK-12 -> CANCELLATION_ALREADY_PENDING
+-- Vi phạm thì báo CANCELLATION_ALREADY_PENDING
 create unique index payment_cancellation_requests_pending_uk on public.payment_cancellation_requests (payment_id) where status = 'PENDING';
 
--- E17: yêu cầu của người thuê
+-- Yêu cầu của người thuê
 create table public.tenant_requests (
   id                      uuid         primary key default gen_random_uuid(),
   type                    varchar(25)  not null,
@@ -526,7 +507,7 @@ create table public.tenant_requests (
 create index tenant_requests_contract_idx on public.tenant_requests (contract_id);
 create index tenant_requests_status_idx on public.tenant_requests (type, status);
 
--- E18: loại chi, khoản chi
+-- Loại chi, khoản chi
 create table public.expense_categories (
   id          uuid        primary key default gen_random_uuid(),
   name        varchar(50) not null,
@@ -545,14 +526,12 @@ create table public.expenses (
   description  text,
   recorded_by  uuid        not null references public.users (id),
   recorded_at  timestamptz not null default now(),
-  -- CK-17
   constraint expenses_amount   check (amount > 0),
-  -- IR-09
   constraint expenses_spent_on check (spent_on <= public.vn_today())
 );
 create index expenses_spent_on_idx on public.expenses (spent_on);
 
--- E19: thông báo
+-- Thông báo
 create table public.notifications (
   id            uuid         primary key default gen_random_uuid(),
   user_id       uuid         not null references public.users (id) on delete cascade,
@@ -570,10 +549,10 @@ create table public.notifications (
   constraint notifications_read    check (not is_read or read_at is not null)
 );
 create index notifications_user_idx on public.notifications (user_id, is_read, created_at desc);
--- UK-16: mỗi (hóa đơn, loại thông báo) chỉ một thông báo, kể cả khi tác vụ định kỳ chạy lại
+-- Mỗi (hóa đơn, loại thông báo) chỉ một thông báo, kể cả khi tác vụ định kỳ chạy lại
 create unique index notifications_invoice_type_uk on public.notifications (related_id, type) where related_type = 'INVOICE';
 
--- E20: nhật ký
+-- Nhật ký
 create table public.audit_logs (
   id               uuid         primary key default gen_random_uuid(),
   occurred_at      timestamptz  not null default now(),

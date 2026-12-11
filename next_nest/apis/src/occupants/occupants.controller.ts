@@ -20,7 +20,6 @@ import { OccupantsService } from './occupants.service';
 export class OccupantsController {
   constructor(private readonly occupantsService: OccupantsService) {}
 
-  // OCC-01 Danh sách người ở của phòng
   @Roles(Role.MANAGER, Role.ACCOUNTANT)
   @Get('rooms/:roomId/occupants')
   @ApiOperation({
@@ -37,7 +36,6 @@ export class OccupantsController {
     return this.occupantsService.findByRoom(roomId, query, user);
   }
 
-  // OCC-02 Thêm người ở
   @Post('rooms/:roomId/occupants')
   @ApiOperation({ summary: 'Thêm người ở', description: 'OCC-02. Cần quyền MANAGER' })
   @ApiParam({ name: 'roomId', description: 'ID phòng' })
@@ -50,7 +48,7 @@ export class OccupantsController {
     return this.occupantsService.create(roomId, dto, ctx);
   }
 
-  // OCC-06 Xuất danh sách người ở (khai báo trước :occupantId)
+  // Xuất danh sách người ở (khai báo trước :occupantId)
   @Get('occupants/export')
   @ApiOperation({
     summary: 'Xuất danh sách người ở ra Excel',
@@ -61,7 +59,6 @@ export class OccupantsController {
     return this.occupantsService.export(query, ctx);
   }
 
-  // OCC-03 Chi tiết người ở
   @Get('occupants/:occupantId')
   @ApiOperation({
     summary: 'Chi tiết người ở (có CCCD)',
@@ -72,7 +69,6 @@ export class OccupantsController {
     return this.occupantsService.findOne(occupantId, ctx);
   }
 
-  // OCC-04 Sửa người ở
   @Patch('occupants/:occupantId')
   @ApiOperation({
     summary: 'Sửa người ở, tình trạng tạm trú',
@@ -88,7 +84,6 @@ export class OccupantsController {
     return this.occupantsService.update(occupantId, dto, ctx);
   }
 
-  // OCC-05 Ghi nhận người rời đi
   @Post('occupants/:occupantId/move-out')
   @HttpCode(200)
   @ApiOperation({

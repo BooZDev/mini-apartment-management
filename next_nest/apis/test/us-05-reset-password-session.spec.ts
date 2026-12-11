@@ -16,8 +16,8 @@ const FORBIDDEN = { code: 'FORBIDDEN', message: 'Bạn không có quyền thực
 const resetPath = (userId: string) => `/api/v1/users/${userId}/reset-password`;
 
 /**
- * TC-05-01 đến TC-05-10 trên phiên đăng nhập thật (cookie, JWT, phiên trong CSDL). TC-05-11 đến TC-05-13 ở
- * us-05-reset-password.spec.ts. Các test chạy theo thứ tự của tc-05: TC-05-10 đếm nhật ký của các test trước.
+ * Đặt lại mật khẩu trên phiên đăng nhập thật (cookie, JWT, phiên trong CSDL); các ca còn lại ở
+ * us-05-reset-password.spec.ts. Các test chạy theo thứ tự trong file: TC-05-10 đếm nhật ký của các test trước.
  */
 describe('US-05: đặt lại mật khẩu, đăng nhập và phiên thật (PGlite)', () => {
   let t: AuthApp;

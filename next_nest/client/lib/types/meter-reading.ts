@@ -5,7 +5,7 @@ export const METER_UNITS: Record<MeterType, string> = { ELECTRICITY: "kWh", WATE
 
 export type MeterReplacementStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN"
 
-/** Phiếu thay công tơ đầy đủ (MTR-03 đến MTR-06). */
+/** Phiếu thay công tơ đầy đủ. */
 export type MeterReplacementRecord = {
   id: string
   roomId: string

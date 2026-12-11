@@ -67,7 +67,7 @@ const IDS = {
 };
 const UNKNOWN_ID = '07000000-0000-4000-8000-0000000000ff';
 
-// Đăng nhập giả: người thao tác lấy từ header, không qua JWT (giống US-04)
+// Đăng nhập giả: người thao tác lấy từ header, không qua JWT
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -283,7 +283,7 @@ describe('US-07: nhập hợp đồng đã ký giấy và cấp tài khoản ng�
 
   const select = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
     (await db.query<T>(sql, params)).rows;
-  // Số dòng của các bảng US-07 ghi vào: so trước và sau để chắc lời gọi bị từ chối không lưu gì
+  // Số dòng của các bảng mà nhập hợp đồng ghi vào: so trước và sau để chắc lời gọi bị từ chối không lưu gì
   const counts = async () =>
     (
       await select(`

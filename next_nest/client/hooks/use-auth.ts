@@ -8,7 +8,7 @@ export const authKeys = {
   me: ["auth", "me"] as const,
 }
 
-// AUTH-03; `null` sau khi đăng xuất
+// ; `null` sau khi đăng xuất
 export function useCurrentUser() {
   return useQuery<User | null>({
     queryKey: authKeys.me,
@@ -41,7 +41,7 @@ export function useLogout() {
   })
 }
 
-// USR-09: giữ nguyên phần `tenant` của AUTH-03, chỉ thay số điện thoại và email
+// Giữ nguyên phần `tenant` của thông tin người dùng hiện tại, chỉ thay số điện thoại và email
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -27,7 +27,7 @@ export const api = axios.create({
 const AUTH_PATHS = ["/auth/login", "/auth/refresh", "/auth/logout"]
 let refreshing: Promise<void> | null = null
 
-// Access token hết hạn: gọi AUTH-05 một lần (dùng chung cho các yêu cầu cùng lúc) rồi gửi lại
+// Access token hết hạn: gọi làm mới phiên một lần (dùng chung cho các yêu cầu cùng lúc) rồi gửi lại
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiErrorBody>) => {

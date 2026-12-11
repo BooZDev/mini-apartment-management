@@ -1,4 +1,4 @@
-// Thay công tơ, công tơ quay vòng về 0 (MTR-03): tiêu thụ chia theo từng công tơ, mỗi công tơ một dòng hóa đơn
+// Thay công tơ, công tơ quay vòng về 0: tiêu thụ chia theo từng công tơ, mỗi công tơ một dòng hóa đơn
 
 export type MeterChange = { replacedOn: string; oldFinalReading: number; newStartReading: number };
 

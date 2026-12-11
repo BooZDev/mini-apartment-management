@@ -36,7 +36,7 @@ export const REFUND_SELECT = `
     join public.users u on u.id = f.recorded_by
     left join public.invoices ti on ti.id = f.target_invoice_id`;
 
-/** Refund (REF-02, REF-03); người thuê (TEN-03) không thấy người lập phiếu. */
+/** Refund; người thuê không thấy người lập phiếu. */
 export function toRefund(r: RefundRow, options: { hideRecordedBy?: boolean } = {}) {
   return {
     id: r.id,

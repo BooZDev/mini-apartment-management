@@ -1,10 +1,10 @@
 import { api } from "@/lib/api"
 
-/** Loại báo cáo API cho xuất Excel (`ReportType` của RPT-05). */
+/** Loại báo cáo API cho xuất Excel (`ReportType`). */
 export type ExportableReport = "debts" | "revenue" | "profit" | "occupancy"
 
 /**
- * RPT-05: tải báo cáo dạng Excel (`GET /reports/{reportType}/export`) theo đúng tham số đang xem.
+ * Tải báo cáo dạng Excel (`GET /reports/{reportType}/export`) theo đúng tham số đang xem.
  * Tên file lấy từ header `Content-Disposition` do API đặt.
  */
 export async function downloadReportExcel(

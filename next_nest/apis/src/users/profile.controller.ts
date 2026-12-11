@@ -11,7 +11,6 @@ import { UsersService } from './users.service';
 export class ProfileController {
   constructor(private readonly usersService: UsersService) {}
 
-  // USR-09 Cập nhật thông tin cá nhân
   @Patch('profile')
   @ApiOperation({
     summary: 'Cập nhật thông tin cá nhân',

@@ -35,7 +35,6 @@ export class SettlementExtraChargeDto {
   amount: number;
 }
 
-// CTR-04 Kết thúc hợp đồng, thanh lý
 export class EndContractDto {
   @ApiProperty({
     description: 'Ngày kết thúc thực tế, từ ngày bắt đầu đến hôm nay; hợp đồng chưa bắt đầu thì là hôm nay',
@@ -83,5 +82,5 @@ export class EndContractDto {
   endNote?: string | null;
 }
 
-// CTR-08 Xem trước thanh lý: như CTR-04, trừ endNote
+// Xem trước thanh lý: như kết thúc hợp đồng, trừ endNote
 export class SettlementPreviewDto extends OmitType(EndContractDto, ['endNote'] as const) {}

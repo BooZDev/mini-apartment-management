@@ -43,13 +43,13 @@ export function PaymentDetailDialog({
 
   const payment = paymentQuery.data
   const [showCancelRequest, setShowCancelRequest] = useState(false)
-  // PAY-05: chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
+  // Chỉ Kế toán, phiếu còn hợp lệ; khoản cấn trừ cọc hoặc trả thừa không hủy được
   const canRequestCancel =
     canRecordPayments(user?.roles) &&
     payment?.status === "VALID" &&
     (payment.method === "CASH" || payment.method === "BANK_TRANSFER")
 
-  // PAY-07, PAY-08 ngay trong hộp chi tiết; người gửi không tự duyệt (D-16)
+  // Ngay trong hộp chi tiết; người gửi không tự duyệt
   const cancellation = payment?.cancellationRequest ?? null
   const canDecide = canDecidePaymentCancellations(user?.roles)
   const isOwnRequest = Boolean(cancellation && user && cancellation.requestedBy.id === user.id)
@@ -172,7 +172,7 @@ export function PaymentDetailDialog({
               </div>
             </div>
 
-            {/* Thông tin chi tiết (API Spec mục 4.2 Payment) */}
+            {/* Thông tin chi tiết */}
             <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div className="space-y-0.5">
                 <dt className="text-xs text-muted-foreground">Mã hóa đơn</dt>

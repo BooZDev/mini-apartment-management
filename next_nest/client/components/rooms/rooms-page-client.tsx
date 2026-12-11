@@ -335,7 +335,7 @@ function RoomsContent({ user, initialStatus }: { user: User; initialStatus?: Roo
                 ) : (
                   rooms.map((room) => {
                     const hasContract = Boolean(room.activeContract || room.upcomingContract)
-                    // CTR-02: phòng bảo trì không lập được hợp đồng; phòng đang có hợp đồng vẫn lập được hợp đồng nối tiếp
+                    // Phòng bảo trì không lập được hợp đồng; phòng đang có hợp đồng vẫn lập được hợp đồng nối tiếp
                     const canCreateContract = canManage && !room.isUnderMaintenance
                     return (
                       <TableRow key={room.id} className="hover:bg-muted/40">

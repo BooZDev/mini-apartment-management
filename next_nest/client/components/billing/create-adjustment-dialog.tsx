@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils"
 const SEARCH_PAGE_SIZE = 20
 
 /**
- * ADJ-01: Kế toán lập phiếu điều chỉnh. Mở từ trang Phiếu điều chỉnh (tìm hóa đơn theo mã hóa đơn hoặc mã phòng)
+ * Kế toán lập phiếu điều chỉnh. Mở từ trang Phiếu điều chỉnh (tìm hóa đơn theo mã hóa đơn hoặc mã phòng)
  * hoặc từ Chi tiết hóa đơn (hóa đơn chọn sẵn).
  */
 export function CreateAdjustmentDialog({

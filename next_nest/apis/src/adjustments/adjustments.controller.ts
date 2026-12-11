@@ -14,7 +14,6 @@ import { CreateAdjustmentDto, FindAdjustmentsDto } from './dto/adjustment.dto';
 export class AdjustmentsController {
   constructor(private readonly adjustmentsService: AdjustmentsService) {}
 
-  // ADJ-01 Lập phiếu điều chỉnh
   @Roles(Role.ACCOUNTANT)
   @Post('invoices/:invoiceId/adjustments')
   @ApiOperation({
@@ -31,7 +30,6 @@ export class AdjustmentsController {
     return this.adjustmentsService.create(invoiceId, dto, ctx);
   }
 
-  // ADJ-02 Danh sách phiếu điều chỉnh
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('adjustments')
   @ApiOperation({ summary: 'Danh sách phiếu điều chỉnh', description: 'ADJ-02. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
@@ -39,7 +37,6 @@ export class AdjustmentsController {
     return this.adjustmentsService.findAll(query);
   }
 
-  // ADJ-03 Duyệt phiếu
   @Roles(Role.MANAGER, Role.OWNER)
   @Post('adjustments/:adjustmentId/approve')
   @HttpCode(200)
@@ -57,7 +54,6 @@ export class AdjustmentsController {
     return this.adjustmentsService.approve(adjustmentId, dto, ctx);
   }
 
-  // ADJ-04 Từ chối phiếu
   @Roles(Role.MANAGER, Role.OWNER)
   @Post('adjustments/:adjustmentId/reject')
   @HttpCode(200)

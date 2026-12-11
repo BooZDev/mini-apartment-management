@@ -25,7 +25,6 @@ export class ContractsController {
     private readonly settlementService: SettlementService,
   ) {}
 
-  // CTR-01 Danh sách hợp đồng
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({
@@ -36,7 +35,7 @@ export class ContractsController {
     return this.contractsService.findAll(query);
   }
 
-  // CTR-02 Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê
+  // Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê
   @Post()
   @ApiOperation({
     summary: 'Nhập hợp đồng đã ký giấy, tạo tài khoản người thuê',
@@ -59,7 +58,6 @@ export class ContractsController {
     return this.contractsService.suggestTenantUsername(phone);
   }
 
-  // CTR-03 Chi tiết hợp đồng
   @Roles(Role.MANAGER, Role.OWNER, Role.ACCOUNTANT)
   @Get(':contractId')
   @ApiOperation({
@@ -71,7 +69,6 @@ export class ContractsController {
     return this.contractsService.findOne(contractId, user);
   }
 
-  // CTR-08 Xem trước thanh lý
   @Post(':contractId/settlement-preview')
   @HttpCode(200)
   @ApiOperation({
@@ -84,7 +81,6 @@ export class ContractsController {
     return this.settlementService.preview(contractId, dto);
   }
 
-  // CTR-04 Kết thúc hợp đồng, thanh lý
   @Post(':contractId/end')
   @HttpCode(200)
   @ApiOperation({
@@ -104,7 +100,6 @@ export class ContractsController {
     return this.settlementService.end(contractId, dto, ctx, idempotencyKey);
   }
 
-  // CTR-05 Cập nhật dịch vụ đăng ký
   @Put(':contractId/services')
   @ApiOperation({
     summary: 'Cập nhật dịch vụ đăng ký',
@@ -116,7 +111,6 @@ export class ContractsController {
     return this.contractsService.updateServices(contractId, dto);
   }
 
-  // CTR-06 Sửa thông tin hợp đồng nhập sai
   @Patch(':contractId')
   @ApiOperation({
     summary: 'Sửa thông tin hợp đồng nhập sai',
@@ -133,7 +127,6 @@ export class ContractsController {
     return this.contractsService.update(contractId, dto, ctx);
   }
 
-  // CTR-07 Gia hạn hợp đồng
   @Post(':contractId/renew')
   @HttpCode(200)
   @ApiOperation({

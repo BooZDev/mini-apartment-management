@@ -16,7 +16,7 @@ export const meterReplacementKeys = {
   list: (params: MeterReplacementsQueryParams) => ["meter-replacements", "list", params] as const,
 }
 
-/** MTR-04 danh sách phiếu thay công tơ. */
+/** Danh sách phiếu thay công tơ. */
 export function useMeterReplacements(params: MeterReplacementsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: meterReplacementKeys.list(params),
@@ -36,7 +36,7 @@ function useRefreshReplacements() {
     ])
 }
 
-/** MTR-03 Quản lý lập phiếu; 409 (đã có phiếu, kỳ đã khóa) thì tải lại để thấy trạng thái mới. */
+/** Quản lý lập phiếu; 409 (đã có phiếu, kỳ đã khóa) thì tải lại để thấy trạng thái mới. */
 export function useCreateMeterReplacement() {
   const refresh = useRefreshReplacements()
   return useMutation({
@@ -60,7 +60,7 @@ export function useWithdrawMeterReplacement() {
   })
 }
 
-/** MTR-05 duyệt, MTR-06 từ chối phiếu (Chủ nhà). */
+/** Duyệt, từ chối phiếu (Chủ nhà). */
 export function useDecideMeterReplacement() {
   const refresh = useRefreshReplacements()
   return useMutation({

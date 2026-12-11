@@ -10,7 +10,7 @@ export type TenantInfo = {
   readOnlyUntil: string | null
 }
 
-/** User của AUTH-01, AUTH-03. */
+/** User trả về khi đăng nhập và khi lấy thông tin người dùng hiện tại. */
 export type User = {
   id: string
   username: string
@@ -37,38 +37,27 @@ export function hasAnyRole(roles: Role[] | undefined, allowed: Role[]): boolean 
   return Boolean(roles?.some((role) => allowed.includes(role)))
 }
 
-// ROOM-01, ROOM-03
 export const canViewOccupancyReport = (roles?: Role[]) => hasAnyRole(roles, ["OWNER", "MANAGER"])
 export const canViewRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
 
-// ROOM-02, ROOM-04
 export const canManageRooms = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
 
-// CTR-01, CTR-03
 export const canViewContracts = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
 
-// TEN-01..TEN-08
 export const isTenant = (roles?: Role[]) => hasAnyRole(roles, ["TENANT"])
 
-// USR-01..USR-05 (US-04)
 export const canManageUsers = (roles?: Role[]) => hasAnyRole(roles, ["SYSTEM_ADMIN"])
 
-// PAY-02, PAY-03, INV-01, INV-02 (US-18)
 export const canViewPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT", "MANAGER", "OWNER"])
 
-// PAY-01 (US-18: chỉ Kế toán được ghi nhận thanh toán)
 export const canRecordPayments = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT"])
 
-// PAY-07, PAY-08 (US-20: Quản lý hoặc Chủ nhà duyệt, từ chối yêu cầu hủy thanh toán)
 export const canDecidePaymentCancellations = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER"])
 
-// BIL-01, BIL-03, SET-01, INV-01, INV-02 (US-15)
 export const canViewBilling = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER", "OWNER", "ACCOUNTANT"])
 
-// BIL-02, BIL-08, SET-02 (US-15: Kế toán lên lịch kỳ thu & thiết lập mặc định)
 export const canScheduleBilling = (roles?: Role[]) => hasAnyRole(roles, ["ACCOUNTANT"])
 
-// BIL-04, BIL-05 (US-15: Quản lý xem trước & phát hành hóa đơn)
 export const canIssueInvoices = (roles?: Role[]) => hasAnyRole(roles, ["MANAGER"])
 
 /** Vai trò hiển thị dưới tên người dùng; tài khoản nhiều vai trò lấy vai trò vận hành chính. */
@@ -78,7 +67,7 @@ export function formatPrimaryRole(roles: Role[] | undefined): string {
   return primary ? ROLE_LABELS[primary] : "Người dùng"
 }
 
-/** Trang đầu tiên sau khi đăng nhập, theo vai trò (AC-01-01, AC-01-06). */
+/** Trang đầu tiên sau khi đăng nhập, theo vai trò. */
 export function homePathFor(user: Pick<User, "roles" | "mustChangePassword">): string {
   if (user.mustChangePassword) return "/change-password"
   if (canViewRooms(user.roles)) return "/rooms"

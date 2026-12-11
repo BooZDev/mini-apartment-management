@@ -25,7 +25,7 @@ export const refundKeys = {
   cancellations: (params: RefundCancellationRequestsQueryParams) => ["refunds", "cancellations", params] as const,
 }
 
-/** Danh sách phiếu hoàn tiền (REF-02). */
+/** Danh sách phiếu hoàn tiền. */
 export function useRefunds(params: RefundsQueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: refundKeys.list(params),
@@ -35,7 +35,7 @@ export function useRefunds(params: RefundsQueryParams = {}, enabled = true) {
   })
 }
 
-/** Chi tiết phiếu hoàn tiền (REF-03); hiện ngay dòng đã có trong danh sách trong lúc tải bản mới nhất. */
+/** Chi tiết phiếu hoàn tiền; hiện ngay dòng đã có trong danh sách trong lúc tải bản mới nhất. */
 export function useRefund(refundId: string | null, enabled = true, placeholder?: Refund) {
   return useQuery({
     queryKey: refundKeys.detail(refundId ?? ""),
@@ -46,7 +46,7 @@ export function useRefund(refundId: string | null, enabled = true, placeholder?:
 }
 
 /**
- * Lập phiếu hoàn tiền (REF-01). Thành công hoặc 409 (người khác vừa hoàn, vừa trả hóa đơn được cấn trừ) đều tải lại
+ * Lập phiếu hoàn tiền. Thành công hoặc 409 (người khác vừa hoàn, vừa trả hóa đơn được cấn trừ) đều tải lại
  * hóa đơn: số trả thừa, số còn nợ đổi; cấn trừ còn sinh khoản thanh toán ở hóa đơn kia.
  */
 export function useCreateRefund() {

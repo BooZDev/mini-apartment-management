@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Rút lại phiếu, yêu cầu còn chờ duyệt: phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ.
 -- Trạng thái WITHDRAWN; người đóng (decided_by) là chính người gửi. Phiếu thay công tơ đã rút
--- không còn giữ chỗ (UK-20) và không áp vào chỉ số như phiếu bị từ chối.
+-- không còn giữ chỗ và không áp vào chỉ số như phiếu bị từ chối.
 -- =====================================================================
 
 -- 1. Phiếu điều chỉnh
@@ -22,7 +22,7 @@ alter table public.meter_replacements
   add constraint meter_replacements_status check (status in ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN')),
   add constraint meter_replacements_withdrawn check (status <> 'WITHDRAWN' or decided_by = requested_by);
 
--- UK-20 -> METER_REPLACEMENT_EXISTS: chỉ phiếu chờ duyệt hoặc đã duyệt mới giữ chỗ
+-- Vi phạm thì báo METER_REPLACEMENT_EXISTS: chỉ phiếu chờ duyệt hoặc đã duyệt mới giữ chỗ
 drop index public.meter_replacements_active_uk;
 create unique index meter_replacements_active_uk on public.meter_replacements (room_id, meter_type, period)
   where status in ('PENDING', 'APPROVED');
@@ -37,7 +37,7 @@ declare
   v_replacement public.meter_replacements%rowtype;
   v_start       date;
 begin
-  -- Hợp đồng của dòng chỉ số như BIL-04 bước 1: chưa kết thúc, bắt đầu muộn nhất, không sau ngày cuối kỳ
+  -- Hợp đồng của dòng chỉ số như khi xem trước hóa đơn: chưa kết thúc, bắt đầu muộn nhất, không sau ngày cuối kỳ
   select max(c.start_date) into v_start
     from public.contracts c
    where c.room_id = new.room_id and c.ended_on is null

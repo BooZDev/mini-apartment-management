@@ -29,7 +29,7 @@ create trigger charge_types_set_updated_at      before update on public.charge_t
 create trigger contract_services_set_updated_at before update on public.contract_services for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------------
--- IR-10: không xóa vật lý tài khoản, hợp đồng, hóa đơn, phiếu điều chỉnh,
+-- Không xóa vật lý tài khoản, hợp đồng, hóa đơn, phiếu điều chỉnh,
 -- thanh toán, yêu cầu, nhật ký
 -- ---------------------------------------------------------------------
 create or replace function public.prevent_delete()
@@ -126,7 +126,7 @@ begin
   perform set_config('app.invoice_recalc', 'off', true);
 end $$;
 
--- Hóa đơn đã phát hành không sửa nội dung (BR-19, BR-25); các cột tổng hợp chỉ đổi qua recalc_invoice
+-- Hóa đơn đã phát hành không sửa nội dung; các cột tổng hợp chỉ đổi qua recalc_invoice
 create or replace function public.invoices_guard_update()
 returns trigger
 language plpgsql
@@ -204,7 +204,7 @@ end $$;
 create trigger payments_after_change after insert or update of status on public.payments
   for each row execute function public.payments_after_change();
 
--- Phiếu điều chỉnh: không làm số phải trả nhỏ hơn số đã trả (ADJ-01, ADJ-03); đã xử lý thì không đổi
+-- Phiếu điều chỉnh: không làm số phải trả nhỏ hơn số đã trả; đã xử lý thì không đổi
 create or replace function public.invoice_adjustments_before_insert()
 returns trigger
 language plpgsql
@@ -300,7 +300,7 @@ end $$;
 create trigger contracts_guard_deposit before update of deposit, deposit_refund_amount on public.contracts
   for each row execute function public.contracts_guard_deposit();
 
--- Thanh toán: không sửa nội dung, chỉ đổi trạng thái hủy (BR-31)
+-- Thanh toán: không sửa nội dung, chỉ đổi trạng thái hủy
 create or replace function public.payments_guard_update()
 returns trigger
 language plpgsql
@@ -325,7 +325,7 @@ end $$;
 
 create trigger payments_guard_update before update on public.payments for each row execute function public.payments_guard_update();
 
--- IR-06: chỉ số đã khóa sau khi phát hành không sửa, không xóa
+-- Chỉ số đã khóa sau khi phát hành không sửa, không xóa
 create or replace function public.meter_readings_guard()
 returns trigger
 language plpgsql
@@ -343,7 +343,7 @@ end $$;
 
 create trigger meter_readings_guard before update or delete on public.meter_readings for each row execute function public.meter_readings_guard();
 
--- IR-07: đơn giá đã dùng lập hóa đơn không sửa, không xóa
+-- Đơn giá đã dùng lập hóa đơn không sửa, không xóa
 create or replace function public.charge_prices_guard()
 returns trigger
 language plpgsql
@@ -364,7 +364,7 @@ end $$;
 
 create trigger charge_prices_guard before update or delete on public.charge_prices for each row execute function public.charge_prices_guard();
 
--- Khoản "Tiền phòng" của hệ thống: không đổi cách tính, không ngừng dùng (CHG-03)
+-- Khoản "Tiền phòng" của hệ thống: không đổi cách tính, không ngừng dùng
 create or replace function public.charge_types_guard_system()
 returns trigger
 language plpgsql
@@ -381,7 +381,7 @@ end $$;
 create trigger charge_types_guard_system before update on public.charge_types
   for each row execute function public.charge_types_guard_system();
 
--- IR-07: hợp đồng đã có hóa đơn không đổi phòng, ngày bắt đầu, giá thuê, chỉ số bàn giao
+-- Hợp đồng đã có hóa đơn không đổi phòng, ngày bắt đầu, giá thuê, chỉ số bàn giao
 create or replace function public.contracts_guard_invoiced()
 returns trigger
 language plpgsql
@@ -399,7 +399,7 @@ end $$;
 
 create trigger contracts_guard_invoiced before update on public.contracts for each row execute function public.contracts_guard_invoiced();
 
--- IR-02: bảo trì và hợp đồng của phòng
+-- Bảo trì và hợp đồng của phòng
 create or replace function public.rooms_guard_maintenance()
 returns trigger
 language plpgsql
@@ -432,7 +432,7 @@ end $$;
 create trigger contracts_guard_room_maintenance before insert or update of room_id on public.contracts
   for each row execute function public.contracts_guard_room_maintenance();
 
--- IR-04: tài khoản người thuê chỉ có vai trò TENANT
+-- Tài khoản người thuê chỉ có vai trò TENANT
 create or replace function public.user_roles_guard_tenant()
 returns trigger
 language plpgsql
@@ -454,7 +454,7 @@ create trigger user_roles_guard_tenant before insert or update on public.user_ro
   for each row execute function public.user_roles_guard_tenant();
 
 -- ---------------------------------------------------------------------
--- IR-11: CCCD không trùng giữa những người có thời gian ở giao nhau.
+-- CCCD không trùng giữa những người có thời gian ở giao nhau.
 -- Ngày rời đi không tính là còn ở, nên người chuyển phòng trong cùng một ngày vẫn hợp lệ.
 -- ---------------------------------------------------------------------
 create or replace function public.id_number_overlaps(

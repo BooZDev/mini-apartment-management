@@ -30,7 +30,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * REF-03: xem và in phiếu hoàn tiền; Kế toán gửi, rút yêu cầu hủy, Quản lý hoặc Chủ nhà duyệt ngay trong hộp.
+ * Xem và in phiếu hoàn tiền; Kế toán gửi, rút yêu cầu hủy, Quản lý hoặc Chủ nhà duyệt ngay trong hộp.
  * Hiện ngay dòng đang chọn (nếu có), đồng thời tải bản mới nhất.
  */
 export function RefundDetailDialog({

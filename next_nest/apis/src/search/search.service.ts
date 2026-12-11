@@ -14,7 +14,7 @@ const LIMIT = 10;
 export class SearchService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  // SRCH-01 Tìm kiếm không dấu; tìm theo SĐT chỉ với MANAGER
+  // Tìm kiếm không dấu; tìm theo SĐT chỉ với MANAGER
   async search(query: SearchDto, user: CurrentUser) {
     const types = new Set(query.types?.length ? query.types : SEARCH_TYPES);
     const like = likeContains(query.q);

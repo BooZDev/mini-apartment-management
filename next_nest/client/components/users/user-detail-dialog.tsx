@@ -32,7 +32,7 @@ function Row({ icon: Icon, label, value }: { icon: typeof Mail; label: string; v
   )
 }
 
-/** USR-03: chi tiết tài khoản, kèm lối tắt sang các thao tác của US-04, US-05. */
+/** Chi tiết tài khoản, kèm lối tắt sang các thao tác quản lý tài khoản và đặt lại mật khẩu. */
 export function UserDetailDialog({
   userId,
   currentUserId,

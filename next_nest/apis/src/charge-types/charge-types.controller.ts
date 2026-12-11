@@ -17,7 +17,6 @@ import { UpdateChargeTypeDto } from './dto/update-charge-type.dto';
 export class ChargeTypesController {
   constructor(private readonly chargeTypesService: ChargeTypesService) {}
 
-  // CHG-01 Danh sách khoản thu
   @Roles(Role.OWNER, Role.MANAGER, Role.ACCOUNTANT)
   @Get()
   @ApiOperation({
@@ -28,7 +27,6 @@ export class ChargeTypesController {
     return this.chargeTypesService.findAll(query);
   }
 
-  // CHG-02 Thêm khoản thu
   @Post()
   @ApiOperation({ summary: 'Thêm khoản thu', description: 'CHG-02. Cần quyền OWNER' })
   @ApiBody({ type: CreateChargeTypeDto })
@@ -36,7 +34,6 @@ export class ChargeTypesController {
     return this.chargeTypesService.create(dto, ctx);
   }
 
-  // CHG-03 Sửa, ngừng dùng khoản thu
   @Patch(':chargeTypeId')
   @ApiOperation({
     summary: 'Sửa, ngừng dùng khoản thu',
@@ -53,7 +50,6 @@ export class ChargeTypesController {
     return this.chargeTypesService.update(chargeTypeId, dto, ctx);
   }
 
-  // CHG-04 Lịch sử đơn giá
   @Roles(Role.OWNER, Role.MANAGER, Role.ACCOUNTANT)
   @Get(':chargeTypeId/prices')
   @ApiOperation({ summary: 'Lịch sử đơn giá', description: 'CHG-04. Cần quyền OWNER, MANAGER hoặc ACCOUNTANT' })
@@ -62,7 +58,6 @@ export class ChargeTypesController {
     return this.chargeTypesService.findPrices(chargeTypeId);
   }
 
-  // CHG-05 Thêm đơn giá có ngày hiệu lực
   @Post(':chargeTypeId/prices')
   @ApiOperation({
     summary: 'Thêm đơn giá có ngày hiệu lực',
@@ -78,7 +73,6 @@ export class ChargeTypesController {
     return this.chargeTypesService.createPrice(chargeTypeId, dto, ctx);
   }
 
-  // CHG-06 Xóa đơn giá
   @Delete(':chargeTypeId/prices/:priceId')
   @HttpCode(204)
   @ApiOperation({

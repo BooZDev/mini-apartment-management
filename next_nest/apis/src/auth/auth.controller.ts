@@ -23,7 +23,6 @@ export class AuthController {
     private readonly usersService: UsersService,
   ) {}
 
-  // AUTH-01 Đăng nhập
   @Public()
   @Throttle(STRICT)
   @UseGuards(LocalAuthGuard)
@@ -39,7 +38,6 @@ export class AuthController {
     return this.authService.login(req.user.id, res);
   }
 
-  // AUTH-05 Làm mới phiên
   @Public()
   @HttpCode(200)
   @Post('refresh')
@@ -52,7 +50,6 @@ export class AuthController {
     return this.authService.refresh(req, res);
   }
 
-  // AUTH-02 Đăng xuất
   @Public()
   @HttpCode(204)
   @Post('logout')
@@ -61,7 +58,6 @@ export class AuthController {
     await this.authService.logout(req, res);
   }
 
-  // AUTH-03 Thông tin người dùng hiện tại
   @AllowPasswordChange()
   @ApiCookieAuth()
   @Get('me')
@@ -73,7 +69,6 @@ export class AuthController {
     return this.usersService.findOne(user.id);
   }
 
-  // AUTH-04 Đổi mật khẩu
   @AllowPasswordChange()
   @ApiCookieAuth()
   @Throttle(STRICT)

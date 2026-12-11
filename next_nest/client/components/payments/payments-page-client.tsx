@@ -170,7 +170,7 @@ function PaymentsContent({ user }: { user: User }) {
         </TabsList>
 
         <TabsContent value="payments" className="space-y-6">
-          {/* Bộ lọc theo PAY-02 */}
+          {/* Bộ lọc */}
           <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
               <div className="space-y-1">
@@ -355,7 +355,7 @@ function PaymentsContent({ user }: { user: User }) {
             </Alert>
           )}
 
-          {/* Bảng danh sách thanh toán (PAY-02) */}
+          {/* Bảng danh sách thanh toán */}
           <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
             <div className="overflow-x-auto">
               <Table>
@@ -543,13 +543,13 @@ function PaymentsContent({ user }: { user: User }) {
           </div>
         </TabsContent>
 
-        {/* US-20 yêu cầu hủy phiếu thu (PAY-06 đến PAY-08): luôn gắn, chỉ ẩn khi không chọn, để giữ bộ lọc và số trang khi đổi tab */}
+        {/* Luôn gắn, chỉ ẩn khi không chọn, để giữ bộ lọc và số trang khi đổi tab */}
         <TabsContent value="cancellations" forceMount className="data-[state=inactive]:hidden">
           <CancellationRequestsPanel user={user} onOpenPayment={setDetailPaymentId} />
         </TabsContent>
       </Tabs>
 
-      {/* Hộp thoại ghi nhận thanh toán (PAY-01, chỉ ACCOUNTANT) */}
+      {/* Hộp thoại ghi nhận thanh toán (chỉ ACCOUNTANT) */}
       {canRecord && (
         <RecordPaymentDialog
           open={recordOpen}
@@ -558,7 +558,7 @@ function PaymentsContent({ user }: { user: User }) {
         />
       )}
 
-      {/* Hộp thoại chi tiết thanh toán (PAY-03) */}
+      {/* Hộp thoại chi tiết thanh toán */}
       <PaymentDetailDialog
         paymentId={detailPaymentId}
         onOpenChange={(open) => {

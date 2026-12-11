@@ -44,7 +44,7 @@ export const chargeTypeKeys = {
   prices: (chargeTypeId: string) => ["charge-types", chargeTypeId, "prices"] as const,
 }
 
-// CHG-01: `isActive` không truyền là lấy cả khoản đang áp dụng và đã ngừng
+// `isActive` không truyền là lấy cả khoản đang áp dụng và đã ngừng
 export function useChargeTypes(isActive?: boolean) {
   return useQuery({
     queryKey: [...chargeTypeKeys.all, { isActive }] as const,
@@ -106,7 +106,7 @@ export function useDeleteChargePrice() {
   })
 }
 
-// CHG-03: chỉ gửi trường cần đổi; cách tính chỉ đổi được khi khoản thu chưa dùng trong hóa đơn
+// Chỉ gửi trường cần đổi; cách tính chỉ đổi được khi khoản thu chưa dùng trong hóa đơn
 export type UpdateChargeTypePayload = {
   name?: string
   unit?: string

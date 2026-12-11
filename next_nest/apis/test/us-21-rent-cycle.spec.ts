@@ -36,7 +36,7 @@ import { IdempotencyModule } from 'src/idempotency/idempotency.module';
 import { TenantPortalModule } from 'src/tenant-portal/tenant-portal.module';
 import { UserStatus } from 'src/users/enums/user-status.enum';
 
-// Đăng nhập giả: người thao tác lấy từ header (như US-07, US-29), để giả lập được ngày hệ thống
+// Đăng nhập giả: người thao tác lấy từ header, để giả lập được ngày hệ thống
 @Injectable()
 class TestAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -115,7 +115,7 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
   let app: INestApplication;
   let rentCycles: RentCycleService;
   let dataSource: DataSource;
-  // Hợp đồng P102 chu kỳ 3 tháng (TC-21-02 đến TC-21-07)
+  // Hợp đồng P102 chu kỳ 3 tháng
   let p102: { contractId: string; invoiceId: string; tenantUserId: string; occupantId: string };
 
   beforeAll(async () => {
@@ -402,7 +402,7 @@ describe('US-21: tiền phòng đóng trước nhiều kỳ (PGlite)', () => {
       .expect(200);
     expect(tenant.body.data).toMatchObject({ coverageFrom: '2026-11-20', coverageTo: '2027-01-31', balance: 7000000 });
 
-    // Qua hạn 30/11/2026 mà còn nợ thì quá hạn (đặc tả mục 4.3)
+    // Qua hạn 30/11/2026 mà còn nợ thì quá hạn
     jest.setSystemTime(at('2026-12-01'));
     const later = await http().get(`/api/v1/invoices/${p102.invoiceId}`).set(ACCOUNTANT).expect(200);
     expect(later.body.data).toMatchObject({ balance: 7000000, status: 'OVERDUE' });

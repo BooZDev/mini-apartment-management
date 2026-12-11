@@ -33,7 +33,7 @@ function decisionError(error: unknown) {
   return errorMessage(error, "Không xử lý được phiếu, vui lòng thử lại")
 }
 
-/** MTR-05 duyệt (ghi chú không bắt buộc, không hoàn tác được) và MTR-06 từ chối (bắt buộc lý do). */
+/** Duyệt (ghi chú không bắt buộc, không hoàn tác được) và từ chối (bắt buộc lý do). */
 export function ReplacementDecisionDialog({
   open,
   replacement,

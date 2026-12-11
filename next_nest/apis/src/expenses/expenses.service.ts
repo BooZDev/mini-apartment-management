@@ -38,7 +38,6 @@ export class ExpensesService {
     private readonly auditLogsService: AuditLogsService,
   ) {}
 
-  // EXP-01 Danh sách loại chi
   findCategories() {
     return selectRows<{ id: string; name: string; isActive: boolean }>(
       this.dataSource.manager,
@@ -46,7 +45,6 @@ export class ExpensesService {
     );
   }
 
-  // EXP-02 Thêm loại chi
   async createCategory(dto: CreateExpenseCategoryDto) {
     const row = await selectOne<{ id: string; name: string; isActive: boolean }>(
       this.dataSource.manager,
@@ -56,7 +54,6 @@ export class ExpensesService {
     return row;
   }
 
-  // EXP-03 Danh sách khoản chi
   async findAll(query: FindExpensesDto) {
     const where = new WhereBuilder();
     if (query.fromDate) where.add('e.spent_on >= ?', query.fromDate);
@@ -73,7 +70,6 @@ export class ExpensesService {
     return new Paginated(rows.map(toExpense), query.page, query.pageSize, rows[0]?.total ?? 0);
   }
 
-  // EXP-04 Ghi khoản chi
   create(dto: CreateExpenseDto, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const category = await selectOne<{ name: string }>(

@@ -1,4 +1,4 @@
--- BR-26 Đóng tiền phòng theo chu kỳ nhiều tháng (đặc tả API 0.12, mục 5.8; CTR-02, CTR-06, CTR-07).
+-- Đóng tiền phòng theo chu kỳ nhiều tháng.
 -- Hợp đồng ghi chu kỳ 1 đến 12 tháng; chu kỳ chỉ đổi khi gia hạn. Đoạn có chu kỳ từ 2 tháng thì tiền
 -- phòng thu trước bằng hóa đơn RENT_CYCLE (không thuộc kỳ tháng); tác vụ định kỳ lập hóa đơn thì
 -- không có người lập (hệ thống).

@@ -5,7 +5,7 @@ export type AuditActor = {
   fullName: string
 }
 
-/** AUD-01: một mục nhật ký, chỉ đọc. */
+/** Một mục nhật ký, chỉ đọc. */
 export type AuditLog = {
   id: string
   occurredAt: string
@@ -80,7 +80,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PASSWORD_RESET: "Đặt lại mật khẩu",
 }
 
-/** Nhóm hành động cho ô lọc: thao tác về tiền, dữ liệu cá nhân (BR-36) rồi các nhóm còn lại. */
+/** Nhóm hành động cho ô lọc: thao tác về tiền, dữ liệu cá nhân rồi các nhóm còn lại. */
 export const AUDIT_ACTION_GROUPS: { label: string; actions: string[] }[] = [
   {
     label: "Thao tác về tiền",

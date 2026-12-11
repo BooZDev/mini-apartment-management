@@ -14,7 +14,6 @@ import { PaymentsService } from './payments.service';
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  // PAY-01 Ghi nhận thanh toán
   @Roles(Role.ACCOUNTANT)
   @Post('payments')
   @ApiOperation({
@@ -31,7 +30,6 @@ export class PaymentsController {
     return this.paymentsService.create(dto, ctx, idempotencyKey);
   }
 
-  // PAY-02 Danh sách thanh toán
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('payments')
   @ApiOperation({ summary: 'Danh sách thanh toán', description: 'PAY-02. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
@@ -39,7 +37,6 @@ export class PaymentsController {
     return this.paymentsService.findAll(query);
   }
 
-  // PAY-03 Chi tiết thanh toán
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('payments/:paymentId')
   @ApiOperation({ summary: 'Chi tiết thanh toán', description: 'PAY-03. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
@@ -48,7 +45,6 @@ export class PaymentsController {
     return this.paymentsService.findDetail(paymentId);
   }
 
-  // PAY-04 Biên lai
   @Roles(Role.ACCOUNTANT, Role.MANAGER)
   @Get('payments/:paymentId/receipt')
   @ApiOperation({ summary: 'Biên lai', description: 'PAY-04. Cần quyền ACCOUNTANT hoặc MANAGER' })
@@ -57,7 +53,6 @@ export class PaymentsController {
     return this.paymentsService.receipt(paymentId);
   }
 
-  // PAY-05 Gửi yêu cầu hủy thanh toán
   @Roles(Role.ACCOUNTANT)
   @Post('payments/:paymentId/cancellation-requests')
   @ApiOperation({
@@ -74,7 +69,6 @@ export class PaymentsController {
     return this.paymentsService.requestCancellation(paymentId, dto, ctx);
   }
 
-  // PAY-06 Danh sách yêu cầu hủy
   @Roles(Role.ACCOUNTANT, Role.MANAGER, Role.OWNER)
   @Get('cancellation-requests')
   @ApiOperation({ summary: 'Danh sách yêu cầu hủy', description: 'PAY-06. Cần quyền ACCOUNTANT, MANAGER hoặc OWNER' })
@@ -82,7 +76,6 @@ export class PaymentsController {
     return this.paymentsService.findCancellations(query);
   }
 
-  // PAY-07 Duyệt hủy
   @Roles(Role.MANAGER, Role.OWNER)
   @Post('cancellation-requests/:requestId/approve')
   @HttpCode(200)
@@ -93,7 +86,6 @@ export class PaymentsController {
     return this.paymentsService.approveCancellation(requestId, dto, ctx);
   }
 
-  // PAY-08 Từ chối hủy
   @Roles(Role.MANAGER, Role.OWNER)
   @Post('cancellation-requests/:requestId/reject')
   @HttpCode(200)

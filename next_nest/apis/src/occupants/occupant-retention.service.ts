@@ -5,17 +5,17 @@ import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { lockRow, selectOne, selectRows, updateReturning } from 'src/common/database/query.util';
 import { vnToday } from 'src/common/utils/date.util';
 
-// Trường cá nhân trong dữ liệu đề xuất của yêu cầu thay đổi người ở (TEN-07); họ tên, quan hệ giữ lại
+// Trường cá nhân trong dữ liệu đề xuất của yêu cầu thay đổi người ở; họ tên, quan hệ giữ lại
 const PROPOSED_PERSONAL_KEYS = ['dateOfBirth', 'gender', 'hometown', 'idNumber', 'phone', 'email', 'note'];
 
-// Hợp đồng còn công nợ hai chiều: hóa đơn còn nợ, hoặc còn tiền trả thừa chưa hoàn (REF-01)
+// Hợp đồng còn công nợ hai chiều: hóa đơn còn nợ, hoặc còn tiền trả thừa chưa hoàn
 const OPEN_BALANCE = `(i.balance > 0 or i.refund_due > 0)`;
 
 type DueOccupant = { id: string; full_name: string; last_move_out: string };
 type Outcome = 'anonymized' | 'postponed' | 'skipped';
 
 /**
- * BR-37: dữ liệu cá nhân của người đã rời đi giữ 1 năm kể từ ngày rời đi rồi ẩn đi.
+ * Dữ liệu cá nhân của người đã rời đi giữ 1 năm kể từ ngày rời đi rồi ẩn đi.
  * Giữ họ tên để hóa đơn, phiếu thu cũ còn đọc được; dữ liệu tài chính không đổi.
  * Người đứng tên của hợp đồng còn công nợ thì hoãn đến khi thanh toán xong, để còn liên lạc.
  */
@@ -69,7 +69,7 @@ export class OccupantRetentionService {
   }
 
   private async anonymize(manager: EntityManager, occupant: DueOccupant): Promise<Outcome> {
-    // Khóa hồ sơ: không ẩn song song với OCC-04, kiểm tra lại sau khi khóa
+    // Khóa hồ sơ: không ẩn song song với sửa người ở, kiểm tra lại sau khi khóa
     if (!(await lockRow(manager, 'occupants', occupant.id))) return 'skipped';
     const row = await selectOne<{ id_number: string | null; user_id: string | null; is_anonymized: boolean }>(
       manager,
@@ -111,8 +111,8 @@ export class OccupantRetentionService {
         where id = $1`,
       [occupant.id],
     );
-    // Tài khoản người thuê chép SĐT, email của người đứng tên khi lập hợp đồng (CTR-02). Tên đăng nhập
-    // thường là SĐT (CTR-09 gợi ý theo SĐT) nên đổi sang tên ẩn danh theo mã tài khoản, không trùng ai
+    // Tài khoản người thuê chép SĐT, email của người đứng tên khi lập hợp đồng. Tên đăng nhập
+    // thường là SĐT (gợi ý theo SĐT) nên đổi sang tên ẩn danh theo mã tài khoản, không trùng ai
     if (row.user_id) {
       await manager.query(
         `update public.users
@@ -120,7 +120,7 @@ export class OccupantRetentionService {
           where id = $1`,
         [row.user_id],
       );
-      // US-34: hộp thư thử nghiệm chép email người nhận của từng thông báo, xóa cùng tài khoản
+      // Hộp thư thử nghiệm chép email người nhận của từng thông báo, xóa cùng tài khoản
       await manager.query(
         `delete from public.notification_email_captures c
           using public.notifications n

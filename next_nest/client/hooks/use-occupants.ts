@@ -28,7 +28,7 @@ export function useRoomOccupants(roomId: string | null, includeMovedOut: boolean
   })
 }
 
-// OCC-03 ghi nhật ký mỗi lần xem, nên luôn lấy mới và không giữ lại trong bộ nhớ đệm
+// Ghi nhật ký mỗi lần xem, nên luôn lấy mới và không giữ lại trong bộ nhớ đệm
 export function useOccupantDetail(occupantId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: occupantKeys.detail(occupantId ?? ""),

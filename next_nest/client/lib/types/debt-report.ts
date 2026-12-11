@@ -11,7 +11,7 @@ export type DebtReportQuery = {
   sort?: string
 }
 
-/** RPT-01 Công nợ (`GET /api/v1/reports/debts`): mỗi dòng là một hợp đồng còn hóa đơn nợ. */
+/** Công nợ (`GET /api/v1/reports/debts`): mỗi dòng là một hợp đồng còn hóa đơn nợ. */
 export type DebtRow = {
   roomId: string
   roomCode: string
