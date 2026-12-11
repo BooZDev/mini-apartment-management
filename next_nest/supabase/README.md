@@ -15,7 +15,7 @@ Lược đồ theo `report/db/db.md`: 29 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261202200000_meter_replacements.sql` | Thay công tơ, công tơ quay vòng về 0 (Q-51): bảng `meter_replacements` (Quản lý lập, Chủ nhà duyệt), dòng chỉ số lưu bản chép phiếu đã duyệt, CK-09 và cột `consumption` tính theo hai công tơ (IR-15) |
 | `migrations/20261204100000_notification_email_captures.sql` | Email thông báo (US-34): bảng `notification_email_captures`, mỗi thông báo tối đa một thư, không cấp quyền đọc cho `anon`, `authenticated` |
 | `migrations/20261209100000_notification_email_delivery.sql` | Gửi thư qua Resend (US-34): cột `delivery_status` (`MOCK`, `PENDING`, `SENT`, `FAILED`), `attempts`, `provider_message_id`, `last_error`, `sent_at` của `notification_email_captures` |
-| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `Abc@12345`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
+| `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `ashes1234`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
 
 Đẩy lên Supabase:
 

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // Mật khẩu chung của tài khoản thử (supabase/seed.sql, pnpm db:demo); đổi bằng DEV_LOGIN_PASSWORD.
 // Chỉ nằm ở phía server, không đóng gói vào mã giao diện.
-const DEV_PASSWORD = process.env.DEV_LOGIN_PASSWORD ?? "Abc@12345"
+const DEV_PASSWORD = process.env.DEV_LOGIN_PASSWORD ?? "ashes1234"
 
 /** Đăng nhập nhanh tài khoản thử: chỉ có khi chạy next dev, bản build production trả 404. */
 export default function DevLogin() {

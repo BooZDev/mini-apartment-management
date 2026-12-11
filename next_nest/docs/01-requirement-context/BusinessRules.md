@@ -50,7 +50,7 @@
 | BR-22 | Tính chính xác đến đồng; **tổng hóa đơn làm tròn đến 1.000 đ** | [QĐ Q-15] | Đã chốt |
 | BR-23 | Mã hóa đơn do hệ thống **tự sinh** | [QĐ Q-20] | Đã chốt |
 | BR-24 | Kiểm tra dữ liệu khoản thu: tên khoản thu hợp lệ; đơn giá là số hợp lệ. Thông báo lỗi tương ứng như ở test case Chương 9 | [C9] (đã điều chỉnh: mã tự sinh) | Đã chốt |
-| BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt. Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể cả hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc; phần trả thừa xử lý theo BR-39 | [QĐ Q-19, Q-24; D-16; 01/12/2026] | Đã chốt |
+| BR-25 | **Không sửa, xóa** hóa đơn đã có thanh toán. Sửa sai bằng **phiếu điều chỉnh** (cộng hoặc trừ tiền) có ghi lý do, **Quản lý hoặc Chủ nhà duyệt**; người lập phiếu không được tự duyệt, được **rút lại** phiếu còn chờ duyệt (phiếu chuyển sang đã rút, không đổi số tiền nào). Phiếu giảm được làm số phải trả nhỏ hơn số đã trả, kể cả hóa đơn đã trả đủ hoặc đã cấn trừ tiền cọc; phần trả thừa xử lý theo BR-39 | [QĐ Q-19, Q-24, Q-61; D-16; 01/12/2026] | Đã chốt |
 | BR-26 | Được đóng trước nhiều kỳ tiền phòng: tiền phòng thu theo **chu kỳ nhiều tháng** ghi trong hợp đồng (1 đến 12 tháng, mặc định 1). Chu kỳ từ 2 tháng thì tiền phòng **thu trước ở đầu mỗi chu kỳ** bằng hóa đơn tiền phòng riêng: chu kỳ đầu thu ngay khi vào ở, chu kỳ sau lập tự động 5 ngày trước ngày bắt đầu chu kỳ; điện nước, dịch vụ, gửi xe vẫn thu hằng tháng; chu kỳ tính theo tháng dương lịch, tháng lẻ ngày tính theo ngày; chu kỳ cuối không vượt ngày kết thúc hợp đồng. Chu kỳ **chỉ đổi khi gia hạn**; giá mới và chu kỳ mới áp dụng từ ngày sau ngày kết thúc cũ. Kết thúc trước hạn thì **tôn trọng hợp đồng**: không tự hoàn tiền phòng đã thu; hợp đồng quy định hoàn thì lập phiếu điều chỉnh giảm hóa đơn tiền phòng (BR-25), phần trả thừa cấn trừ công nợ hoặc trả lại người thuê bằng phiếu hoàn tiền (BR-39) | [QĐ Q-14, Q-56] | Đã chốt (01/12/2026) |
 
 ### 1.4. Thanh toán, công nợ
@@ -61,16 +61,16 @@
 | BR-28 | Người nộp chọn từ danh sách người ở trong phòng, hoặc chọn "Khác" và nhập tên | [QĐ Q-22] | Đã chốt |
 | BR-29 | Hình thức: **tiền mặt, chuyển khoản** (Kế toán xác nhận thủ công); có **biên lai** để xem, in | [QĐ Q-23] | Đã chốt |
 | BR-30 | Ngày thanh toán **không được sau ngày hôm nay** | [QĐ Q-25] | Đã chốt |
-| BR-31 | **Không xóa** thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, **Quản lý hoặc Chủ nhà duyệt**; người gửi không được tự duyệt | [QĐ Q-24; D-16] | Đã chốt |
+| BR-31 | **Không xóa** thanh toán. Muốn hủy: Kế toán gửi yêu cầu kèm lý do, **Quản lý hoặc Chủ nhà duyệt**; người gửi không được tự duyệt, được **rút lại** yêu cầu còn chờ duyệt (thanh toán trở về hợp lệ). Thanh toán đang chờ duyệt hủy vẫn được tính vào số đã trả | [QĐ Q-24, Q-61; D-16] | Đã chốt |
 | BR-32 | Công nợ hiển thị theo phòng nhưng **tính theo hợp đồng** của người đứng tên, gồm cả hợp đồng đã kết thúc; nhắc nợ bằng **thông báo trong ứng dụng** | [QĐ Q-26; API-D12] | Đã chốt |
 | BR-33 | Hóa đơn đã thanh toán đủ thì không nhận thêm thanh toán | [C9] (Bảng 9-8, đã điều chỉnh) | Đã chốt |
-| BR-39 | **Hoàn tiền trả thừa.** Hóa đơn có số đã trả lớn hơn số phải trả (sau phiếu điều chỉnh giảm đã duyệt) chuyển trạng thái **trả thừa**. Kế toán lập **phiếu hoàn tiền**: trả lại người thuê (tiền mặt, chuyển khoản) hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng. Số hoàn không vượt số trả thừa; phiếu không sửa, không xóa; doanh thu của tháng trừ đi tiền trả lại | [QĐ 01/12/2026] | Đã chốt |
+| BR-39 | **Hoàn tiền trả thừa.** Hóa đơn có số đã trả lớn hơn số phải trả (sau phiếu điều chỉnh giảm đã duyệt) chuyển trạng thái **trả thừa**. Kế toán lập **phiếu hoàn tiền**: trả lại người thuê (tiền mặt, chuyển khoản) hoặc cấn trừ vào hóa đơn còn nợ khác của cùng hợp đồng. Số hoàn không vượt số trả thừa; phiếu không sửa, không xóa; doanh thu của tháng trừ đi tiền trả lại. Phiếu lập sai thì **hủy qua yêu cầu có duyệt** như BR-31: Kế toán gửi yêu cầu kèm lý do, Quản lý hoặc Chủ nhà duyệt, người gửi không tự duyệt, rút lại được khi còn chờ duyệt; phiếu chờ duyệt hủy vẫn được tính vào số đã hoàn; hủy phiếu cấn trừ thì khoản cấn trừ ở hóa đơn kia hủy theo | [QĐ 01/12/2026; Q-62] | Đã chốt |
 
 ### 1.5. Thông báo, báo cáo, dữ liệu
 
 | ID | Quy tắc | Nguồn | Trạng thái |
 |---|---|---|---|
-| BR-34 | Thông báo trong ứng dụng khi: có hóa đơn mới, hóa đơn sắp đến hạn, quá hạn, yêu cầu đã được xử lý. Email: Could | [QĐ Q-30] | Đã chốt |
+| BR-34 | Thông báo trong ứng dụng khi: có hóa đơn mới, hóa đơn sắp đến hạn, quá hạn, yêu cầu đã được xử lý; nhân viên được báo khi có phiếu, yêu cầu chờ mình duyệt và khi phiếu mình gửi được duyệt hoặc bị từ chối. Email: Could, chỉ gửi cho người thuê | [QĐ Q-30, Q-63] | Đã chốt |
 | BR-35 | Báo cáo bắt buộc: **doanh thu theo tháng**, **công nợ**. Nên có: thu – chi – lợi nhuận, tỷ lệ lấp đầy, phòng trống, hợp đồng sắp hết hạn | [QĐ Q-35, Q-37] | Đã chốt |
 | BR-36 | Mọi thay đổi về tiền, mọi lần xem hoặc xuất dữ liệu cá nhân đều được **ghi nhật ký**; Chủ nhà xem được nhật ký | [QĐ Q-24, Q-45] | Đã chốt |
 | BR-37 | Dữ liệu tài chính lưu lâu dài; dữ liệu cá nhân của người đã chuyển đi giữ **1 năm** rồi ẩn đi (giữ họ tên để đọc hóa đơn cũ). Người đứng tên còn công nợ (còn nợ hoặc còn tiền trả thừa chưa hoàn) thì **hoãn** đến khi thanh toán xong. Khi ẩn, tên đăng nhập của tài khoản người thuê đổi sang dạng ẩn danh | [QĐ Q-36] | Đã chốt |
@@ -81,7 +81,7 @@
 
 | Câu hỏi | Chủ đề | Mặc định tạm cho MVP | Ảnh hưởng |
 |---|---|---|---|
-| Q-51 | Chỉ số công tơ sai, thay công tơ | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ khi không thay công tơ; chỉ sửa được khi hóa đơn chưa phát hành. Thay công tơ hoặc công tơ quay vòng về 0: Quản lý lập **phiếu thay công tơ**, Chủ nhà duyệt; hóa đơn tách dòng theo từng công tơ, cả khi thanh lý (chốt lại 02/12/2026) | US-14 |
+| Q-51 | Chỉ số công tơ sai, thay công tơ | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ khi không thay công tơ; chỉ sửa được khi hóa đơn chưa phát hành. Thay công tơ hoặc công tơ quay vòng về 0: Quản lý lập **phiếu thay công tơ**, Chủ nhà duyệt; hóa đơn tách dòng theo từng công tơ, cả khi thanh lý (chốt lại 02/12/2026); Quản lý rút lại được phiếu còn chờ duyệt (Q-61, 11/12/2026) | US-14 |
 | Q-54 | Loại khoản chi | Danh sách loại chi do Chủ nhà cấu hình | US-24 |
 | Q-55 | Trạng thái yêu cầu sửa chữa | Mới → Đang xử lý → Hoàn thành / Từ chối | US-31 |
 | Q-56 | Đóng trước nhiều kỳ | Đã chốt 01/12/2026: thu tiền phòng theo **chu kỳ nhiều tháng** ghi trong hợp đồng (BR-26) | US-21 |

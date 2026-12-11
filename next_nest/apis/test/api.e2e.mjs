@@ -37,23 +37,23 @@ async function main() {
   r = await anon.post('/auth/login', { username: 'quanly01', password: 'sai-mat-khau' });
   check('Sai mật khẩu: 401 INVALID_CREDENTIALS', r.status === 401 && code(r) === 'INVALID_CREDENTIALS', r.body);
   check('Thông báo đúng đặc tả', r.body?.error?.message === 'Tài khoản hoặc mật khẩu không chính xác');
-  r = await anon.post('/auth/login', { username: 'khongtontai', password: 'Abc@12345' });
+  r = await anon.post('/auth/login', { username: 'khongtontai', password: 'ashes1234' });
   check('Tên không tồn tại: cùng 401 INVALID_CREDENTIALS', r.status === 401 && code(r) === 'INVALID_CREDENTIALS', r.body);
 
   const admin = new Client('admin');
   const manager = new Client('manager');
   const owner = new Client('owner');
   const accountant = new Client('accountant');
-  r = await manager.login('QuanLy01', 'Abc@12345');
+  r = await manager.login('QuanLy01', 'ashes1234');
   check('Đăng nhập không phân biệt hoa thường: 200, roles MANAGER', r.status === 200 && r.body.data.roles.includes('MANAGER') && r.body.data.mustChangePassword === false, r.body);
   check('Hai cookie HttpOnly, SameSite=Lax; refresh token chỉ gửi cho /auth', manager.setCookies.length === 2 && manager.setCookies.every((c) => /HttpOnly/i.test(c) && /SameSite=Lax/i.test(c)) && manager.setCookies.some((c) => c.startsWith('refresh_token=') && /Path=\/api\/v1\/auth/.test(c)), manager.setCookies);
   check('Không có token trong phần thân', !JSON.stringify(r.body).includes(manager.jar.get('access_token')));
   check('lastLoginAt dạng +07:00', /\+07:00$/.test(r.body.data.lastLoginAt ?? ''), r.body.data.lastLoginAt);
-  r = await admin.login('quantri01', 'Abc@12345');
+  r = await admin.login('quantri01', 'ashes1234');
   check('Đăng nhập quantri01', r.status === 200);
-  r = await owner.login('chunha01', 'Abc@12345');
+  r = await owner.login('chunha01', 'ashes1234');
   check('Đăng nhập chunha01', r.status === 200);
-  r = await accountant.login('ketoan01', 'Abc@12345');
+  r = await accountant.login('ketoan01', 'ashes1234');
   check('Đăng nhập ketoan01', r.status === 200);
 
   console.log('== Chống giả mạo yêu cầu (Origin)');
@@ -138,9 +138,9 @@ async function main() {
   console.log('== Đăng nhập sai nhiều lần');
   const attacker = new Client('bf');
   for (let i = 0; i < 5; i++) await attacker.login('chuquanly01', 'sai' + i);
-  r = await attacker.login('chuquanly01', 'Abc@12345');
+  r = await attacker.login('chuquanly01', 'ashes1234');
   check('Lần 6 (đúng mật khẩu) sau 5 lần sai trên cùng máy: 429 TOO_MANY_LOGIN_ATTEMPTS', r.status === 429 && code(r) === 'TOO_MANY_LOGIN_ATTEMPTS', r.body);
-  r = await new Client('owner-device').login('chuquanly01', 'Abc@12345');
+  r = await new Client('owner-device').login('chuquanly01', 'ashes1234');
   check('Chủ tài khoản ở máy khác vẫn đăng nhập được', r.status === 200, r.body);
 
   r = await owner.get('/reports/occupancy');
@@ -432,7 +432,7 @@ async function main() {
 
   console.log('== AUTH-05 Làm mới phiên');
   const rf = new Client('refresh');
-  await rf.login('ketoan01', 'Abc@12345');
+  await rf.login('ketoan01', 'ashes1234');
   const r0 = rf.jar.get('refresh_token');
   const a0 = rf.jar.get('access_token');
   r = await rf.post('/auth/refresh');
@@ -451,7 +451,7 @@ async function main() {
   r = await rf.get('/rooms');
   check('Phiên bị hủy: access token cũng hết hiệu lực', r.status === 401, r.body);
   const grace = new Client('grace');
-  await grace.login('ketoan01', 'Abc@12345');
+  await grace.login('ketoan01', 'ashes1234');
   const g0 = grace.jar.get('refresh_token');
   await grace.post('/auth/refresh');
   const tab2 = new Client('tab2');

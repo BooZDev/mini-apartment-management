@@ -27,7 +27,7 @@ import { createValidationPipe } from 'src/common/pipes/validation.pipe';
  * RoleGuard kiểm vai trò. CSDL là PGlite trong bộ nhớ, chạy đủ migration. Không đọc file .env (không chạm CSDL thật).
  */
 
-/** Mật khẩu của các tài khoản mẫu; `DEMO_HASH` là bcrypt của mật khẩu này (giống supabase/seed.sql). */
+/** Mật khẩu của các tài khoản mẫu; `DEMO_HASH` là bcrypt của mật khẩu này. */
 export const DEMO_PASSWORD = 'Abc@12345';
 export const DEMO_HASH = '$2a$10$Ygt8Y7ydhzmtkauYOQTof.jJ/GOWBIISkN40WzQzeQV3KoSbamARe';
 

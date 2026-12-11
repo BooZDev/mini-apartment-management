@@ -25,7 +25,7 @@ for (const file of fs.readdirSync(migrations).filter((f) => f.endsWith('.sql')).
   console.log('migration:', file);
 }
 await db.exec(fs.readFileSync(path.join(supabaseDir, 'seed.sql'), 'utf8'));
-console.log('seed: tài khoản mẫu, mật khẩu Abc@12345');
+console.log('seed: tài khoản mẫu, mật khẩu ashes1234');
 
 // PGlite chỉ có một kết nối thật; API cần đặt DATABASE_POOL_MAX=1 để các giao dịch không đan xen
 const server = new PGLiteSocketServer({ db, port, host: '127.0.0.1', maxConnections: 1 });
