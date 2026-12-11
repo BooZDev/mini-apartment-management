@@ -28,10 +28,10 @@
 | **E13** | Hóa đơn | `invoices` | Hóa đơn tháng (`HD-YYYYMM-<phòng>`), hóa đơn thanh lý (`TL-YYYYMMDD-<phòng>`) và hóa đơn tiền phòng thu trước theo chu kỳ (`TP-YYYYMMDD-<phòng>`); số tiền, số còn nợ, trạng thái |
 | **E14** | Dòng hóa đơn | `invoice_lines` | Giá trị chụp lại lúc phát hành, không tính lại khi bảng giá đổi |
 | **E15** | Phiếu điều chỉnh | `invoice_adjustments` | Tăng, giảm số phải trả của hóa đơn, phải được người khác duyệt |
-| **E16** | Thanh toán, yêu cầu hủy, phiếu hoàn tiền | `payments`, `payment_cancellation_requests`, `invoice_refunds` | Lần nộp tiền và biên lai (`BL-YYYYMM-xxxx`), cấn trừ tiền cọc, cấn trừ tiền trả thừa; hủy phải được duyệt; phiếu hoàn tiền trả thừa (`PH-YYYYMM-xxxx`) |
+| **E16** | Thanh toán, yêu cầu hủy, phiếu hoàn tiền | `payments`, `payment_cancellation_requests`, `invoice_refunds`, `refund_cancellation_requests` | Lần nộp tiền và biên lai (`BL-YYYYMM-xxxx`), cấn trừ tiền cọc, cấn trừ tiền trả thừa; hủy phải được duyệt; phiếu hoàn tiền trả thừa (`PH-YYYYMM-xxxx`), hủy phiếu hoàn cũng phải được duyệt |
 | **E17** | Yêu cầu người thuê | `tenant_requests` | Yêu cầu thay đổi người ở (chờ duyệt) hoặc sửa chữa |
 | **E18** | Loại chi, khoản chi | `expense_categories`, `expenses` | Chi phí vận hành để tính lợi nhuận |
-| **E19** | Thông báo | `notifications`, `notification_email_captures` | Thông báo trong ứng dụng cho người thuê; thư email chép từ thông báo để gửi qua dịch vụ email |
+| **E19** | Thông báo | `notifications`, `notification_email_captures` | Thông báo trong ứng dụng: người thuê nhận thông báo hóa đơn, kết quả yêu cầu; nhân viên nhận phiếu cần duyệt và kết quả duyệt. Thư email chỉ chép từ thông báo của người thuê |
 | **E20** | Nhật ký | `audit_logs` | Thao tác về tiền, hợp đồng, tài khoản, xem và xuất CCCD; chỉ thêm |
 
 Bảng kỹ thuật: `idempotency_keys` (chống gửi lặp), `login_attempts` (đăng nhập sai).
@@ -72,6 +72,7 @@ erDiagram
     invoices ||--o{ invoice_refunds : "overpayment refunded (E13-E16)"
     invoices |o--o{ invoice_refunds : "offset target (E13-E16)"
     payments |o--o| invoice_refunds : "credit of offset (E16)"
+    invoice_refunds ||--o{ refund_cancellation_requests : "cancellation requested (E16)"
     rooms ||--o{ tenant_requests : "submitted for (E04-E17)"
     contracts ||--o{ tenant_requests : "under contract (E06-E17)"
     users ||--o{ tenant_requests : "submits / handles (E01-E17)"
@@ -251,7 +252,7 @@ erDiagram
         integer old_final_reading
         integer new_start_reading
         text reason
-        varchar status "PENDING | APPROVED | REJECTED"
+        varchar status "PENDING | APPROVED | REJECTED | WITHDRAWN"
         uuid requested_by FK
         timestamptz requested_at
         uuid decided_by FK "null"
@@ -328,7 +329,7 @@ erDiagram
         uuid invoice_id FK
         bigint amount "!= 0"
         text reason
-        varchar status "PENDING | APPROVED | REJECTED"
+        varchar status "PENDING | APPROVED | REJECTED | WITHDRAWN"
         uuid requested_by FK
         timestamptz requested_at
         uuid decided_by FK
@@ -366,15 +367,29 @@ erDiagram
         varchar reference_code
         date refunded_on
         text note
+        varchar status "VALID | PENDING_CANCELLATION | CANCELLED"
+        timestamptz cancelled_at "null"
+        text cancel_reason "null"
         uuid recorded_by FK
         timestamptz recorded_at
+    }
+    refund_cancellation_requests {
+        uuid id PK
+        uuid refund_id FK
+        text reason
+        varchar status "PENDING | APPROVED | REJECTED | WITHDRAWN"
+        uuid requested_by FK
+        timestamptz requested_at
+        uuid decided_by FK
+        timestamptz decided_at
+        text decision_note
     }
 
     payment_cancellation_requests {
         uuid id PK
         uuid payment_id FK
         text reason
-        varchar status "PENDING | APPROVED | REJECTED"
+        varchar status "PENDING | APPROVED | REJECTED | WITHDRAWN"
         uuid requested_by FK
         timestamptz requested_at
         uuid decided_by FK
@@ -421,10 +436,10 @@ erDiagram
     notifications {
         uuid id PK
         uuid user_id FK
-        varchar type "INVOICE_ISSUED | INVOICE_DUE_SOON | INVOICE_OVERDUE | REQUEST_PROCESSED"
+        varchar type "INVOICE_ISSUED | INVOICE_DUE_SOON | INVOICE_OVERDUE | REQUEST_PROCESSED | APPROVAL_REQUESTED | APPROVAL_DECIDED"
         varchar title
         text message
-        varchar related_type "INVOICE | REQUEST | null"
+        varchar related_type "INVOICE | REQUEST | ADJUSTMENT | PAYMENT_CANCELLATION | REFUND_CANCELLATION | METER_REPLACEMENT | null"
         uuid related_id
         boolean is_read
         timestamptz read_at
@@ -690,7 +705,7 @@ Lưu chỉ số điện, nước hằng tháng của từng phòng. Kỳ có tha
 ---
 
 ### 11a. Bảng `meter_replacements` (Thực thể E11: Phiếu thay công tơ)
-Thay công tơ hỏng hoặc công tơ quay vòng về 0 (Q-51): Quản lý lập phiếu, Chủ nhà duyệt. Phiếu không xóa; đã duyệt hoặc từ chối thì không sửa.
+Thay công tơ hỏng hoặc công tơ quay vòng về 0 (Q-51): Quản lý lập phiếu, Chủ nhà duyệt; người lập rút lại được khi phiếu còn chờ duyệt. Phiếu không xóa; đã duyệt, từ chối hoặc rút lại thì không sửa.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -702,10 +717,10 @@ Thay công tơ hỏng hoặc công tơ quay vòng về 0 (Q-51): Quản lý lậ
 | `old_final_reading` | `INTEGER` | Có | Không có | Chỉ số cuối của công tơ cũ lúc tháo (`>= 0`) |
 | `new_start_reading` | `INTEGER` | Có | Không có | Chỉ số đầu của công tơ mới lúc lắp (`>= 0`) |
 | `reason` | `TEXT` | Có | Không có | Lý do, 5 đến 500 ký tự |
-| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED` |
+| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN` (người lập rút lại) |
 | `requested_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Quản lý lập phiếu |
 | `requested_at` | `TIMESTAMPTZ` | Có | `NOW()` | |
-| `decided_by` | `UUID` | Không | `NULL` | **FK** → `users(id)`. Chủ nhà duyệt hoặc từ chối, khác người lập |
+| `decided_by` | `UUID` | Không | `NULL` | **FK** tới `users(id)`. Chủ nhà duyệt hoặc từ chối, khác người lập khi duyệt; là người lập khi rút lại |
 | `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | |
 | `decision_note` | `TEXT` | Không | `NULL` | Bắt buộc khi từ chối |
 
@@ -796,7 +811,7 @@ Lưu bất biến từng dòng chi tiết của hóa đơn tại thời điểm 
 ---
 
 ### 16. Bảng `invoice_adjustments` (Thực thể E15: Phiếu điều chỉnh hóa đơn)
-Lưu các phiếu điều chỉnh cộng/trừ tiền cho hóa đơn đã phát hành.
+Lưu các phiếu điều chỉnh cộng/trừ tiền cho hóa đơn đã phát hành. Người lập rút lại được khi phiếu còn chờ duyệt.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -804,11 +819,11 @@ Lưu các phiếu điều chỉnh cộng/trừ tiền cho hóa đơn đã phát 
 | `invoice_id` | `UUID` | Có | Không có | **FK** → `invoices(id) ON DELETE RESTRICT` |
 | `amount` | `BIGINT` | Có | Không có | Số tiền điều chỉnh (`amount <> 0`; dương: cộng thêm, âm: giảm trừ) |
 | `reason` | `TEXT` | Có | Không có | Lý do điều chỉnh |
-| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING` (chờ duyệt), `APPROVED` (đã duyệt), `REJECTED` (từ chối) |
+| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING` (chờ duyệt), `APPROVED` (đã duyệt), `REJECTED` (từ chối), `WITHDRAWN` (người lập rút lại) |
 | `requested_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Kế toán lập phiếu |
 | `requested_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm lập phiếu |
-| `decided_by` | `UUID` | Không | `NULL` | **FK** → `users(id)`. Quản lý hoặc Chủ nhà duyệt (khi duyệt: `decided_by <> requested_by`) |
-| `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm duyệt / từ chối |
+| `decided_by` | `UUID` | Không | `NULL` | **FK** tới `users(id)`. Quản lý hoặc Chủ nhà duyệt (khi duyệt: `decided_by <> requested_by`); là người lập khi rút lại |
+| `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm duyệt / từ chối / rút lại |
 | `decision_note` | `TEXT` | Không | `NULL` | Ghi chú của người duyệt |
 
 ---
@@ -837,24 +852,24 @@ Ghi nhận các lần thu tiền một phần hoặc toàn bộ cho hóa đơn, 
 ---
 
 ### 18. Bảng `payment_cancellation_requests` (Thực thể E16b: Yêu cầu hủy thanh toán)
-Theo dõi quy trình Kế toán gửi yêu cầu hủy thanh toán ghi sai và Quản lý/Chủ nhà duyệt.
+Theo dõi quy trình Kế toán gửi yêu cầu hủy thanh toán ghi sai và Quản lý/Chủ nhà duyệt. Người gửi rút lại được khi yêu cầu còn chờ duyệt; thanh toán trở về `VALID`.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `UUID` | Có | `gen_random_uuid()` | **PK** |
 | `payment_id` | `UUID` | Có | Không có | **FK** → `payments(id) ON DELETE RESTRICT` |
 | `reason` | `TEXT` | Có | Không có | Lý do yêu cầu hủy |
-| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED` |
-| `requested_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Kế toán gửi yêu cầu |
+| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN` (người gửi rút lại) |
+| `requested_by` | `UUID` | Có | Không có | **FK** tới `users(id)`. Kế toán gửi yêu cầu |
 | `requested_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm gửi yêu cầu |
-| `decided_by` | `UUID` | Không | `NULL` | **FK** → `users(id)`. Quản lý hoặc Chủ nhà duyệt (khi duyệt: `decided_by <> requested_by`) |
+| `decided_by` | `UUID` | Không | `NULL` | **FK** tới `users(id)`. Quản lý hoặc Chủ nhà duyệt (khi duyệt: `decided_by <> requested_by`); là người gửi khi rút lại |
 | `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm duyệt / từ chối |
 | `decision_note` | `TEXT` | Không | `NULL` | Ghi chú của người duyệt |
 
 ---
 
 ### 18a. Bảng `invoice_refunds` (Thực thể E16c: Phiếu hoàn tiền trả thừa)
-Xử lý tiền trả thừa của hóa đơn `OVERPAID` (BR-39): trả lại người thuê, hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng. Phiếu không sửa, không xóa.
+Xử lý tiền trả thừa của hóa đơn `OVERPAID` (BR-39): trả lại người thuê, hoặc cấn trừ sang hóa đơn còn nợ khác của cùng hợp đồng. Phiếu không sửa nội dung, không xóa; lập sai thì hủy qua yêu cầu hủy có duyệt (bảng 18b), chỉ đổi trạng thái.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -869,8 +884,28 @@ Xử lý tiền trả thừa của hóa đơn `OVERPAID` (BR-39): trả lại ng
 | `reference_code` | `VARCHAR(50)` | Không | `NULL` | Mã giao dịch chuyển khoản |
 | `refunded_on` | `DATE` | Có | Không có | Ngày trả lại hoặc cấn trừ (`<= CURRENT_DATE` theo giờ Việt Nam) |
 | `note` | `TEXT` | Không | `NULL` | Ghi chú |
+| `status` | `VARCHAR(30)` | Có | `'VALID'` | `VALID` (hợp lệ), `PENDING_CANCELLATION` (chờ duyệt hủy, vẫn tính vào số đã hoàn), `CANCELLED` (đã hủy, không tính) |
+| `cancelled_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm chuyển sang `CANCELLED` |
+| `cancel_reason` | `TEXT` | Không | `NULL` | Lý do hủy, lấy từ yêu cầu hủy được duyệt; có khi và chỉ khi `CANCELLED` |
 | `recorded_by` | `UUID` | Có | Không có | **FK** → `users(id)`. Kế toán lập phiếu |
 | `recorded_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm lập phiếu |
+
+---
+
+### 18b. Bảng `refund_cancellation_requests` (Thực thể E16d: Yêu cầu hủy phiếu hoàn tiền)
+Kế toán gửi yêu cầu hủy phiếu hoàn tiền lập sai, Quản lý hoặc Chủ nhà duyệt; người gửi rút lại được khi yêu cầu còn chờ duyệt. Duyệt thì phiếu `CANCELLED`; phiếu cấn trừ thì thanh toán `CREDIT` đi kèm cũng hủy. Yêu cầu không xóa; đã xử lý hoặc rút lại thì không sửa.
+
+| Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
+|---|---|---|---|---|
+| `id` | `UUID` | Có | `gen_random_uuid()` | **PK** |
+| `refund_id` | `UUID` | Có | Không có | **FK** tới `invoice_refunds(id) ON DELETE RESTRICT` |
+| `reason` | `TEXT` | Có | Không có | Lý do yêu cầu hủy, 5 đến 500 ký tự |
+| `status` | `VARCHAR(20)` | Có | `'PENDING'` | `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN` (người gửi rút lại) |
+| `requested_by` | `UUID` | Có | Không có | **FK** tới `users(id)`. Kế toán gửi yêu cầu |
+| `requested_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm gửi yêu cầu |
+| `decided_by` | `UUID` | Không | `NULL` | **FK** tới `users(id)`. Quản lý hoặc Chủ nhà duyệt (khi duyệt: `decided_by <> requested_by`); là người gửi khi rút lại |
+| `decided_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm duyệt / từ chối / rút lại |
+| `decision_note` | `TEXT` | Không | `NULL` | Ghi chú của người duyệt; bắt buộc khi từ chối |
 
 ---
 
@@ -925,17 +960,17 @@ Phục vụ ghi nhận chi phí vận hành tòa nhà và báo cáo thu, chi, l�
 ---
 
 ### 21. Bảng `notifications` (Thực thể E19: Thông báo trong ứng dụng)
-Lưu thông báo gửi tới người thuê và nhân viên.
+Lưu thông báo gửi tới người thuê và nhân viên. Nhân viên nhận thông báo khi có phiếu, yêu cầu cần mình duyệt (phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn, phiếu thay công tơ) và khi phiếu mình gửi được duyệt hoặc bị từ chối.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
 | `id` | `UUID` | Có | `gen_random_uuid()` | **PK** |
 | `user_id` | `UUID` | Có | Không có | **FK** → `users(id) ON DELETE CASCADE`. Người nhận thông báo |
-| `type` | `VARCHAR(30)` | Có | Không có | `INVOICE_ISSUED`, `INVOICE_DUE_SOON`, `INVOICE_OVERDUE`, `REQUEST_PROCESSED` |
+| `type` | `VARCHAR(30)` | Có | Không có | `INVOICE_ISSUED`, `INVOICE_DUE_SOON`, `INVOICE_OVERDUE`, `REQUEST_PROCESSED`, `APPROVAL_REQUESTED` (có phiếu cần duyệt), `APPROVAL_DECIDED` (phiếu đã được duyệt hoặc bị từ chối) |
 | `title` | `VARCHAR(150)` | Có | Không có | Tiêu đề thông báo |
 | `message` | `TEXT` | Có | Không có | Nội dung thông báo |
-| `related_type` | `VARCHAR(20)` | Không | `NULL` | `INVOICE` hoặc `REQUEST` |
-| `related_id` | `UUID` | Không | `NULL` | Định danh bản ghi hóa đơn hoặc yêu cầu liên quan |
+| `related_type` | `VARCHAR(20)` | Không | `NULL` | `INVOICE`, `REQUEST`, `ADJUSTMENT`, `PAYMENT_CANCELLATION`, `REFUND_CANCELLATION`, `METER_REPLACEMENT`; có khi và chỉ khi có `related_id` |
+| `related_id` | `UUID` | Không | `NULL` | Định danh hóa đơn, yêu cầu của người thuê, phiếu điều chỉnh, yêu cầu hủy hoặc phiếu thay công tơ liên quan |
 | `is_read` | `BOOLEAN` | Có | `FALSE` | Trạng thái đã đọc |
 | `read_at` | `TIMESTAMPTZ` | Không | `NULL` | Thời điểm đánh dấu đã đọc |
 | `created_at` | `TIMESTAMPTZ` | Có | `NOW()` | Thời điểm tạo thông báo |
@@ -943,7 +978,7 @@ Lưu thông báo gửi tới người thuê và nhân viên.
 ---
 
 ### 21a. Bảng `notification_email_captures` (Thực thể E19: Thư email của thông báo)
-Mỗi thông báo của người thuê có email và tài khoản đang hoạt động được chép thành một thư. Tác vụ chạy mỗi phút chép và gửi tối đa 100 thư mỗi lượt. Biến môi trường `EMAIL_NOTIFICATIONS` chọn chế độ: `off` không chép; `mock` chép với trạng thái `MOCK`, không gửi; `resend` chép với trạng thái `PENDING` (chỉ thông báo trong 24 giờ gần nhất) rồi gửi qua dịch vụ Resend.
+Mỗi thông báo của người thuê có email và tài khoản đang hoạt động được chép thành một thư; thông báo của nhân viên không chép thành thư. Tác vụ chạy mỗi phút chép và gửi tối đa 100 thư mỗi lượt. Biến môi trường `EMAIL_NOTIFICATIONS` chọn chế độ: `off` không chép; `mock` chép với trạng thái `MOCK`, không gửi; `resend` chép với trạng thái `PENDING` (chỉ thông báo trong 24 giờ gần nhất) rồi gửi qua dịch vụ Resend.
 
 | Tên cột | Kiểu dữ liệu | Bắt buộc | Mặc định | Ràng buộc / Mô tả |
 |---|---|---|---|---|
@@ -1057,8 +1092,9 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **UK-17** | `invoice_refunds` | `refund_number` | Toàn bảng | Số phiếu hoàn tiền (`PH-YYYYMM-xxxx`) là duy nhất |
 | **UK-18** | `invoice_refunds` | `credit_payment_id` | Chỉ áp dụng khi `credit_payment_id IS NOT NULL` | Mỗi thanh toán `CREDIT` thuộc đúng một phiếu hoàn tiền |
 | **UK-19** | `invoices` | `(contract_id, coverage_from)` | Chỉ áp dụng khi `invoice_type = 'RENT_CYCLE'` | Mỗi chu kỳ của hợp đồng có tối đa một hóa đơn, tác vụ định kỳ chạy lại không lập trùng |
-| **UK-20** | `meter_replacements` | `(room_id, meter_type, period)` | Chỉ áp dụng khi `status <> 'REJECTED'` | Mỗi phòng, loại công tơ, kỳ có tối đa một phiếu thay công tơ chờ duyệt hoặc đã duyệt (`METER_REPLACEMENT_EXISTS`) |
+| **UK-20** | `meter_replacements` | `(room_id, meter_type, period)` | Chỉ áp dụng khi `status IN ('PENDING', 'APPROVED')` | Mỗi phòng, loại công tơ, kỳ có tối đa một phiếu thay công tơ chờ duyệt hoặc đã duyệt (`METER_REPLACEMENT_EXISTS`); phiếu bị từ chối hoặc đã rút không giữ chỗ |
 | **UK-21** | `meter_readings` | `replacement_id` | Chỉ áp dụng khi `replacement_id` có giá trị | Mỗi phiếu thay công tơ gắn với tối đa một dòng chỉ số |
+| **UK-22** | `refund_cancellation_requests` | `refund_id` | Chỉ áp dụng khi `status = 'PENDING'` | Một phiếu hoàn tiền tại một thời điểm chỉ có tối đa 1 yêu cầu hủy đang chờ duyệt (`REFUND_CANCELLATION_ALREADY_PENDING`) |
 
 ---
 
@@ -1079,12 +1115,14 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **CK-11** | `extra_charges` | Số tiền phát sinh (`amount`) phải lớn hơn `0` và mô tả không được để trống. |
 | **CK-12** | `invoices` | Đảm bảo tính nhất quán các cột tiền trên hóa đơn:<br>• `total_amount = subtotal + rounding_amount` (trong đó `total_amount` chia hết cho `1.000`)<br>• `amount_due = total_amount + adjustment_total >= 0`<br>• `paid_amount >= 0`, `0 <= refunded_amount <= paid_amount`<br>• `balance >= 0`, `refund_due >= 0`, không cùng lớn hơn `0`, và `balance - refund_due = amount_due - (paid_amount - refunded_amount)` (trả thừa sau phiếu điều chỉnh giảm thì ghi vào `refund_due`)<br>• `total_amount` là `subtotal` làm tròn gần nhất đến `1.000` (`rounding_amount` từ `-499` đến `500`)<br>• `status` khớp số tiền: `OVERPAID` khi `refund_due > 0`, `PAID` khi `balance = 0`, `PARTIALLY_PAID` khi đã trả một phần, còn lại `UNPAID`<br>• `MONTHLY` có `period_id`, `SETTLEMENT` và `RENT_CYCLE` không có; `RENT_CYCLE` có `coverage_from <= coverage_to`, loại khác không có<br>• `issued_by` chỉ được trống với `RENT_CYCLE` |
 | **CK-13** | `invoice_lines` | Số lượng (`quantity >= 0`), đơn giá (`unit_price >= 0`), thành tiền `amount = quantity × unit_price`, riêng dòng tính theo ngày thì `amount` = làm tròn(`quantity × unit_price × days_charged / days_in_period`) với `1 <= days_charged <= days_in_period`; nếu dòng tính theo chỉ số (`METER`) thì bắt buộc có cả `previous_reading` và `current_reading`. |
-| **CK-14** | `invoice_adjustments` | Số tiền điều chỉnh (`amount`) khác `0`; lý do không được để trống; khi duyệt (`status = 'APPROVED'`), người duyệt (`decided_by`) phải khác người lập phiếu (`requested_by`); người lập phiếu được tự từ chối (rút) phiếu của mình. |
+| **CK-14** | `invoice_adjustments` | Số tiền điều chỉnh (`amount`) khác `0`; lý do không được để trống; trạng thái `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`; khi duyệt (`status = 'APPROVED'`), người duyệt (`decided_by`) phải khác người lập phiếu (`requested_by`); rút lại (`WITHDRAWN`) thì `decided_by = requested_by`; người lập phiếu có vai trò duyệt vẫn được tự từ chối phiếu của mình. |
 | **CK-15** | `payments` | Số tiền thanh toán (`amount`) lớn hơn `0`; tên người nộp (`payer_name`) không được để trống. Hình thức là `CASH`, `BANK_TRANSFER`, `DEPOSIT` hoặc `CREDIT`. |
-| **CK-16** | `payment_cancellation_requests` | Lý do yêu cầu hủy không được để trống; khi duyệt, người duyệt hủy (`decided_by`) phải khác người gửi yêu cầu (`requested_by`); người gửi được tự từ chối (rút) yêu cầu của mình. |
+| **CK-16** | `payment_cancellation_requests` | Lý do yêu cầu hủy không được để trống; trạng thái `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`; khi duyệt, người duyệt hủy (`decided_by`) phải khác người gửi yêu cầu (`requested_by`); rút lại thì `decided_by = requested_by`; người gửi có vai trò duyệt vẫn được tự từ chối yêu cầu của mình. |
 | **CK-17** | `expenses` | Số tiền chi (`amount`) phải lớn hơn `0`. |
-| **CK-18** | `invoice_refunds` | Số tiền lớn hơn `0`; cách hoàn là `CASH`, `BANK_TRANSFER` hoặc `OFFSET`; `OFFSET` khi và chỉ khi có `target_invoice_id` và `credit_payment_id`, khi đó không có `recipient_name`; cách khác bắt buộc có người nhận (1 đến 100 ký tự); hóa đơn được cấn trừ khác hóa đơn trả thừa; `refunded_on` không sau hôm nay. |
-| **CK-19** | `meter_replacements` | Loại công tơ `ELECTRICITY` hoặc `WATER`; `period` là kỳ chứa `replaced_on`; hai chỉ số `>= 0`; lý do 5 đến 500 ký tự; trạng thái `PENDING`, `APPROVED`, `REJECTED`; chờ duyệt thì chưa có người duyệt, thời điểm duyệt và ngược lại; người duyệt khác người lập; từ chối phải có ghi chú. |
+| **CK-18** | `invoice_refunds` | Số tiền lớn hơn `0`; cách hoàn là `CASH`, `BANK_TRANSFER` hoặc `OFFSET`; `OFFSET` khi và chỉ khi có `target_invoice_id` và `credit_payment_id`, khi đó không có `recipient_name`; cách khác bắt buộc có người nhận (1 đến 100 ký tự); hóa đơn được cấn trừ khác hóa đơn trả thừa; `refunded_on` không sau hôm nay; trạng thái `VALID`, `PENDING_CANCELLATION`, `CANCELLED`; `CANCELLED` khi và chỉ khi có đủ `cancelled_at` và `cancel_reason`. |
+| **CK-19** | `meter_replacements` | Loại công tơ `ELECTRICITY` hoặc `WATER`; `period` là kỳ chứa `replaced_on`; hai chỉ số `>= 0`; lý do 5 đến 500 ký tự; trạng thái `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`; chờ duyệt thì chưa có người duyệt, thời điểm duyệt và ngược lại; khi duyệt, người duyệt khác người lập; rút lại thì `decided_by = requested_by`; từ chối phải có ghi chú. |
+| **CK-20** | `refund_cancellation_requests` | Lý do 5 đến 500 ký tự; trạng thái `PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`; chờ duyệt thì chưa có người duyệt, thời điểm duyệt và ngược lại; khi duyệt, người duyệt khác người gửi; rút lại thì `decided_by = requested_by`; từ chối phải có ghi chú. |
+| **CK-21** | `notifications` | Loại thông báo thuộc 6 giá trị ở bảng 21; `related_type` và `related_id` cùng có hoặc cùng không, `related_type` thuộc 6 giá trị ở bảng 21. |
 
 ---
 
@@ -1099,12 +1137,14 @@ Dòng đã hết hạn hoặc đã hủy quá một ngày được tác vụ đ�
 | **IR-05** | **Vòng đời tài khoản người thuê sau khi kết thúc HĐ** | `contracts`, `users` | Khi hợp đồng kết thúc (`ended_on` có giá trị), tài khoản người thuê ở chế độ chỉ đọc trong 30 ngày kể từ `ended_on` (chỉ được xem dữ liệu, không được gửi yêu cầu mới); sau đó bị từ chối đăng nhập như `LOCKED`. Trạng thái này **tính khi đọc**, không cần tác vụ định kỳ. |
 | **IR-06** | **Liên tục chỉ số công tơ giữa các kỳ & khóa sau phát hành** | `contracts`, `meter_readings`, `invoices` | Chỉ số cũ (`previous_reading`) của kỳ hiện tại phải bằng chỉ số mới (`current_reading`) của kỳ liền trước (hoặc bằng chỉ số bàn giao của hợp đồng nếu là kỳ đầu tiên của hợp đồng, kể cả khi phòng đã có chỉ số của người thuê trước). Khi hóa đơn của phòng trong kỳ đã phát hành, bản ghi chỉ số bị khóa (`is_locked = true`), không cho phép sửa/xóa. |
 | **IR-07** | **Bảo toàn dữ liệu lịch sử bảng giá, hợp đồng và dòng hóa đơn** | `charge_prices`, `contracts`, `invoices`, `invoice_lines` | • Đơn giá đã dùng lập hóa đơn (`is_used = true`) không được sửa hoặc xóa.<br>• Hợp đồng đã phát sinh hóa đơn không được sửa `start_date`, `room_id`, `monthly_rent`, `initial_electricity_reading`, `initial_water_reading`.<br>• Dòng hóa đơn (`invoice_lines`) lưu giá trị đã chụp cứng tại thời điểm phát hành, không tham chiếu ngược để tính lại khi đổi bảng giá hoặc biến động người ở. |
-| **IR-08** | **Số còn nợ tính từ một nguồn, an toàn khi ghi đồng thời** | `invoices`, `payments`, `invoice_adjustments`, `invoice_refunds` | Trigger tính lại `adjustment_total` (tổng phiếu `APPROVED`), `amount_due`, `paid_amount` (tổng thanh toán `VALID`, `PENDING_CANCELLATION`), `refunded_amount` (tổng phiếu hoàn tiền), `balance`, `refund_due`, `status` sau mỗi lần thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh, thêm phiếu hoàn tiền; máy chủ không ghi các cột này. Trigger khóa dòng hóa đơn trước khi kiểm tra và cộng, nên khi hai người ghi cùng lúc thì người sau thấy số mới: hóa đơn đã trả đủ hoặc trả thừa thì báo `INVOICE_ALREADY_PAID`, nộp vượt thì `AMOUNT_EXCEEDS_BALANCE`, điều chỉnh làm số phải trả nhỏ hơn `0` thì `ADJUSTMENT_EXCEEDS_TOTAL`. Điều chỉnh làm số phải trả nhỏ hơn số đã trả thì hóa đơn thành `OVERPAID` (IR-13). |
+| **IR-08** | **Số còn nợ tính từ một nguồn, an toàn khi ghi đồng thời** | `invoices`, `payments`, `invoice_adjustments`, `invoice_refunds` | Trigger tính lại `adjustment_total` (tổng phiếu `APPROVED`), `amount_due`, `paid_amount` (tổng thanh toán `VALID`, `PENDING_CANCELLATION`), `refunded_amount` (tổng phiếu hoàn tiền `VALID`, `PENDING_CANCELLATION`), `balance`, `refund_due`, `status` sau mỗi lần thêm thanh toán, đổi trạng thái thanh toán, thêm hoặc duyệt phiếu điều chỉnh, thêm hoặc đổi trạng thái phiếu hoàn tiền; máy chủ không ghi các cột này. Trigger khóa dòng hóa đơn trước khi kiểm tra và cộng, nên khi hai người ghi cùng lúc thì người sau thấy số mới: hóa đơn đã trả đủ hoặc trả thừa thì báo `INVOICE_ALREADY_PAID`, nộp vượt thì `AMOUNT_EXCEEDS_BALANCE`, điều chỉnh làm số phải trả nhỏ hơn `0` thì `ADJUSTMENT_EXCEEDS_TOTAL`. Điều chỉnh làm số phải trả nhỏ hơn số đã trả thì hóa đơn thành `OVERPAID` (IR-13). |
 | **IR-09** | **Ràng buộc thời gian thực tế của giao dịch tài chính** | `payments`, `expenses`, `invoice_refunds` | Ngày nộp tiền (`paid_on`), ngày chi (`spent_on`) và ngày hoàn tiền (`refunded_on`) không được lớn hơn ngày hiện tại theo múi giờ Việt Nam (`Asia/Ho_Chi_Minh`). |
-| **IR-10** | **Bất biến dữ liệu tài chính & bắt buộc ghi nhật ký** | Toàn bộ bảng tài chính, `occupants`, `audit_logs` | Không xóa vật lý (`DELETE`) đối với tài khoản, hợp đồng, hóa đơn, phiếu điều chỉnh, thanh toán, phiếu hoàn tiền, yêu cầu và nhật ký. Mọi thao tác thay đổi dữ liệu tiền, hợp đồng, tài khoản và việc xem/xuất CCCD đều phải sinh bản ghi `audit_logs` trong cùng giao dịch. Không sửa: nhật ký, dòng hóa đơn, lần gia hạn, phiếu hoàn tiền; nội dung hóa đơn đã phát hành (chỉ các cột tự tính của IR-08 thay đổi); nội dung thanh toán (chỉ đổi trạng thái hủy); phiếu điều chỉnh và yêu cầu hủy đã xử lý. |
+| **IR-10** | **Bất biến dữ liệu tài chính & bắt buộc ghi nhật ký** | Toàn bộ bảng tài chính, `occupants`, `audit_logs` | Không xóa vật lý (`DELETE`) đối với tài khoản, hợp đồng, hóa đơn, phiếu điều chỉnh, thanh toán, phiếu hoàn tiền, yêu cầu và nhật ký. Mọi thao tác thay đổi dữ liệu tiền, hợp đồng, tài khoản và việc xem/xuất CCCD đều phải sinh bản ghi `audit_logs` trong cùng giao dịch. Không sửa: nhật ký, dòng hóa đơn, lần gia hạn; nội dung hóa đơn đã phát hành (chỉ các cột tự tính của IR-08 thay đổi); nội dung thanh toán và phiếu hoàn tiền (chỉ đổi trạng thái hủy); phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn, phiếu thay công tơ đã xử lý hoặc đã rút. |
 | **IR-11** | **CCCD không trùng trong cùng thời gian ở** | `occupants`, `contract_occupants` | Số CCCD của người ở mới không được trùng với người ở khác có khoảng `[move_in_date, move_out_date]` giao nhau. Người đã rời đi (kể cả chưa bị ẩn dữ liệu) vẫn được nhập lại cho hợp đồng mới. Ngày rời đi không tính là còn ở, nên người trả phòng này và nhận phòng khác trong cùng một ngày vẫn hợp lệ. |
 | **IR-12** | **Thanh lý hợp đồng và tiền cọc** | `contracts`, `invoices`, `payments` | Khi kết thúc hợp đồng, máy chủ ghi chỉ số trả phòng và lập tối đa một hóa đơn thanh lý (`SETTLEMENT`) gồm: tiền phòng và khoản cố định cho những ngày chưa có hóa đơn tháng, tính theo số ngày; điện nước từ chỉ số gần nhất đến chỉ số trả phòng; khoản phát sinh (hư hỏng, phạt chấm dứt trước hạn). Tiền cọc được cấn trừ vào hóa đơn thanh lý trước, rồi các hóa đơn còn nợ khác của hợp đồng theo hạn sớm nhất, mỗi lần là một thanh toán `DEPOSIT`; phần còn lại ghi vào `deposit_refund_amount`. Tổng cấn trừ cộng số trả lại không vượt `deposit` (`DEPOSIT_EXCEEDED`); thanh toán `DEPOSIT` không hủy được (`PAYMENT_NOT_CANCELLABLE`). Cọc không đủ thì phần thiếu vẫn là công nợ của hợp đồng. |
-| **IR-13** | **Hoàn tiền trả thừa** | `invoices`, `invoice_refunds`, `payments`, `payment_cancellation_requests` | Phiếu hoàn tiền chỉ lập khi hóa đơn có `refund_due > 0` (`NO_REFUND_DUE`), số tiền không vượt `refund_due` (`AMOUNT_EXCEEDS_REFUND_DUE`); trigger khóa dòng hóa đơn trước khi kiểm tra. `OFFSET`: hóa đơn được cấn trừ cùng hợp đồng, và thanh toán `CREDIT` ở hóa đơn đó khớp phiếu về hóa đơn, số tiền, hình thức. Thanh toán `CREDIT` không hủy được. Không hủy thanh toán nếu sau khi hủy `paid_amount` nhỏ hơn `refunded_amount` (`PAYMENT_HAS_REFUND`), kiểm tra cả lúc gửi yêu cầu hủy và lúc duyệt. |
+| **IR-13** | **Hoàn tiền trả thừa** | `invoices`, `invoice_refunds`, `payments`, `payment_cancellation_requests` | Phiếu hoàn tiền chỉ lập khi hóa đơn có `refund_due > 0` (`NO_REFUND_DUE`), số tiền không vượt `refund_due` (`AMOUNT_EXCEEDS_REFUND_DUE`); trigger khóa dòng hóa đơn trước khi kiểm tra. `OFFSET`: hóa đơn được cấn trừ cùng hợp đồng, và thanh toán `CREDIT` ở hóa đơn đó khớp phiếu về hóa đơn, số tiền, hình thức. Thanh toán `CREDIT` không hủy riêng được, chỉ hủy cùng phiếu hoàn cấn trừ đã hủy (IR-16). Không hủy thanh toán nếu sau khi hủy `paid_amount` nhỏ hơn `refunded_amount` (`PAYMENT_HAS_REFUND`), kiểm tra cả lúc gửi yêu cầu hủy và lúc duyệt. |
 | **IR-14** | **Tiền phòng thu trước theo chu kỳ** | `contracts`, `contract_renewals`, `invoices` | Đoạn của hợp đồng: đoạn gốc và mỗi lần gia hạn, mỗi đoạn có giá thuê và chu kỳ riêng. Đoạn có chu kỳ từ 2 tháng chia thành chu kỳ theo tháng dương lịch (chu kỳ đầu từ ngày bắt đầu đoạn đến hết tháng thứ N, chu kỳ cuối dừng ở ngày kết thúc đoạn); mỗi chu kỳ một hóa đơn `RENT_CYCLE`, lập khi nhập hợp đồng (chu kỳ đầu) và bởi tác vụ định kỳ 5 ngày trước ngày bắt đầu chu kỳ. Mỗi ngày ở chỉ tính tiền phòng một lần: hóa đơn tháng và hóa đơn thanh lý bỏ tiền phòng của ngày thuộc đoạn thu trước; hóa đơn chu kỳ bỏ tháng đã có tiền phòng trên hóa đơn tháng. Không sửa chu kỳ, giá thuê, ngày bắt đầu khi hợp đồng đã có hóa đơn; không sửa ngày kết thúc khi ngày cũ hoặc mới nằm trong hóa đơn chu kỳ đã lập (`CONTRACT_HAS_INVOICE`). |
-| **IR-15** | **Thay công tơ** | `meter_replacements`, `meter_readings`, `invoices` | Phiếu chờ duyệt: chưa ghi được chỉ số của kỳ cho công tơ đó, phòng chưa lập được hóa đơn của kỳ. Kỳ có phiếu đã duyệt: dòng chỉ số bắt buộc kèm phiếu đó và bản chép khớp phiếu (trigger `meter_readings_replacement_match`); hóa đơn tách một dòng cho mỗi công tơ. Duyệt phiếu thì xóa dòng chỉ số của kỳ đã ghi trước đó để ghi lại theo công tơ mới. Phiếu chỉ áp cho hợp đồng đang hiệu lực vào ngày thay: lập phiếu cần phòng có hợp đồng chưa kết thúc đã bắt đầu không sau ngày thay; hợp đồng bắt đầu sau ngày thay dùng chỉ số bàn giao của công tơ mới, phiếu không áp dụng. Kỳ đã phát hành hóa đơn tháng của phòng, hoặc ngày thay thuộc hợp đồng đã thanh lý: không lập, không duyệt phiếu (`METER_READING_LOCKED`). |
+| **IR-15** | **Thay công tơ** | `meter_replacements`, `meter_readings`, `invoices` | Phiếu chờ duyệt: chưa ghi được chỉ số của kỳ cho công tơ đó, phòng chưa lập được hóa đơn của kỳ. Kỳ có phiếu đã duyệt: dòng chỉ số bắt buộc kèm phiếu đó và bản chép khớp phiếu (trigger `meter_readings_replacement_match`); hóa đơn tách một dòng cho mỗi công tơ. Duyệt phiếu thì xóa dòng chỉ số của kỳ đã ghi trước đó để ghi lại theo công tơ mới. Phiếu chỉ áp cho hợp đồng đang hiệu lực vào ngày thay: lập phiếu cần phòng có hợp đồng chưa kết thúc đã bắt đầu không sau ngày thay; hợp đồng bắt đầu sau ngày thay dùng chỉ số bàn giao của công tơ mới, phiếu không áp dụng. Kỳ đã phát hành hóa đơn tháng của phòng, hoặc ngày thay thuộc hợp đồng đã thanh lý: không lập, không duyệt phiếu (`METER_READING_LOCKED`). Phiếu bị từ chối hoặc đã rút không áp dụng, không giữ chỗ (UK-20). |
+| **IR-16** | **Hủy phiếu hoàn tiền** | `invoice_refunds`, `refund_cancellation_requests`, `payments`, `invoices` | Phiếu hoàn chỉ đổi trạng thái theo quy trình: `VALID` sang `PENDING_CANCELLATION` khi gửi yêu cầu hủy; `PENDING_CANCELLATION` sang `CANCELLED` khi duyệt, hoặc về `VALID` khi từ chối, rút lại (trigger `invoice_refunds_guard_update`; phiếu đã hủy không đổi nữa: `REFUND_ALREADY_CANCELLED`). Mỗi lần đổi trạng thái thì hóa đơn trả thừa được tính lại (IR-08); phiếu chờ hủy vẫn tính, phiếu đã hủy không tính. Phiếu `OFFSET` bị hủy thì thanh toán `CREDIT` đi kèm chuyển `CANCELLED` trong cùng giao dịch, hóa đơn được cấn trừ nợ lại; trigger `payments_guard_update` chỉ cho hủy thanh toán `CREDIT` khi phiếu hoàn gắn với nó đã hủy. Bỏ khoản `CREDIT` mà số đã trả còn lại của hóa đơn được cấn trừ nhỏ hơn số hóa đơn đó đã hoàn thì không cho hủy (`REFUND_TARGET_HAS_REFUND`, kiểm tra lúc gửi yêu cầu và lúc duyệt). |
+| **IR-17** | **Rút lại phiếu, yêu cầu chờ duyệt** | `invoice_adjustments`, `payment_cancellation_requests`, `refund_cancellation_requests`, `meter_replacements` | Chỉ người gửi rút được phiếu, yêu cầu còn `PENDING` (máy chủ kiểm tra người gọi: `NOT_REQUESTER`; CSDL kiểm tra `decided_by = requested_by` khi `WITHDRAWN`). Rút lại không đổi số tiền nào: yêu cầu hủy thanh toán thì thanh toán về `VALID`, yêu cầu hủy phiếu hoàn thì phiếu về `VALID`. Phiếu đã rút không duyệt, từ chối hay rút lại được nữa (`REQUEST_ALREADY_PROCESSED`). |
 
