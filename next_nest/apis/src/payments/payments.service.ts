@@ -13,6 +13,9 @@ import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
+import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { NotificationType } from 'src/notifications/enums/notification-type.enum';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreatePaymentDto, FindCancellationRequestsDto, FindPaymentsDto, INVALID_PAYMENT } from './dto/payment.dto';
 import { loadReceipt, PAYMENT_SELECT, PaymentRow, toPayment } from './payment-view';
 import { nextReceiptNumber } from './receipt-number';
@@ -53,6 +56,7 @@ export class PaymentsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // PAY-01 Ghi nhận thanh toán: khóa theo hóa đơn, số còn nợ tính lại ngay (trigger)
@@ -219,6 +223,13 @@ export class PaymentsService {
         summary: `Yêu cầu hủy ${payment.receiptNumber} (${formatMoney(payment.amount)})`,
         after: { reason: dto.reason },
       });
+      await this.notificationsService.createForRoles(manager, APPROVER_ROLES, ctx.user.id, {
+        type: NotificationType.APPROVAL_REQUESTED,
+        title: `Yêu cầu hủy phiếu thu ${payment.receiptNumber} chờ duyệt`,
+        message: `${ctx.user.fullName} xin hủy phiếu thu ${formatMoney(payment.amount)} của hóa đơn ${payment.invoiceCode}. Lý do: ${dto.reason}`,
+        relatedType: 'PAYMENT_CANCELLATION',
+        relatedId: row!.id,
+      });
       return this.findCancellation(manager, row!.id);
     });
   }
@@ -305,6 +316,14 @@ export class PaymentsService {
         before: { status: 'PENDING_CANCELLATION' },
         after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', note },
       });
+      if (request.requestedBy.id !== ctx.user.id) {
+        await this.notificationsService.create(manager, {
+          userId: request.requestedBy.id,
+          ...decisionNotification(`Yêu cầu hủy phiếu thu ${request.receiptNumber}`, status === 'APPROVED', ctx.user.fullName, note),
+          relatedType: 'PAYMENT_CANCELLATION',
+          relatedId: id,
+        });
+      }
       return this.findCancellation(manager, id);
     });
   }

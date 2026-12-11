@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
+import { Role } from 'src/auth/enums/role.enum';
 import { selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
@@ -19,12 +20,14 @@ type NotificationRow = {
   total: number;
 };
 
+export type ApprovalRelatedType = 'ADJUSTMENT' | 'PAYMENT_CANCELLATION' | 'REFUND_CANCELLATION' | 'METER_REPLACEMENT';
+
 export type NewNotification = {
   userId: string;
   type: NotificationType;
   title: string;
   message: string;
-  relatedType?: 'INVOICE' | 'REQUEST';
+  relatedType?: 'INVOICE' | 'REQUEST' | ApprovalRelatedType;
   relatedId?: string;
 };
 
@@ -39,6 +42,18 @@ export class NotificationsService {
        values ($1, $2, $3, $4, $5, $6)
        on conflict do nothing`,
       [n.userId, n.type, n.title, n.message, n.relatedType ?? null, n.relatedId ?? null],
+    );
+  }
+
+  // Gửi mọi tài khoản đang hoạt động có một trong các vai trò, trừ một người (người gửi phiếu)
+  async createForRoles(manager: EntityManager, roles: Role[], exceptUserId: string, n: Omit<NewNotification, 'userId'>) {
+    await manager.query(
+      `insert into public.notifications (user_id, type, title, message, related_type, related_id)
+       select u.id, $3, $4, $5, $6, $7
+         from public.users u
+        where u.status = 'ACTIVE' and u.id <> $2
+          and exists (select 1 from public.user_roles r where r.user_id = u.id and r.role = any($1::varchar[]))`,
+      [roles, exceptUserId, n.type, n.title, n.message, n.relatedType ?? null, n.relatedId ?? null],
     );
   }
 

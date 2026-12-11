@@ -13,6 +13,9 @@ import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
+import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { NotificationType } from 'src/notifications/enums/notification-type.enum';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { FindCancellationRequestsDto } from 'src/payments/dto/payment.dto';
 import { nextReceiptNumber } from 'src/payments/receipt-number';
 import { CreateRefundDto, FindRefundsDto, RefundMethod } from './dto/refund.dto';
@@ -48,6 +51,7 @@ export class RefundsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // REF-01 Lập phiếu hoàn tiền: khóa hóa đơn trả thừa (và hóa đơn được cấn trừ), số tiền tính lại ngay (trigger)
@@ -249,6 +253,13 @@ export class RefundsService {
         summary: `Yêu cầu hủy phiếu hoàn ${refund.refundNumber} (${formatMoney(refund.amount)})`,
         after: { reason: dto.reason },
       });
+      await this.notificationsService.createForRoles(manager, APPROVER_ROLES, ctx.user.id, {
+        type: NotificationType.APPROVAL_REQUESTED,
+        title: `Yêu cầu hủy phiếu hoàn ${refund.refundNumber} chờ duyệt`,
+        message: `${ctx.user.fullName} xin hủy phiếu hoàn ${formatMoney(refund.amount)} của hóa đơn ${refund.invoiceCode}. Lý do: ${dto.reason}`,
+        relatedType: 'REFUND_CANCELLATION',
+        relatedId: row!.id,
+      });
       return this.findCancellation(manager, row!.id);
     });
   }
@@ -349,6 +360,14 @@ export class RefundsService {
         before: { status: 'PENDING_CANCELLATION' },
         after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', ...(note && { note }) },
       });
+      if (status !== 'WITHDRAWN' && request.requestedBy.id !== ctx.user.id) {
+        await this.notificationsService.create(manager, {
+          userId: request.requestedBy.id,
+          ...decisionNotification(`Yêu cầu hủy phiếu hoàn ${refund.refundNumber}`, status === 'APPROVED', ctx.user.fullName, note),
+          relatedType: 'REFUND_CANCELLATION',
+          relatedId: id,
+        });
+      }
       return this.findCancellation(manager, id);
     });
   }

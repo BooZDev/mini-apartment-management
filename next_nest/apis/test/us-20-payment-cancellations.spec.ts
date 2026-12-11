@@ -3,6 +3,7 @@ import type { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { Role } from 'src/auth/enums/role.enum';
 import type { RequestContext } from 'src/common/decorators/request-context.decorator';
 import type { IdempotencyService } from 'src/idempotency/idempotency.service';
+import type { NotificationsService } from 'src/notifications/notifications.service';
 import type { PaymentRow } from 'src/payments/payment-view';
 import { PaymentsService } from 'src/payments/payments.service';
 import { UserStatus } from 'src/users/enums/user-status.enum';
@@ -76,8 +77,14 @@ describe('US-20: Gửi và duyệt yêu cầu hủy thanh toán', () => {
     } as unknown as DataSource;
     const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
     const idempotencyService = { runEach: jest.fn() } as unknown as IdempotencyService;
-    const service = new PaymentsService(dataSource, auditLogsService as unknown as AuditLogsService, idempotencyService);
-    return { service, query, auditLogsService };
+    const notificationsService = { create: jest.fn().mockResolvedValue(undefined), createForRoles: jest.fn().mockResolvedValue(undefined) };
+    const service = new PaymentsService(
+      dataSource,
+      auditLogsService as unknown as AuditLogsService,
+      idempotencyService,
+      notificationsService as unknown as NotificationsService,
+    );
+    return { service, query, auditLogsService, notificationsService };
   }
 
   it('Kế toán gửi yêu cầu hủy thanh toán hợp lệ -> PENDING_CANCELLATION và ghi nhật ký (AC-20-01)', async () => {
@@ -284,6 +291,59 @@ describe('US-20: Gửi và duyệt yêu cầu hủy thanh toán', () => {
         .mockResolvedValueOnce([{ id: 'cancel-1' }])
         .mockResolvedValueOnce([{ ...PENDING_CANCELLATION_ROW, status: 'REJECTED' }]);
       await expect(service.withdrawCancellation('cancel-1', KT_CTX)).rejects.toMatchObject({ code: 'REQUEST_ALREADY_PROCESSED' });
+    });
+  });
+  describe('Thông báo trong ứng dụng', () => {
+    it('gửi yêu cầu hủy -> báo Quản lý, Chủ nhà (trừ người gửi)', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'pay-1' }])
+        .mockResolvedValueOnce([VALID_PAYMENT])
+        .mockResolvedValueOnce([{ id: 'inv-1', paid_amount: 3500000, refunded_amount: 0 }])
+        .mockResolvedValueOnce([{ id: 'cancel-1' }])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([PENDING_CANCELLATION_ROW]);
+
+      await service.requestCancellation('pay-1', { reason: 'Ghi nhầm số tiền chuyển khoản' }, KT_CTX);
+
+      expect(notificationsService.createForRoles).toHaveBeenCalledWith(
+        expect.anything(),
+        [Role.MANAGER, Role.OWNER],
+        'acct-1',
+        expect.objectContaining({ type: 'APPROVAL_REQUESTED', relatedType: 'PAYMENT_CANCELLATION', relatedId: 'cancel-1' }),
+      );
+    });
+
+    it('duyệt -> báo kết quả cho người gửi', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'cancel-1' }])
+        .mockResolvedValueOnce([PENDING_CANCELLATION_ROW])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([{ ...PENDING_CANCELLATION_ROW, status: 'APPROVED', decided_by: 'mgr-1', decided_by_name: 'Quản lý', decided_at: new Date() }]);
+
+      await service.approveCancellation('cancel-1', {}, QL_CTX);
+
+      expect(notificationsService.create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ userId: 'acct-1', type: 'APPROVAL_DECIDED', relatedType: 'PAYMENT_CANCELLATION', relatedId: 'cancel-1' }),
+      );
+    });
+
+    it('rút lại -> không báo ai', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'cancel-1' }])
+        .mockResolvedValueOnce([PENDING_CANCELLATION_ROW])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([{ ...PENDING_CANCELLATION_ROW, status: 'WITHDRAWN', decided_by: 'acct-1', decided_by_name: 'Kế toán', decided_at: new Date() }]);
+
+      await service.withdrawCancellation('cancel-1', KT_CTX);
+
+      expect(notificationsService.create).not.toHaveBeenCalled();
+      expect(notificationsService.createForRoles).not.toHaveBeenCalled();
     });
   });
 });

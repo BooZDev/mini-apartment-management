@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import { Role } from 'src/auth/enums/role.enum';
 import { BillingCalculatorService } from 'src/billing/billing-calculator.service';
 import { METER_LABELS } from 'src/billing/billing.types';
 import { DetailCode } from 'src/common/constants/error-codes';
@@ -12,6 +13,9 @@ import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
 import { periodOf, previousPeriod, toVnDate } from 'src/common/utils/date.util';
 import { MeterType } from 'src/contracts/enums/contract.enum';
+import { decisionNotification } from 'src/notifications/approval-notification';
+import { NotificationType } from 'src/notifications/enums/notification-type.enum';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreateMeterReplacementDto, FindMeterReplacementsDto } from './dto/meter-replacement.dto';
 import { METER_REPLACEMENT_SELECT, MeterReplacementRow, toMeterReplacement } from './meter-replacement-view';
 import { initialReading } from './meter-readings.service';
@@ -22,6 +26,7 @@ export class MeterReplacementsService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly calculator: BillingCalculatorService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // MTR-03 Lập phiếu thay công tơ: chưa duyệt thì chưa ghi được chỉ số kỳ đó, chưa lập được hóa đơn của phòng
@@ -71,6 +76,14 @@ export class MeterReplacementsService {
           newStartReading: dto.newStartReading,
           reason: dto.reason,
         },
+      });
+      // Chỉ Chủ nhà duyệt phiếu thay công tơ (MTR-05)
+      await this.notificationsService.createForRoles(manager, [Role.OWNER], ctx.user.id, {
+        type: NotificationType.APPROVAL_REQUESTED,
+        title: `Phiếu thay công tơ phòng ${created.roomCode} chờ duyệt`,
+        message: `${ctx.user.fullName} lập phiếu thay công tơ ${METER_LABELS[dto.meterType].toLowerCase()} ngày ${toVnDate(dto.replacedOn)}. Lý do: ${dto.reason}`,
+        relatedType: 'METER_REPLACEMENT',
+        relatedId: created.id,
       });
       return created;
     });
@@ -172,6 +185,19 @@ export class MeterReplacementsService {
         before: { status: 'PENDING' },
         after: { status, note, ...(status === 'APPROVED' && { readingCleared }) },
       });
+      if (replacement.requestedBy.id !== ctx.user.id) {
+        await this.notificationsService.create(manager, {
+          userId: replacement.requestedBy.id,
+          ...decisionNotification(
+            `Phiếu thay công tơ ${METER_LABELS[replacement.meterType].toLowerCase()} phòng ${replacement.roomCode}`,
+            status === 'APPROVED',
+            ctx.user.fullName,
+            note,
+          ),
+          relatedType: 'METER_REPLACEMENT',
+          relatedId: id,
+        });
+      }
       return { replacement: await this.findOne(manager, id), readingCleared };
     });
   }

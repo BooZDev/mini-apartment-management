@@ -13,6 +13,23 @@ import { getNotifications, markNotificationsRead, type AppNotification } from "@
 import { formatVnDateTime } from "@/lib/format"
 import type { User } from "@/lib/types/auth"
 
+// Phiếu cần duyệt: mở danh sách của loại phiếu (tab yêu cầu hủy nếu có)
+const APPROVAL_LINKS: Partial<Record<NonNullable<AppNotification["relatedType"]>, string>> = {
+  ADJUSTMENT: "/adjustments",
+  PAYMENT_CANCELLATION: "/payments?tab=cancellations",
+  REFUND_CANCELLATION: "/refunds?tab=cancellations",
+  METER_REPLACEMENT: "/meter-replacements",
+}
+
+/** Đường dẫn và nhãn của thông báo; null khi thông báo không dẫn tới trang nào. */
+function linkOf(item: AppNotification, isTenantUser: boolean): { href: string; label: string } | null {
+  if (item.relatedType === "INVOICE" && item.relatedId && isTenantUser) {
+    return { href: `/me/invoices/${encodeURIComponent(item.relatedId)}`, label: "Xem hóa đơn" }
+  }
+  const approvalHref = item.relatedType ? APPROVAL_LINKS[item.relatedType] : undefined
+  return approvalHref ? { href: approvalHref, label: "Xem phiếu" } : null
+}
+
 export function NotificationBell({ user }: { user: User }) {
   const queryClient = useQueryClient()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -92,8 +109,8 @@ export function NotificationBell({ user }: { user: User }) {
           <ul className="max-h-[min(60vh,28rem)] divide-y overflow-y-auto">
             {current.data.data.map((notification) => (
               <NotificationItem key={notification.id} item={notification}
-                canViewInvoice={user.roles.includes("TENANT")}
-                onOpenInvoice={() => {
+                isTenantUser={user.roles.includes("TENANT")}
+                onOpenLink={() => {
                   if (!notification.isRead) markRead.mutate(notification.id)
                   setOpen(false)
                 }}
@@ -114,16 +131,14 @@ export function NotificationBell({ user }: { user: User }) {
   )
 }
 
-function NotificationItem({ item, canViewInvoice, onOpenInvoice, onRead, pending }: {
+function NotificationItem({ item, isTenantUser, onOpenLink, onRead, pending }: {
   item: AppNotification
-  canViewInvoice: boolean
-  onOpenInvoice: () => void
+  isTenantUser: boolean
+  onOpenLink: () => void
   onRead: () => void
   pending: boolean
 }) {
-  const invoiceHref = canViewInvoice && item.relatedType === "INVOICE" && item.relatedId
-    ? `/me/invoices/${encodeURIComponent(item.relatedId)}`
-    : null
+  const link = linkOf(item, isTenantUser)
 
   return (
     <li className={item.isRead ? "p-3" : "bg-muted/60 p-3"}>
@@ -134,8 +149,8 @@ function NotificationItem({ item, canViewInvoice, onOpenInvoice, onRead, pending
       <p className="mt-1 break-words text-muted-foreground">{item.message}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <time className="mr-auto text-xs text-muted-foreground" dateTime={item.createdAt}>{formatVnDateTime(item.createdAt)}</time>
-        {invoiceHref && (
-          <Link className="text-primary underline" href={invoiceHref} onClick={onOpenInvoice}>Xem hóa đơn</Link>
+        {link && (
+          <Link className="text-primary underline" href={link.href} onClick={onOpenLink}>{link.label}</Link>
         )}
         {!item.isRead && (
           <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={onRead}>Đánh dấu đã đọc</Button>

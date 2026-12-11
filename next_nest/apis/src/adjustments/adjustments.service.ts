@@ -8,6 +8,9 @@ import { ApproveDto, RejectDto } from 'src/common/dto/decision.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
 import { formatMoney } from 'src/common/utils/text.util';
+import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { NotificationType } from 'src/notifications/enums/notification-type.enum';
+import { NotificationsService } from 'src/notifications/notifications.service';
 import { ADJUSTMENT_SELECT, AdjustmentRow, toAdjustment } from './adjustment-view';
 import { CreateAdjustmentDto, FindAdjustmentsDto } from './dto/adjustment.dto';
 
@@ -16,6 +19,7 @@ export class AdjustmentsService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly auditLogsService: AuditLogsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // ADJ-01 Lập phiếu điều chỉnh: chưa duyệt thì không ảnh hưởng số còn nợ
@@ -37,6 +41,13 @@ export class AdjustmentsService {
         entityId: row!.id,
         summary: `Lập phiếu điều chỉnh ${formatMoney(dto.amount)} cho ${invoice.code}`,
         after: { invoiceCode: invoice.code, amount: dto.amount, reason: dto.reason },
+      });
+      await this.notificationsService.createForRoles(manager, APPROVER_ROLES, ctx.user.id, {
+        type: NotificationType.APPROVAL_REQUESTED,
+        title: `Phiếu điều chỉnh hóa đơn ${invoice.code} chờ duyệt`,
+        message: `${ctx.user.fullName} lập phiếu điều chỉnh ${formatMoney(dto.amount)}. Lý do: ${dto.reason}`,
+        relatedType: 'ADJUSTMENT',
+        relatedId: row!.id,
       });
       return this.findOne(manager, row!.id);
     });
@@ -116,6 +127,19 @@ export class AdjustmentsService {
         before: { status: 'PENDING' },
         after: { status, note },
       });
+      if (adjustment.requestedBy.id !== ctx.user.id) {
+        await this.notificationsService.create(manager, {
+          userId: adjustment.requestedBy.id,
+          ...decisionNotification(
+            `Phiếu điều chỉnh ${formatMoney(adjustment.amount)} của ${adjustment.invoiceCode}`,
+            status === 'APPROVED',
+            ctx.user.fullName,
+            note,
+          ),
+          relatedType: 'ADJUSTMENT',
+          relatedId: id,
+        });
+      }
       return this.findOne(manager, id);
     });
   }

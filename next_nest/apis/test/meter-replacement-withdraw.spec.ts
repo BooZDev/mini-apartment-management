@@ -6,6 +6,7 @@ import type { RequestContext } from 'src/common/decorators/request-context.decor
 import { MeterType } from 'src/contracts/enums/contract.enum';
 import type { MeterReplacementRow } from 'src/meter-readings/meter-replacement-view';
 import { MeterReplacementsService } from 'src/meter-readings/meter-replacements.service';
+import type { NotificationsService } from 'src/notifications/notifications.service';
 import { UserStatus } from 'src/users/enums/user-status.enum';
 
 function makeCtx(id: string, username: string, roles: Role[]): RequestContext {
@@ -56,12 +57,14 @@ describe('Rút lại phiếu thay công tơ đang chờ duyệt', () => {
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
     const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
+    const notificationsService = { create: jest.fn().mockResolvedValue(undefined), createForRoles: jest.fn().mockResolvedValue(undefined) };
     const service = new MeterReplacementsService(
       dataSource,
       {} as BillingCalculatorService,
       auditLogsService as unknown as AuditLogsService,
+      notificationsService as unknown as NotificationsService,
     );
-    return { service, query, auditLogsService };
+    return { service, query, auditLogsService, notificationsService };
   }
 
   it('Quản lý lập phiếu rút phiếu PENDING -> WITHDRAWN, ghi METER_REPLACEMENT_WITHDRAWN', async () => {
@@ -116,5 +119,32 @@ describe('Rút lại phiếu thay công tơ đang chờ duyệt', () => {
     const { service, query } = setup();
     query.mockResolvedValueOnce([]);
     await expect(service.withdraw('mtr-x', QL_CTX)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+  });
+  it('Chủ nhà từ chối -> báo kết quả cho Quản lý lập phiếu; rút lại thì không báo ai', async () => {
+    const { service, query, notificationsService } = setup();
+    const OWNER_CTX = makeCtx('own-1', 'chunha01', [Role.OWNER]);
+    query
+      .mockResolvedValueOnce([{ room_id: 'room-1' }])
+      .mockResolvedValueOnce([{ id: 'room-1' }])
+      .mockResolvedValueOnce([{ id: 'mtr-1' }])
+      .mockResolvedValueOnce([PENDING_ROW])
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce([{ ...PENDING_ROW, status: 'REJECTED', decided_by: 'own-1', decided_by_name: 'Chủ nhà', decided_at: new Date(), decision_note: 'Sai chỉ số cuối' }]);
+    await service.reject('mtr-1', { note: 'Sai chỉ số cuối' }, OWNER_CTX);
+    expect(notificationsService.create).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ userId: 'mgr-1', type: 'APPROVAL_DECIDED', relatedType: 'METER_REPLACEMENT', relatedId: 'mtr-1' }),
+    );
+
+    notificationsService.create.mockClear();
+    query
+      .mockResolvedValueOnce([{ room_id: 'room-1' }])
+      .mockResolvedValueOnce([{ id: 'room-1' }])
+      .mockResolvedValueOnce([{ id: 'mtr-1' }])
+      .mockResolvedValueOnce([PENDING_ROW])
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce([{ ...PENDING_ROW, status: 'WITHDRAWN', decided_by: 'mgr-1', decided_by_name: 'Quản lý', decided_at: new Date() }]);
+    await service.withdraw('mtr-1', QL_CTX);
+    expect(notificationsService.create).not.toHaveBeenCalled();
   });
 });

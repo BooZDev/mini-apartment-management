@@ -3,6 +3,7 @@ import type { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { Role } from 'src/auth/enums/role.enum';
 import type { RequestContext } from 'src/common/decorators/request-context.decorator';
 import type { IdempotencyService } from 'src/idempotency/idempotency.service';
+import type { NotificationsService } from 'src/notifications/notifications.service';
 import type { RefundRow } from 'src/refunds/refund-view';
 import { RefundsService } from 'src/refunds/refunds.service';
 import { UserStatus } from 'src/users/enums/user-status.enum';
@@ -98,12 +99,14 @@ describe('Hủy phiếu hoàn tiền: Kế toán gửi yêu cầu, Quản lý ho
       transaction: jest.fn((cb: (m: EntityManager) => unknown) => cb(manager)),
     } as unknown as DataSource;
     const auditLogsService = { log: jest.fn().mockResolvedValue(undefined) };
+    const notificationsService = { create: jest.fn().mockResolvedValue(undefined), createForRoles: jest.fn().mockResolvedValue(undefined) };
     const service = new RefundsService(
       dataSource,
       auditLogsService as unknown as AuditLogsService,
       {} as IdempotencyService,
+      notificationsService as unknown as NotificationsService,
     );
-    return { service, query, auditLogsService };
+    return { service, query, auditLogsService, notificationsService };
   }
 
   describe('Gửi yêu cầu hủy', () => {
@@ -286,6 +289,57 @@ describe('Hủy phiếu hoàn tiền: Kế toán gửi yêu cầu, Quản lý ho
       id: 'ref-1',
       status: 'PENDING_CANCELLATION',
       cancellationRequest: { id: 'rcr-1', status: 'PENDING', requestedBy: { id: 'acct-1' } },
+    });
+  });
+  describe('Thông báo trong ứng dụng', () => {
+    it('gửi yêu cầu hủy phiếu hoàn -> báo Quản lý, Chủ nhà (trừ người gửi)', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'ref-1' }])
+        .mockResolvedValueOnce([CASH_REFUND])
+        .mockResolvedValueOnce([{ id: 'rcr-1' }])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([PENDING_REQUEST]);
+
+      await service.requestCancellation('ref-1', { reason: 'Lập nhầm phiếu, khách chưa nhận tiền' }, KT_CTX);
+
+      expect(notificationsService.createForRoles).toHaveBeenCalledWith(
+        expect.anything(),
+        [Role.MANAGER, Role.OWNER],
+        'acct-1',
+        expect.objectContaining({ type: 'APPROVAL_REQUESTED', relatedType: 'REFUND_CANCELLATION', relatedId: 'rcr-1' }),
+      );
+    });
+
+    it('duyệt -> báo kết quả cho người gửi; rút lại -> không báo ai', async () => {
+      const { service, query, notificationsService } = setup();
+      query
+        .mockResolvedValueOnce([{ id: 'rcr-1' }])
+        .mockResolvedValueOnce([PENDING_REQUEST])
+        .mockResolvedValueOnce([{ ...CASH_REFUND, status: 'PENDING_CANCELLATION' }])
+        .mockResolvedValueOnce([{ id: 'inv-a' }])
+        .mockResolvedValueOnce([{ id: 'ref-1' }])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([decided('APPROVED', 'mgr-1')]);
+      await service.approveCancellation('rcr-1', {}, QL_CTX);
+      expect(notificationsService.create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ userId: 'acct-1', type: 'APPROVAL_DECIDED', relatedType: 'REFUND_CANCELLATION', relatedId: 'rcr-1' }),
+      );
+
+      notificationsService.create.mockClear();
+      query
+        .mockResolvedValueOnce([{ id: 'rcr-1' }])
+        .mockResolvedValueOnce([PENDING_REQUEST])
+        .mockResolvedValueOnce([{ ...CASH_REFUND, status: 'PENDING_CANCELLATION' }])
+        .mockResolvedValueOnce([{ id: 'inv-a' }])
+        .mockResolvedValueOnce([{ id: 'ref-1' }])
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce([decided('WITHDRAWN', 'acct-1')]);
+      await service.withdrawCancellation('rcr-1', KT_CTX);
+      expect(notificationsService.create).not.toHaveBeenCalled();
     });
   });
 });
