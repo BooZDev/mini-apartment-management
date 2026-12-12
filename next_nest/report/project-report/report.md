@@ -2166,13 +2166,13 @@ Bảng 5.1: Số tiêu chí chấp nhận và test case theo story
 | US-26 Lấp đầy, phòng trống, hợp đồng sắp hết hạn | 6 | 6 |
 | US-27 Tìm kiếm không dấu | 6 | 9 |
 | US-28 Xuất báo cáo ra Excel | 14 | 41 |
-| US-29 Người thuê xem hóa đơn, thanh toán | 6 | 9 |
+| US-29 Người thuê xem hóa đơn, thanh toán | 6 | 10 |
 | US-30 Người thuê xem hợp đồng | 11 | 12 |
 | US-31 Yêu cầu sửa chữa, phản ánh | 14 | 16 |
 | US-32 Thông báo trong ứng dụng | 8 | 10 |
 | US-33 Nhật ký | 15 | 45 |
 | US-34 Thông báo qua email | Đặc tả dạng mô tả | Kiểm bằng unit test (mục 5.7) |
-| **Tổng** | **307** | **503** |
+| **Tổng** | **307** | **504** |
 
 ### 5.3. Ví dụ: kiểm thử đăng nhập
 
@@ -2623,7 +2623,7 @@ Bảng 5.20: Các đường độc lập và ca kiểm thử hàm ghi nhận tha
 
 Chạy ngày 11/12/2026 trên máy của nhóm, sau khi thêm rút lại phiếu, hủy phiếu hoàn tiền và thông báo duyệt phiếu; CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung.
 
-**Unit test** (`pnpm test` trong `apis/`): 64 bộ, **662/662** ca đạt.
+**Unit test** (`pnpm test` trong `apis/`): 64 bộ, **663/663** ca đạt.
 
 Bảng 5.21: Kết quả unit test theo nhóm chức năng
 
@@ -2634,8 +2634,8 @@ Bảng 5.21: Kết quả unit test theo nhóm chức năng
 | Bảng giá, chỉ số, thay công tơ, hóa đơn, tiền phòng theo chu kỳ (US-13 đến US-17, US-21) | 13 | 133 | Đạt |
 | Thanh toán, hoàn tiền, công nợ, báo cáo, khoản chi, tìm kiếm, xuất Excel (US-18 đến US-20, US-22 đến US-28) | 13 | 166 | Đạt |
 | Cổng người thuê, yêu cầu, thông báo, nhật ký, email (US-29 đến US-34) | 9 | 88 | Đạt |
-| Phần dùng chung: kiểm tra dữ liệu vào, mật khẩu, ngày giờ, biến môi trường, lỗi CSDL, đọc phần thân yêu cầu, tạo Quản trị đầu tiên, trạng thái tài khoản | 11 | 46 | Đạt |
-| **Tổng** | **64** | **662** | **Đạt** |
+| Phần dùng chung: kiểm tra dữ liệu vào, mật khẩu, ngày giờ, biến môi trường, lỗi CSDL, đọc phần thân yêu cầu, tạo Quản trị đầu tiên, trạng thái tài khoản | 11 | 47 | Đạt |
+| **Tổng** | **64** | **663** | **Đạt** |
 
 **Kịch bản API đầu cuối** (`pnpm test:e2e`, API chạy với CSDL mới): `api.e2e.mjs` đạt 178/178 kịch bản (tài khoản, phòng, hợp đồng, người ở, bảng giá, lịch thu), `billing.e2e.mjs` đạt 310/310 kịch bản (chỉ số, thay công tơ, hóa đơn, thanh toán, điều chỉnh, hoàn tiền, hủy phiếu hoàn tiền, rút lại phiếu, thông báo duyệt phiếu, báo cáo, cổng người thuê, yêu cầu, thanh lý, tiền phòng theo chu kỳ). Tổng **488/488**. Ở lượt chạy ngày 10/12/2026, một kịch bản lúc đầu báo lỗi vì vẫn mong hạn của hóa đơn chu kỳ bằng ngày bắt đầu, trong khi quy tắc đã đổi thành ngày bắt đầu cộng số ngày đến hạn mặc định; kịch bản được sửa theo quy tắc mới.
 
@@ -2681,7 +2681,7 @@ Bảng 6.1: Kết quả đạt được
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
 | Cài đặt | 29 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10) |
-| Kiểm thử | 307 tiêu chí chấp nhận và 503 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 662 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
+| Kiểm thử | 307 tiêu chí chấp nhận và 504 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 663 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
 
 ### 6.2. Tính khả thi
 
@@ -2766,7 +2766,7 @@ Phụ lục này hướng dẫn các thao tác thường dùng của từng vai 
 5. Bấm họ tên ở cuối menu để mở menu tài khoản gồm **Thông tin tài khoản**, **Đổi mật khẩu** và **Đăng xuất**. **Thông tin tài khoản**: xem vai trò, tình trạng; tự sửa số điện thoại, email rồi bấm **Lưu thay đổi**. **Đổi mật khẩu**: nhập mật khẩu hiện tại và mật khẩu mới.
 6. Bấm **Đăng xuất** trong menu tài khoản khi dùng xong, nhất là trên máy dùng chung.
 
-Quy ước nhập liệu chung: ngày nhập theo dạng dd/mm/yyyy; số tiền nhập số nguyên, ứng dụng tự thêm dấu chấm ngăn cách; ô có dấu * là bắt buộc. Ô nhập sai được báo ngay dưới ô, kèm cách sửa.
+Quy ước nhập liệu chung: ngày nhập theo dạng dd/mm/yyyy, gõ cả dấu gạch chéo; số tiền nhập số nguyên, dòng nhỏ dưới ô hiện số có dấu chấm ngăn cách; ô có dấu * là bắt buộc. Ô nhập sai được báo ngay dưới ô, kèm cách sửa.
 
 ### B.2. Quản trị hệ thống
 

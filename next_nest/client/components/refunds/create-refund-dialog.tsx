@@ -330,7 +330,7 @@ function CreateRefundDialogBody({ invoice, onClose }: { invoice: Invoice; onClos
               value={amount}
               onValueChange={update("amount", setAmount)}
               disabled={saving || exhausted}
-              placeholder="Ví dụ: 150.000"
+              placeholder="Ví dụ: 150000"
             />
             {fieldError("amount")}
           </div>

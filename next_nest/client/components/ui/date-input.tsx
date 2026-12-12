@@ -6,15 +6,7 @@ import { vi } from "react-day-picker/locale"
 import { Calendar } from "@/components/ui/calendar"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import {
-  caretAfterSignificant,
-  countSignificant,
-  dateTextToIso,
-  isoToDateText,
-  isoToLocalDate,
-  localDateToIso,
-  maskDateText,
-} from "@/lib/input-format"
+import { dateTextToIso, isoToDateText, isoToLocalDate, localDateToIso, toDateText } from "@/lib/input-format"
 
 type DateInputProps = Omit<
   React.ComponentProps<"input">,
@@ -36,7 +28,7 @@ const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
 
 /**
  * Ô nhập ngày dạng `dd/mm/yyyy`, giống nhau trên mọi trình duyệt (ô ngày gốc hiện theo ngôn ngữ của trình duyệt).
- * Gõ số thì tự chèn dấu gạch chéo; nút bên phải mở lịch tiếng Việt, chọn được tháng, năm trong danh sách.
+ * Người dùng gõ cả dấu gạch chéo; nút bên phải mở lịch tiếng Việt, chọn được tháng, năm trong danh sách.
  * Có `name` thì kèm ô ẩn mang `YYYY-MM-DD` để form đọc bằng FormData.
  */
 function DateInput({
@@ -106,8 +98,8 @@ function DateInput({
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const typed = event.target.value
     const caret = event.target.selectionStart ?? typed.length
-    const text = maskDateText(typed)
-    pendingCaret.current = caretAfterSignificant(text, countSignificant(typed, caret))
+    const text = toDateText(typed)
+    pendingCaret.current = toDateText(typed.slice(0, caret)).length
     commit({ text, value: dateTextToIso(text) })
   }
 
@@ -137,7 +129,6 @@ function DateInput({
         {...props}
         ref={setRefs}
         type="text"
-        inputMode="numeric"
         autoComplete="off"
         placeholder="dd/mm/yyyy"
         maxLength={10}

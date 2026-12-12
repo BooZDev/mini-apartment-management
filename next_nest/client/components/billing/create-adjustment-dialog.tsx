@@ -250,7 +250,7 @@ function CreateAdjustmentDialogBody({
                 onBlur={field.onBlur}
                 onValueChange={field.onChange}
                 allowNegative
-                placeholder="Ví dụ: -200.000 hoặc 150.000"
+                placeholder="Ví dụ: -200000 hoặc 150000"
                 aria-invalid={Boolean(errors.amount)}
                 aria-describedby={errors.amount ? "adjustment-amount-error" : undefined}
               />

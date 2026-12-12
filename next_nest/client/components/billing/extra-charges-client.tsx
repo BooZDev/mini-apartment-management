@@ -276,7 +276,7 @@ function ExtraChargesBody() {
                           value={field.value}
                           onBlur={field.onBlur}
                           onValueChange={field.onChange}
-                          placeholder="Ví dụ: 150.000"
+                          placeholder="Ví dụ: 150000"
                           aria-invalid={Boolean(form.formState.errors.amount)}
                         />
                       )}

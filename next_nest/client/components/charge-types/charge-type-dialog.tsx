@@ -186,7 +186,7 @@ export function ChargeTypeDialog({ open, onOpenChange, chargeType }: ChargeTypeD
               id="unit-price"
               value={unitPrice}
               onValueChange={setUnitPrice}
-              placeholder="Ví dụ: 3.456"
+              placeholder="Ví dụ: 3456"
               required
             />
             <p className="text-xs text-muted-foreground">Từ 0 đến 1.000.000.000 đồng.</p>
