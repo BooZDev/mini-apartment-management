@@ -1792,7 +1792,7 @@ Bảng 3.42: Đặc tả hộp ghi nhận thanh toán
 | Nhóm "1. Chọn hóa đơn" | Lọc "Còn nợ" hoặc "Tất cả hóa đơn"; ô tìm theo mã hóa đơn hoặc mã phòng | Tabs + text input | Sự kiện click, gõ phím | Tìm không phân biệt hoa thường |
 | Danh sách hóa đơn | Mã, loại, phòng, người đứng tên, kỳ, số còn nợ, nhãn "Quá hạn" | List | Sự kiện click để chọn | |
 | Thẻ hóa đơn đã chọn | Tổng hóa đơn, điều chỉnh đã duyệt, phải trả và đã trả, còn nợ và hạn; nút tải lại | Card | Hiển thị | Hóa đơn quá hạn vẫn ghi nhận bình thường, không tính phí phạt |
-| Ô "Số tiền nộp (đồng)" và nút "Trả hết" | Nội dung tương tác | Number input + button | Bắt buộc; lớn hơn 0, không vượt số còn nợ | "Trả hết" điền đúng số còn nợ |
+| Ô "Số tiền nộp (đồng)" và nút "Trả hết" | Nội dung tương tác | Number input + button | Bắt buộc; lớn hơn 0, không vượt số còn nợ | "Trả hết" điền đúng số còn nợ; dòng nhỏ dưới ô hiện số có dấu chấm ngăn cách |
 | Ô "Ngày nộp" | Nội dung tương tác | Date input | Bắt buộc; mặc định hôm nay | Không được sau hôm nay |
 | Nút "Tiền mặt", "Chuyển khoản" | Chọn hình thức thanh toán | Toggle button | Bắt buộc | Chuyển khoản thì nhập thêm mã giao dịch (không bắt buộc) |
 | Ô "Người nộp" | Chọn người ở của phòng hoặc "Khác" kèm họ tên | Select + text input | Bắt buộc | Họ tên in trên biên lai |

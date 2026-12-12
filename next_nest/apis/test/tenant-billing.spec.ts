@@ -355,7 +355,7 @@ describe('US-29: Tenant Billing /api/v1/me/invoices & /payments (PGlite integrat
     expect(payRes.body.data).toEqual([]);
   });
 
-  it('TC-29-09: Lọc hóa đơn theo trạng thái PAID chỉ trả về HD-202609-P101', async () => {
+  it('TC-29-09: Lọc hóa đơn theo trạng thái PAID chỉ trả về HD-202609-P101; trạng thái sai báo đủ các trạng thái hợp lệ', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/me/invoices')
       .set(asTenant101())
@@ -364,5 +364,12 @@ describe('US-29: Tenant Billing /api/v1/me/invoices & /payments (PGlite integrat
 
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].code).toBe('HD-202609-P101');
+
+    const invalid = await request(app.getHttpServer())
+      .get('/api/v1/me/invoices')
+      .set(asTenant101())
+      .query({ status: 'ABC' })
+      .expect(400);
+    expect(invalid.body.error.details[0].message).toBe('Trạng thái chỉ gồm UNPAID, PARTIALLY_PAID, PAID, OVERDUE, OVERPAID');
   });
 });
