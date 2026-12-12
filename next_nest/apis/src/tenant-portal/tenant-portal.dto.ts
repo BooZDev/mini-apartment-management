@@ -9,6 +9,6 @@ export class MyInvoicesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @ToArray()
   @IsArray({ message: 'Trạng thái không hợp lệ' })
-  @IsEnum(InvoiceStatus, { each: true, message: 'Trạng thái chỉ gồm UNPAID, PARTIALLY_PAID, PAID, OVERDUE' })
+  @IsEnum(InvoiceStatus, { each: true, message: 'Trạng thái chỉ gồm UNPAID, PARTIALLY_PAID, PAID, OVERDUE, OVERPAID' })
   status?: InvoiceStatus[];
 }
