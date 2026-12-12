@@ -304,7 +304,7 @@ function RoomFormDialogContent({
                     value={field.value}
                     onBlur={field.onBlur}
                     onValueChange={field.onChange}
-                    placeholder="Ví dụ: 3.500.000"
+                    placeholder="Ví dụ: 3500000"
                     aria-invalid={Boolean(errors.listedPrice)}
                   />
                 )}

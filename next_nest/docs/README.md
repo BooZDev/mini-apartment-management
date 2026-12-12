@@ -106,7 +106,7 @@ Mục 1 của quy trình 10 bước (Tổng quan hệ thống) nằm trong `Busi
 | Bước 1: Business Problem | v0.2 theo bài toán mới | Cần xác nhận quy trình as-is (A-01) |
 | Bước 2: Clarification Log | 63 câu: 58 Answered, 5 Không áp dụng; không còn câu mở | Xong: chốt Q-01…Q-47 ngày 27/10, Q-48…Q-60 ngày 01/12, Q-61…Q-63 ngày 11/12/2026 |
 | Bước 3: User Stories | v0.2: 37 story (34 trong phạm vi, 3 để sau) | Xong |
-| Bước 4: Acceptance Criteria | AC tóm tắt ở đây; AC chi tiết cho 34 story (307 AC) và 503 test case ở `report/us/` | Xong |
+| Bước 4: Acceptance Criteria | AC tóm tắt ở đây; AC chi tiết cho 34 story (307 AC) và 504 test case ở `report/us/` | Xong |
 | Bước 5: Requirement Review | 19 vấn đề (3 High, 7 Medium, 9 Low) | Xong: D-16, D-17 đã chốt 09/11/2026 |
 | Bước 6: Prioritized Backlog | 13 Must (62 SP), 16 Should, 5 Could, 3 Won't | Xong: MVP đã chốt; Should, Could xác nhận ở Planning |
 | Phân tích hệ thống (02) | v0.3: 11 file, cập nhật theo hiện trạng 11/12/2026 | Xong |

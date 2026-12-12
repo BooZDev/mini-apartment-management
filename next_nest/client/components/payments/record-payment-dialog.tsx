@@ -698,7 +698,7 @@ function RecordPaymentDialogBody({
                       field.onChange(value)
                       if (serverError) setServerError(null)
                     }}
-                    placeholder="Ví dụ: 2.000.000"
+                    placeholder="Ví dụ: 2000000"
                     aria-invalid={Boolean(form.formState.errors.amount) || exceedsBalance}
                   />
                 )}

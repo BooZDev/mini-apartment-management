@@ -22,7 +22,8 @@ type MoneyInputProps = Omit<
 }
 
 /**
- * Ô nhập số tiền (đồng): tự chèn dấu chấm ngăn cách nghìn khi gõ, chữ "đ" ở cuối ô.
+ * Ô nhập số tiền (đồng): ô chỉ giữ chữ số người dùng gõ (chèn dấu chấm làm bộ gõ thay cả cụm chữ xóa thiếu, lặp chữ số),
+ * dòng nhỏ bên dưới hiện số đã chia nhóm nghìn.
  * Có `name` thì kèm ô ẩn mang chuỗi chữ số để form đọc bằng FormData.
  */
 function MoneyInput({
@@ -42,7 +43,6 @@ function MoneyInput({
     defaultValue === undefined || defaultValue === null ? "" : toMoneyRaw(String(defaultValue), allowNegative),
   )
   const raw = controlled ? toMoneyRaw(value, allowNegative) : innerRaw
-  const display = groupMoneyDigits(raw)
 
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   const pendingCaret = React.useRef<number | null>(null)
@@ -55,7 +55,7 @@ function MoneyInput({
     [ref],
   )
 
-  // Giữ con trỏ đúng chỗ sau khi chèn, bỏ dấu chấm
+  // Giữ con trỏ đúng chỗ sau khi bỏ ký tự không phải chữ số
   React.useLayoutEffect(() => {
     const input = inputRef.current
     if (input && pendingCaret.current !== null && document.activeElement === input) {
@@ -84,28 +84,35 @@ function MoneyInput({
     const typed = event.target.value
     const caret = event.target.selectionStart ?? typed.length
     const next = toMoneyRaw(typed, allowNegative)
-    pendingCaret.current = caretAfterSignificant(groupMoneyDigits(next), countSignificant(typed, caret))
+    pendingCaret.current = caretAfterSignificant(next, countSignificant(typed, caret))
     if (!controlled) setInnerRaw(next)
     onValueChange?.(next)
   }
 
   return (
-    <InputGroup className={className}>
-      <InputGroupInput
-        {...props}
-        ref={setRefs}
-        type="text"
-        inputMode={allowNegative ? "text" : "numeric"}
-        autoComplete="off"
-        value={display}
-        onChange={handleChange}
-        className="tabular-nums"
-      />
-      <InputGroupAddon align="inline-end">
-        <InputGroupText aria-hidden="true">đ</InputGroupText>
-      </InputGroupAddon>
-      {name && <input type="hidden" name={name} value={raw === "-" ? "" : raw} />}
-    </InputGroup>
+    <>
+      <InputGroup className={className}>
+        <InputGroupInput
+          {...props}
+          ref={setRefs}
+          type="text"
+          inputMode={allowNegative ? "text" : "numeric"}
+          autoComplete="off"
+          value={raw}
+          onChange={handleChange}
+          className="tabular-nums"
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText aria-hidden="true">đ</InputGroupText>
+        </InputGroupAddon>
+        {name && <input type="hidden" name={name} value={raw === "-" ? "" : raw} />}
+      </InputGroup>
+      {raw !== "" && raw !== "-" && (
+        <p aria-hidden="true" className="text-xs text-muted-foreground tabular-nums">
+          {groupMoneyDigits(raw)} đ
+        </p>
+      )}
+    </>
   )
 }
 

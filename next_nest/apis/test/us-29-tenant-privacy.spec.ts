@@ -70,7 +70,7 @@ describe('US-29: người thuê không thấy bản xem trước và dữ liệu
     expect(novemberInvoices).toBe(0);
   });
 
-  it('TC-29-07: thông tin phòng của người thuê chỉ có họ tên người ở, không có CCCD, ngày sinh, SĐT, quê quán của người cùng phòng', async () => {
+  it('TC-29-10: thông tin phòng của người thuê chỉ có họ tên người ở, không có CCCD, ngày sinh, SĐT, quê quán của người cùng phòng', async () => {
     const tenant = await t.login('nguoithue_p101');
     const res = await tenant.get('/api/v1/me/room').expect(200);
     const occupants = res.body.data.occupants as Record<string, unknown>[];

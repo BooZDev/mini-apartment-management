@@ -21,12 +21,9 @@ export function groupMoneyDigits(raw: string): string {
   return negative ? `-${grouped}` : grouped
 }
 
-/** Chữ số gõ vào thành dạng `dd/mm/yyyy` (chèn dấu gạch chéo khi gõ tới chữ số thứ 3 và thứ 5). */
-export function maskDateText(text: string): string {
-  const digits = text.replace(/\D/g, "").slice(0, 8)
-  if (digits.length <= 2) return digits
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`
-  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+/** Giữ chữ số và dấu gạch chéo người dùng gõ, tối đa 10 ký tự (`dd/mm/yyyy`). */
+export function toDateText(text: string): string {
+  return text.replace(/[^\d/]/g, "").slice(0, 10)
 }
 
 /** `YYYY-MM-DD` thành `dd/mm/yyyy`; giá trị không hợp lệ thành chuỗi rỗng. */

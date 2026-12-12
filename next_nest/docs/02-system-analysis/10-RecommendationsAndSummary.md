@@ -166,7 +166,7 @@ Không còn câu hỏi mở. Các câu **để sau** (Q-48…Q-60) đã chốt n
 | Phạm vi | 34 story trong phạm vi đã cài đặt (13 Must, 16 Should, 5 Could); 3 story Won't (US-35…US-37) để phiên bản sau |
 | Yêu cầu | 50 yêu cầu chức năng, 39 yêu cầu phi chức năng, 39 quy tắc nghiệp vụ; 63 câu hỏi làm rõ (58 đã trả lời, 5 không áp dụng) |
 | Thiết kế, cài đặt | 13 module NestJS, 109 endpoint, 69 mã lỗi; 31 bảng trên Supabase (14 migration); 29 màn hình Next.js cho 5 vai trò |
-| Kiểm thử | 307 tiêu chí chấp nhận, 503 test case hộp đen cho 34 story; unit test và 488 kịch bản API đầu cuối đạt toàn bộ |
+| Kiểm thử | 307 tiêu chí chấp nhận, 504 test case hộp đen cho 34 story; unit test và 488 kịch bản API đầu cuối đạt toàn bộ |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend |
 | Còn mở | CI tự động, sao lưu tự động ra ngoài Supabase; đối soát chuyển khoản tự động để phiên bản sau |
 

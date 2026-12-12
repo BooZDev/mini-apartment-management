@@ -50,9 +50,9 @@ Không dùng `<Input type="date">`, `type="month"` hay `type="number"` cho ngày
 
 | Ô | Hiện | Giá trị trả về |
 |---|---|---|
-| `DateInput` | `dd/mm/yyyy`, gõ số tự chèn dấu gạch chéo, nút mở lịch tiếng Việt | `YYYY-MM-DD`, chuỗi rỗng khi gõ dở hoặc ngày không có thật |
+| `DateInput` | `dd/mm/yyyy`, người dùng gõ cả dấu gạch chéo, nút mở lịch tiếng Việt | `YYYY-MM-DD`, chuỗi rỗng khi gõ dở hoặc ngày không có thật |
 | `MonthInput` | `Tháng MM/YYYY`, bảng chọn 12 tháng | `YYYY-MM` |
-| `MoneyInput` | `3.500.000` kèm chữ "đ"; `allowNegative` cho số âm | Chuỗi chữ số, ví dụ `"3500000"`, `"-200000"` |
+| `MoneyInput` | Chữ số liền `3500000` kèm chữ "đ", dòng nhỏ bên dưới hiện `3.500.000 đ`; `allowNegative` cho số âm | Chuỗi chữ số, ví dụ `"3500000"`, `"-200000"` |
 
 - Có `value` thì ô do nơi dùng điều khiển, nhận giá trị mới qua `onValueChange`. Với react-hook-form, bọc bằng `Controller` và truyền `field.ref`, `field.value`, `field.onBlur`, `field.onChange`.
 - Không có `value` thì dùng `defaultValue`; có `name` thì ô kèm một ô ẩn mang giá trị trên để form đọc bằng `FormData`.
