@@ -169,7 +169,7 @@ export function GlobalSearchBox({ isManager }: { isManager: boolean }) {
                       return (
                         <li key={room.id}>
                           <Link
-                            href={`/rooms/${room.id}`}
+                            href={`/rooms?roomId=${room.id}`}
                             className="flex items-center justify-between rounded-lg border p-2.5 text-sm transition-colors hover:bg-muted/50"
                           >
                             <span className="font-medium">Phòng {room.code}</span>
