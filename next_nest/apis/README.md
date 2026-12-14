@@ -86,6 +86,8 @@ Ngoài ra có lịch sử đơn giá (điện tăng từ tháng trước; nướ
 | `pnpm test:e2e` | Gọi API thật trên CSDL thử vừa khởi tạo, đủ các luồng nghiệp vụ. API chạy cổng 3101 với `TRUST_PROXY=1`, `COOKIE_SECURE=false`, `DATABASE_POOL_MAX=1`, `SCHEDULER=false` |
 | `pnpm lint` | oxlint có kiểm tra kiểu |
 
+CI GitHub Actions (`.github/workflows/ci.yml`) chạy cho mọi pull request và mọi lần push vào `dev`, `main`: phía API chạy tsc, `pnpm lint`, `pnpm test`, build và `pnpm test:e2e` trên CSDL thử; phía giao diện chạy `next typegen`, tsc, `pnpm lint` và build.
+
 ## Cấu trúc
 
 ```
