@@ -1623,7 +1623,7 @@ Bảng 3.32: Thành phần triển khai
 | Gửi email | Resend | Dùng khi đặt `EMAIL_NOTIFICATIONS=resend`; khi phát triển và kiểm thử dùng chế độ `mock` chỉ chép thư, không gửi |
 | Chạy trên máy | Docker Compose và Supabase CLI | Dùng khi phát triển; cũng là phương án dự phòng khi dịch vụ trực tuyến gặp sự cố |
 
-Cấu hình đọc từ biến môi trường, tách theo môi trường phát triển và triển khai: chuỗi kết nối `DATABASE_URL`, khóa ký phiên `JWT_SECRET` (tối thiểu 32 ký tự), danh sách địa chỉ được gọi API `CORS_ORIGINS` (địa chỉ Vercel), `TRUST_PROXY` để đọc đúng địa chỉ IP sau proxy của Railway, khóa Resend. Kho mã có `.env.example` không chứa giá trị thật. Chưa có CI tự động và chưa có sao lưu tự động ra ngoài Supabase (mục 6.4).
+Cấu hình đọc từ biến môi trường, tách theo môi trường phát triển và triển khai: chuỗi kết nối `DATABASE_URL`, khóa ký phiên `JWT_SECRET` (tối thiểu 32 ký tự), danh sách địa chỉ được gọi API `CORS_ORIGINS` (địa chỉ Vercel), `TRUST_PROXY` để đọc đúng địa chỉ IP sau proxy của Railway, khóa Resend. Kho mã có `.env.example` không chứa giá trị thật. CI GitHub Actions chạy kiểm thử cho mọi pull request và mỗi lần đưa mã lên nhánh `dev`, `main`; chưa có sao lưu tự động ra ngoài Supabase (mục 6.4).
 
 ### 3.11. Thiết kế giao diện
 
@@ -1845,7 +1845,8 @@ Bảng 4.1: Công nghệ và công cụ
 | Máy chủ ứng dụng | NestJS 12, TypeORM, class-validator | API REST `/api/v1`, kiểm tra quyền, kiểm tra dữ liệu vào |
 | Cơ sở dữ liệu | PostgreSQL (Supabase) | Khi phát triển và kiểm thử dùng bản PostgreSQL chạy trong bộ nhớ, nạp dữ liệu mẫu |
 | Quản lý mã nguồn | Git, GitHub | Mỗi user story một nhánh, kiểm tra xong mới gộp vào nhánh `dev` |
-| Kiểm tra mã | TypeScript (`tsc`), ESLint | Chạy trước khi gộp nhánh |
+| Kiểm tra mã | TypeScript (`tsc`), ESLint | Chạy trước khi gộp nhánh và trong CI |
+| CI | GitHub Actions | Mỗi pull request và mỗi lần đưa mã lên `dev`, `main`: kiểm tra kiểu, quy ước mã, unit test, build, kịch bản API đầu cuối |
 | Tác vụ định kỳ | `@nestjs/schedule` | Lập hóa đơn tiền phòng theo chu kỳ, nhắc hạn, ẩn dữ liệu cá nhân, gửi thư thông báo |
 | Xuất Excel | `exceljs` | Tạo file báo cáo và danh sách người ở |
 | Mật khẩu | `bcryptjs` | Băm mật khẩu 12 vòng |
@@ -2621,7 +2622,7 @@ Bảng 5.20: Các đường độc lập và ca kiểm thử hàm ghi nhận tha
 
 ### 5.7. Kết quả kiểm thử tự động
 
-Chạy ngày 11/12/2026 trên máy của nhóm, sau khi thêm rút lại phiếu, hủy phiếu hoàn tiền và thông báo duyệt phiếu; CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung.
+Chạy ngày 11/12/2026 trên máy của nhóm, sau khi thêm rút lại phiếu, hủy phiếu hoàn tiền và thông báo duyệt phiếu; CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung. Các bước này cũng chạy tự động bằng CI GitHub Actions (`.github/workflows/ci.yml`) cho mọi pull request và mỗi lần đưa mã lên `dev`, `main`: phía máy chủ chạy kiểm tra kiểu, quy ước mã, unit test, build và kịch bản API đầu cuối; phía giao diện chạy kiểm tra kiểu, quy ước mã và build.
 
 **Unit test** (`pnpm test` trong `apis/`): 64 bộ, **663/663** ca đạt.
 
@@ -2680,7 +2681,7 @@ Bảng 6.1: Kết quả đạt được
 | API | 109 endpoint, 69 mã lỗi, quy ước chung về phiên, phân quyền, chống gửi lặp, giao dịch |
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
 | Cài đặt | 29 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
-| Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10) |
+| Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10); CI GitHub Actions chạy kiểm thử cho mỗi pull request |
 | Kiểm thử | 307 tiêu chí chấp nhận và 504 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 663 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
 
 ### 6.2. Tính khả thi
@@ -2718,14 +2719,14 @@ Bảng 6.3: Rủi ro chính và hướng giảm thiểu
 
 **Hạn chế của phiên bản hiện tại**
 
-- Chưa có CI tự động chạy kiểm thử khi đưa mã lên kho (NFR-33 chưa đạt); kiểm thử đang chạy trên máy trước khi gộp nhánh.
+- CI đã chạy cho mọi pull request nhưng chưa là điều kiện bắt buộc trước khi gộp: chưa khóa đưa mã thẳng vào nhánh `dev`, `main`.
 - Chưa có sao lưu tự động ra ngoài Supabase, trong khi gói miễn phí của Supabase không tự sao lưu.
 - Chuyển khoản do Kế toán xác nhận thủ công, chưa đối soát tự động với ngân hàng.
 - Một số điểm nghiệp vụ dùng giá trị mặc định (mục 2.13).
 
 **Hướng phát triển**
 
-- Thiết lập CI chạy unit test, kịch bản API đầu cuối và kiểm tra quy ước mã cho mỗi pull request; tác vụ sao lưu `pg_dump` hằng ngày ra ngoài Supabase và chạy thử khôi phục.
+- Bắt buộc CI xanh trước khi gộp và khóa đưa mã thẳng vào nhánh `dev`, `main`; tác vụ sao lưu `pg_dump` hằng ngày ra ngoài Supabase và chạy thử khôi phục.
 - Ở phiên bản sau: thanh toán trực tuyến, phí phạt trễ hạn, thông báo qua SMS, Zalo, quản lý nhiều tòa. Kiến trúc chia module và quy ước API có phiên bản (`/api/v1`) cho phép bổ sung các tính năng này mà không phải thay đổi lớn.
 
 ## Tài liệu tham khảo
