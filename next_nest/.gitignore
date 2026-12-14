@@ -11,4 +11,6 @@ template
 report/**/src
 **/*.docx
 report/checklist
+report/slides/*
+!report/slides/*.pdf
 .env
