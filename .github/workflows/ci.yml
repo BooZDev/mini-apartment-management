@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '11.22.0'
+
+jobs:
+  api:
+    name: API (lint, tsc, unit test, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: next_nest/apis
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: next_nest/apis/pnpm-lock.yaml
+
+      - name: Cài thư viện
+        run: pnpm install --frozen-lockfile
+
+      - name: Kiểm tra kiểu
+        run: pnpm exec tsc --noEmit
+
+      - name: Quy ước mã
+        run: pnpm lint
+
+      - name: Unit test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Kịch bản API đầu cuối trên CSDL thử
+        env:
+          PORT: '3101'
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54329/postgres
+          DATABASE_SSL: 'false'
+          DATABASE_POOL_MAX: '1'
+          COOKIE_SECURE: 'false'
+          SCHEDULER: 'false'
+          TRUST_PROXY: '1'
+          EMAIL_NOTIFICATIONS: 'off'
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          node scripts/test-db.mjs > db.log 2>&1 &
+          for i in $(seq 1 90); do grep -q READY db.log && break; sleep 1; done
+          grep -q READY db.log || { cat db.log; exit 1; }
+          node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3101/api/v1/auth/me && break; sleep 1; done
+          node test/run-e2e.mjs || { echo '--- api.log'; tail -n 100 api.log; exit 1; }
+
+  client:
+    name: Giao diện (lint, tsc, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: next_nest/client
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: next_nest/client/pnpm-lock.yaml
+
+      - name: Cài thư viện
+        run: pnpm install --frozen-lockfile
+
+      - name: Sinh kiểu đường dẫn của Next.js
+        run: pnpm exec next typegen
+
+      - name: Kiểm tra kiểu
+        run: pnpm exec tsc --noEmit
+
+      - name: Quy ước mã
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
