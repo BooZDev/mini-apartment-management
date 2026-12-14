@@ -1,6 +1,6 @@
 # Kế hoạch sprint: Phần mềm quản lý chung cư mini cho thuê
 
-> Phiên bản **v0.5, 11/12/2026**: cập nhật kết quả Sprint 3 đến ngày chốt mã (mục 6.5) và các quyết định Q-61…Q-63. Bản v0.4, 01/12/2026: đóng Sprint 2 theo kết quả thật; lập kế hoạch Sprint 3 để **hoàn thành bản đầu trước 14/12/2026**: cam kết 31 story Must, Should; 3 story Could làm nếu còn thời gian (US-35 đến US-37 để phiên bản sau). Trình bày ngày 15/12; tuần 14/12 đến 20/12 chỉ để dự phòng, trình bày và nộp.
+> Phiên bản **v0.6, 14/12/2026**: cập nhật đối chiếu điều kiện hoàn thành bản đầu (mục 6.5). Bản v0.5, 11/12/2026: cập nhật kết quả Sprint 3 đến ngày chốt mã (mục 6.5) và các quyết định Q-61…Q-63. Bản v0.4, 01/12/2026: đóng Sprint 2 theo kết quả thật; lập kế hoạch Sprint 3 để **hoàn thành bản đầu trước 14/12/2026**: cam kết 31 story Must, Should; 3 story Could làm nếu còn thời gian (US-35 đến US-37 để phiên bản sau). Trình bày ngày 15/12; tuần 14/12 đến 20/12 chỉ để dự phòng, trình bày và nộp.
 > File Excel `AgileProjectPlan.xlsx` đã cập nhật cùng nội dung: trạng thái Sprint 2, 4 story làm thêm, 34 việc của Sprint 3, biểu đồ Gantt đến 13/12.
 
 ## 1. Thông tin đầu vào
@@ -24,7 +24,7 @@
 |---|---|---|---|---|
 | **Sprint 1** Thiết kế | 28/10 đến 10/11 | Trần Tuấn Anh | AC chi tiết, thiết kế giao diện, CSDL, API, test case hộp đen | Xong 5/6 việc đúng hạn; thiết kế giao diện xong ở tuần đầu Sprint 2 |
 | **Sprint 2** Lập trình vòng 1 | 11/11 đến 29/11 | Trần Tuấn Anh | Tài khoản, phòng, người ở, hợp đồng, bảng giá | Xong 7/7 story cam kết, thêm 5 story |
-| **Sprint 3** Lập trình vòng 2 | 30/11 đến 13/12 | Trần Tuấn Anh | Cam kết 19 story (77 SP): đợt 1 làm 6 story Must và US-16, đợt 2 làm 12 story Should còn lại; 3 story Could nếu kịp; CI, bản triển khai; tài liệu, slide, video | Đã cài đặt 19 story cam kết và 3 story Could; chưa có CI (mục 6.5) |
+| **Sprint 3** Lập trình vòng 2 | 30/11 đến 13/12 | Trần Tuấn Anh | Cam kết 19 story (77 SP): đợt 1 làm 6 story Must và US-16, đợt 2 làm 12 story Should còn lại; 3 story Could nếu kịp; CI, bản triển khai; tài liệu, slide, video | Đã cài đặt 19 story cam kết và 3 story Could; đủ tài liệu, slide, video demo; chưa có CI (mục 6.5) |
 | Dự phòng | 14/12 đến 20/12 | Cả nhóm | Trình bày ngày 15/12; sửa lỗi phát sinh; nộp | |
 
 ```mermaid
@@ -36,15 +36,15 @@ gantt
     Sprint 1, Thiết kế                 :done, s1, 2026-10-28, 14d
     section Lập trình
     Sprint 2, Lập trình vòng 1         :done, s2, 2026-11-11, 19d
-    Sprint 3, Lập trình vòng 2         :active, s3, 2026-11-30, 14d
-    Đợt 1, 6 story Must                :w1, 2026-12-01, 5d
-    Đợt 2, 12 story Should             :w2, 2026-12-06, 5d
+    Sprint 3, Lập trình vòng 2         :done, s3, 2026-11-30, 14d
+    Đợt 1, 6 story Must                :done, w1, 2026-12-01, 5d
+    Đợt 2, 12 story Should             :done, w2, 2026-12-06, 5d
     Mốc demo Must                      :milestone, 2026-12-05, 0d
     Mốc kiểm tra đợt 2                 :milestone, 2026-12-08, 0d
     Chốt mã                            :milestone, 2026-12-11, 0d
     Hoàn thành dự án                   :milestone, 2026-12-13, 0d
     section Dự phòng
-    Dự phòng, trình bày, nộp           :s4, 2026-12-14, 7d
+    Dự phòng, trình bày, nộp           :active, s4, 2026-12-14, 7d
     Trình bày                          :milestone, 2026-12-15, 0d
     Hạn nộp                            :milestone, 2026-12-20, 0d
 ```
@@ -302,17 +302,17 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 
 **Triển khai**: giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend.
 
-**Đối chiếu điều kiện hoàn thành (mục 6.4)**
+**Đối chiếu điều kiện hoàn thành (mục 6.4), cập nhật 14/12/2026**
 
 | # | Điều kiện | Hiện trạng |
 |---|---|---|
 | 1 | 31 story Must, Should đạt AC, chạy trên bản triển khai | Đạt; thêm 3 story Could |
 | 2 | CI chạy qua trên nhánh main | **Chưa đạt**: chưa có CI |
-| 3 | Danh sách lỗi, checklist kiểm thử hồi quy | Nhóm xác nhận |
+| 3 | Danh sách lỗi, checklist kiểm thử hồi quy | Đạt: `report/test/bug-report.md` (15 lỗi, đã sửa hết), `report/test/regression-checklist.md` |
 | 4 | Báo cáo có phần cài đặt, kiểm thử; hướng dẫn sử dụng, cài đặt và triển khai | Đạt (báo cáo chương 4, 5, phụ lục A, B) |
-| 5 | Đường dẫn demo kèm tài khoản mẫu cho từng vai trò | Nhóm xác nhận |
-| 6 | Slide trình bày và video demo | Đang làm |
-| 7 | File Excel kế hoạch dự án cập nhật số liệu cuối | Đang làm |
+| 5 | Đường dẫn demo kèm tài khoản mẫu cho từng vai trò | Đạt: https://ashes.eladevz.site, tài khoản demo cho 5 vai trò ghi trong checklist |
+| 6 | Slide trình bày và video demo | Đạt: slide `report/slides/bao-cao-ashes.pdf`; video demo (đường dẫn trong checklist) |
+| 7 | File Excel kế hoạch dự án cập nhật số liệu cuối | Đạt: 59/61 việc Complete; 2 việc Overdue là CI và `pg_dump` hằng ngày |
 
 **Chưa làm so với kế hoạch**: CI GitHub Actions (K4), sao lưu `pg_dump` hằng ngày. Sprint Review, Retrospective diễn ra ngày 13/12.
 
