@@ -8,9 +8,16 @@ export const metadata: Metadata = {
 }
 
 export default async function RoomsPage({ searchParams }: {
-  searchParams: Promise<{ status?: string | string[] }>
+  searchParams: Promise<{ status?: string | string[]; roomId?: string | string[] }>
 }) {
-  const { status } = await searchParams
+  const { status, roomId } = await searchParams
   const initialStatus = ROOM_STATUS_OPTIONS.find((option) => option.value === status)?.value
-  return <RoomsPageClient key={initialStatus} initialStatus={initialStatus} />
+  const initialRoomId = typeof roomId === "string" && roomId.trim() !== "" ? roomId.trim() : undefined
+  return (
+    <RoomsPageClient
+      key={`${initialStatus ?? ""}-${initialRoomId ?? ""}`}
+      initialStatus={initialStatus}
+      initialRoomId={initialRoomId}
+    />
+  )
 }

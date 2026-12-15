@@ -51,15 +51,29 @@ const BASE_FLOORS = Array.from({ length: 16 }, (_, i) => i)
 
 const BREADCRUMBS = [{ label: "Quản lý vận hành" }, { label: "Căn hộ & Phòng trọ" }, { label: "Danh sách phòng" }]
 
-export function RoomsPageClient({ initialStatus }: { initialStatus?: RoomStatus }) {
+export function RoomsPageClient({
+  initialStatus,
+  initialRoomId,
+}: {
+  initialStatus?: RoomStatus
+  initialRoomId?: string
+}) {
   return (
     <AuthGate breadcrumbs={BREADCRUMBS} allow={(user) => canViewRooms(user.roles)}>
-      {(user) => <RoomsContent user={user} initialStatus={initialStatus} />}
+      {(user) => <RoomsContent user={user} initialStatus={initialStatus} initialRoomId={initialRoomId} />}
     </AuthGate>
   )
 }
 
-function RoomsContent({ user, initialStatus }: { user: User; initialStatus?: RoomStatus }) {
+function RoomsContent({
+  user,
+  initialStatus,
+  initialRoomId,
+}: {
+  user: User
+  initialStatus?: RoomStatus
+  initialRoomId?: string
+}) {
   const canManage = canManageRooms(user.roles)
   const occupantVisibility = getOccupantVisibility(user.roles)
   const canViewOccupants = occupantVisibility === "FULL" || occupantVisibility === "BASIC"
@@ -75,7 +89,7 @@ function RoomsContent({ user, initialStatus }: { user: User; initialStatus?: Roo
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingRoom, setEditingRoom] = useState<Room | null>(null)
-  const [detailRoomId, setDetailRoomId] = useState<string | null>(null)
+  const [detailRoomId, setDetailRoomId] = useState<string | null>(initialRoomId ?? null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
