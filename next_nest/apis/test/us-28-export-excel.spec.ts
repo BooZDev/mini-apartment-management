@@ -10,6 +10,7 @@ import { CurrentUser } from 'src/auth/types/current-user';
 import { AppException } from 'src/common/exceptions/app.exception';
 import * as dateUtil from 'src/common/utils/date.util';
 import * as excelUtil from 'src/common/utils/excel.util';
+import { ReportExportService } from 'src/reports/report-export.service';
 import { ReportsController } from 'src/reports/reports.controller';
 import { ReportsService } from 'src/reports/reports.service';
 
@@ -159,6 +160,7 @@ describe('US-28: Xuất báo cáo ra Excel (AC-28-01 đến AC-28-10)', () => {
       controllers: [ReportsController],
       providers: [
         ReportsService,
+        ReportExportService,
         { provide: DataSource, useValue: { manager: {} } },
       ],
     }).compile();

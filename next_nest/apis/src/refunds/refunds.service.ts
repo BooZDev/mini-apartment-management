@@ -2,6 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import {
+  assertDecidable,
+  assertWithdrawable,
+  DecisionStatus,
+  saveDecision,
+  saveWithdrawal,
+} from 'src/common/approval/approval-request';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { ApproveDto, ReasonDto, RejectDto } from 'src/common/dto/decision.dto';
@@ -13,7 +20,7 @@ import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
-import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { APPROVER_ROLES, notifyDecision } from 'src/notifications/approval-notification';
 import { NotificationType } from 'src/notifications/enums/notification-type.enum';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { FindCancellationRequestsDto } from 'src/payments/dto/payment.dto';
@@ -294,18 +301,15 @@ export class RefundsService {
 
   private decideCancellation(
     id: string,
-    status: 'APPROVED' | 'REJECTED' | 'WITHDRAWN',
+    status: DecisionStatus | 'WITHDRAWN',
     note: string | null,
     ctx: RequestContext,
   ) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'refund_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const request = await this.findCancellation(manager, id);
-      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      if (status === 'WITHDRAWN' && request.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
-      if (status === 'APPROVED' && request.requestedBy.id === ctx.user.id) {
-        throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
-      }
+      if (status === 'WITHDRAWN') assertWithdrawable(request, ctx.user.id);
+      else assertDecidable(request, status, ctx.user.id);
 
       // Cùng thứ tự khóa với lập phiếu hoàn tiền: các hóa đơn theo id, rồi tới phiếu
       const refund = await this.findOne(request.refundId, manager);
@@ -316,19 +320,8 @@ export class RefundsService {
         await this.assertTargetKeepsRefunds(manager, refund.targetInvoice.id, refund.amount);
       }
 
-      if (status === 'WITHDRAWN') {
-        await manager.query(
-          `update public.refund_cancellation_requests set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
-          [id, ctx.user.id],
-        );
-      } else {
-        await manager.query(
-          `update public.refund_cancellation_requests
-              set status = $2, decided_by = $3, decided_at = now(), decision_note = $4
-            where id = $1`,
-          [id, status, ctx.user.id, note],
-        );
-      }
+      if (status === 'WITHDRAWN') await saveWithdrawal(manager, 'refund_cancellation_requests', id, ctx.user.id);
+      else await saveDecision(manager, 'refund_cancellation_requests', id, status, ctx.user.id, note);
       if (status === 'APPROVED') {
         await manager.query(
           `update public.invoice_refunds set status = 'CANCELLED', cancelled_at = now(), cancel_reason = $2 where id = $1`,
@@ -358,10 +351,12 @@ export class RefundsService {
         before: { status: 'PENDING_CANCELLATION' },
         after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', ...(note && { note }) },
       });
-      if (status !== 'WITHDRAWN' && request.requestedBy.id !== ctx.user.id) {
-        await this.notificationsService.create(manager, {
-          userId: request.requestedBy.id,
-          ...decisionNotification(`Yêu cầu hủy phiếu hoàn ${refund.refundNumber}`, status === 'APPROVED', ctx.user.fullName, note),
+      if (status !== 'WITHDRAWN') {
+        await notifyDecision(this.notificationsService, manager, ctx, {
+          requesterId: request.requestedBy.id,
+          subject: `Yêu cầu hủy phiếu hoàn ${refund.refundNumber}`,
+          approved: status === 'APPROVED',
+          note,
           relatedType: 'REFUND_CANCELLATION',
           relatedId: id,
         });
