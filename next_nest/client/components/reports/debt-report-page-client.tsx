@@ -5,8 +5,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Download,
   FileText,
   HandCoins,
@@ -25,7 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { RangePagination } from "@/components/ui/pagination"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -81,8 +79,6 @@ function DebtReportContent() {
   const totals = meta?.totals
   const totalItems = meta?.totalItems ?? rows.length
   const totalPages = Math.max(1, meta?.totalPages ?? 1)
-  const startIndex = totalItems === 0 ? 0 : (page - 1) * pageSize + 1
-  const endIndex = Math.min(page * pageSize, totalItems)
   const hasActiveFilters = searchInput.trim() !== "" || overdueOnly
 
   function resetFilters() {
@@ -285,63 +281,16 @@ function DebtReportContent() {
           </div>
 
           {!isPending && totalItems > 0 ? (
-            <div className="flex flex-col items-center justify-between gap-3 border-t bg-muted/30 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
-              <div className="flex items-center gap-3">
-                <span>
-                  Hiển thị{" "}
-                  <strong>
-                    {startIndex}-{endIndex}
-                  </strong>{" "}
-                  trong tổng số <strong>{totalItems}</strong> hợp đồng
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span>Mỗi trang:</span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(val) => {
-                      setPageSize(Number(val))
-                      setPage(1)
-                    }}
-                  >
-                    <SelectTrigger size="sm" className="h-7 w-16 bg-card">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent position="popper">
-                      {PAGE_SIZES.map((size) => (
-                        <SelectItem key={size} value={String(size)}>
-                          {size}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span>
-                  Trang <strong>{page}</strong> / {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  aria-label="Trang trước"
-                >
-                  <ChevronLeft className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  aria-label="Trang sau"
-                >
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
+            <RangePagination
+              unit="hợp đồng"
+              totalItems={totalItems}
+              totalPages={totalPages}
+              sizes={PAGE_SIZES}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           ) : null}
         </CardContent>
       </Card>

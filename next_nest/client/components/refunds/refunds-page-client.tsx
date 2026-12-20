@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight, FileX2, ReceiptText, RotateCcw, Undo2 } from "lucide-react"
+import { FileX2, ReceiptText, RotateCcw, Undo2 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
+import { TablePagination } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -319,27 +320,15 @@ function RefundsBody({ user }: { user: User }) {
               </Table>
             </div>
 
-            {!rangeError && meta && meta.totalItems > 0 && (
-              <div className="flex flex-col gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  Tổng <strong className="text-foreground">{meta.totalItems}</strong> phiếu · Trang{" "}
-                  <strong className="text-foreground">{meta.page}</strong> / {Math.max(1, meta.totalPages)}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Select value={String(pageSize)} onValueChange={(value) => { setPageSize(Number(value)); setPage(1) }}>
-                    <SelectTrigger className="h-8 w-27.5 text-xs" aria-label="Số phiếu mỗi trang"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {[10, 20, 50].map((size) => <SelectItem key={size} value={String(size)}>{size} / trang</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" size="icon" className="size-8" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Trang trước">
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <Button type="button" variant="outline" size="icon" className="size-8" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Trang sau">
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
-              </div>
+            {!rangeError && (
+              <TablePagination
+                meta={meta}
+                unit="phiếu"
+                page={page}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             )}
           </div>
         </TabsContent>

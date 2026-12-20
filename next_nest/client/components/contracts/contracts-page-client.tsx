@@ -4,8 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   FilePlus2,
   FileText,
@@ -30,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PageButtons, PageSizeSelect } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -444,49 +443,20 @@ function ContractsContent({ user }: { user: User }) {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">Số dòng</span>
-                <Select
-                  value={String(pageSize)}
-                  onValueChange={(value) => {
-                    setPageSize(Number(value))
-                    setPage(1)
-                  }}
-                >
-                  <SelectTrigger className="h-8 w-18" aria-label="Số dòng mỗi trang">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    {[10, 20, 50].map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PageSizeSelect
+                  pageSize={pageSize}
+                  onPageSizeChange={setPageSize}
+                  onPageChange={setPage}
+                  label="Số dòng mỗi trang"
+                  className="h-8 w-18"
+                />
               </div>
               <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  aria-label="Trang trước"
-                >
-                  <ChevronLeft className="size-4" />
-                </Button>
-                <span className="min-w-16 text-center text-xs tabular-nums">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  aria-label="Trang sau"
-                >
-                  <ChevronRight className="size-4" />
-                </Button>
+                <PageButtons page={page} totalPages={totalPages} onPageChange={setPage} size="icon-sm">
+                  <span className="min-w-16 text-center text-xs tabular-nums">
+                    {page} / {totalPages}
+                  </span>
+                </PageButtons>
               </div>
             </div>
           </div>
