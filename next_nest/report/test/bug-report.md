@@ -1,6 +1,6 @@
 # Báo cáo lỗi
 
-Danh sách lỗi phát hiện trong quá trình kiểm thử, rà soát bảo mật, gộp nhánh và dùng thử phần mềm quản lý chung cư mini cho thuê ASHES. Tất cả lỗi dưới đây đã được sửa và có kiểm thử lại.
+Danh sách lỗi phát hiện trong quá trình kiểm thử, rà soát bảo mật, gộp nhánh, dùng thử và tái cấu trúc mã nguồn phần mềm quản lý chung cư mini cho thuê ASHES. Tất cả lỗi dưới đây đã được sửa và có kiểm thử lại.
 
 **Mức độ**
 
@@ -29,15 +29,17 @@ Danh sách lỗi phát hiện trong quá trình kiểm thử, rà soát bảo m�
 | BUG-13 | API báo lỗi độ dài hoặc giới hạn trước lỗi sai kiểu dữ liệu, thông báo gây hiểu nhầm | Thấp | Unit test | Kiểm tra kiểu dữ liệu trước các ràng buộc khác | PR #44 | Đã sửa |
 | BUG-14 | Menu và đường dẫn phân cấp của người thuê sai; báo cáo lấp đầy mất số ngày đã chọn khi tải lại trang | Thấp | Kiểm thử giao diện | Sửa menu, đường dẫn phân cấp; giữ số ngày trên đường dẫn | PR #45 | Đã sửa |
 | BUG-15 | Thông báo lỗi khi người thuê lọc hóa đơn theo trạng thái không hợp lệ thiếu trạng thái OVERPAID | Thấp | Đối chiếu tài liệu với mã nguồn | Liệt kê đủ 5 trạng thái, thêm kiểm tra vào unit test | PR #52 | Đã sửa |
+| BUG-16 | Hai thư mục trang phòng đặt tên tham số đường dẫn khác nhau (`[id]` và `[roomId]`): build vẫn thành công nhưng giao diện không khởi động được | Cao | Tái cấu trúc mã nguồn | Gộp về một tên `[roomId]`, thêm bước khởi động thử bản build vào CI | PR #65 | Đã sửa |
+| BUG-17 | Khung báo lỗi ở đầu hộp ghi nhận thanh toán chỉ hiện từ lần bấm lưu thứ hai | Thấp | Tái cấu trúc mã nguồn | Lấy danh sách lỗi của chính lần bấm lưu đó để hiện khung ngay lần đầu | PR #67 | Đã sửa |
 
 ## 2. Tổng hợp
 
 | Mức | Số lỗi | Đã sửa |
 |---|---|---|
-| Cao | 4 | 4 |
+| Cao | 5 | 5 |
 | Trung bình | 6 | 6 |
-| Thấp | 5 | 5 |
-| **Tổng** | **15** | **15** |
+| Thấp | 6 | 6 |
+| **Tổng** | **17** | **17** |
 
 | Phát hiện khi | Số lỗi |
 |---|---|
@@ -45,6 +47,7 @@ Danh sách lỗi phát hiện trong quá trình kiểm thử, rà soát bảo m�
 | Rà soát bảo mật | 3 |
 | Gộp nhánh | 3 |
 | Dùng thử | 3 |
+| Tái cấu trúc mã nguồn | 2 |
 | Đối chiếu tài liệu với mã nguồn | 1 |
 
 Mỗi lỗi được sửa trên nhánh riêng, kèm kiểm thử tái hiện lỗi khi có thể, rồi chạy lại checklist kiểm thử hồi quy (`regression-checklist.md`) trước khi gộp.
