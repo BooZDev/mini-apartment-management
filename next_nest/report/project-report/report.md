@@ -784,7 +784,7 @@ Bảng 2.36: Luồng sự kiện chính của UC-18
 
 ![Hình 2.16: Trạng thái tài khoản người thuê](images/st-tai-khoan-nguoi-thue.png)
 
-**Hóa đơn**: không có trạng thái nháp được lưu, vì bản xem trước không lưu gì. Trạng thái quá hạn được suy ra khi đọc từ hạn thanh toán và số còn nợ. Hóa đơn chuyển sang trả thừa khi phiếu điều chỉnh giảm được duyệt làm số phải trả nhỏ hơn số đã trả; Kế toán lập phiếu hoàn tiền (trả lại người thuê hoặc cấn trừ sang hóa đơn khác) để đưa hóa đơn về đã thanh toán; phiếu hoàn bị hủy thì hóa đơn trở lại trả thừa.
+**Hóa đơn**: không có trạng thái nháp được lưu, vì bản xem trước không lưu gì. Chưa thanh toán, thanh toán một phần và quá hạn là ba trạng thái con của trạng thái còn nợ; trạng thái quá hạn được suy ra khi đọc từ hạn thanh toán và số còn nợ. Hóa đơn chuyển sang trả thừa khi phiếu điều chỉnh giảm được duyệt làm số phải trả nhỏ hơn số đã trả; Kế toán lập phiếu hoàn tiền (trả lại người thuê hoặc cấn trừ sang hóa đơn khác) để đưa hóa đơn về đã thanh toán; phiếu hoàn bị hủy thì hóa đơn trở lại trả thừa.
 
 ![Hình 2.17: Trạng thái hóa đơn](images/st-hoa-don.png)
 
@@ -1134,12 +1134,21 @@ Bảng 3.6: Lớp phân tích của UC-11 Lập và phát hành hóa đơn thán
 | BillingPeriod, Contract, ChargePrice, MeterReading, ExtraCharge | Thực thể | Dữ liệu đầu vào của việc tính hóa đơn |
 | Invoice, InvoiceLine | Thực thể | Hóa đơn và các dòng đã chụp |
 | Notification | Thực thể | Thông báo hóa đơn mới cho người thuê |
+| AuditLog | Thực thể | Bản ghi nhật ký phát hành hóa đơn |
+
+![Hình 3.5: Lớp phân tích cho UC-01 Đăng nhập](images/lop-phan-tich-dang-nhap.png)
+
+LoginAttempt đếm số lần nhập sai theo tên đăng nhập và địa chỉ IP để chặn tạm thời. Một tài khoản (User) có thể có nhiều phiên đăng nhập (UserSession); máy chủ chỉ lưu bản băm của mật khẩu và của mã phiên.
+
+![Hình 3.6: Lớp phân tích cho UC-18 Người thuê xem hóa đơn](images/lop-phan-tich-xem-hoa-don.png)
+
+Lớp điều khiển tìm hợp đồng của người thuê trước, rồi mới tìm hóa đơn trong hợp đồng đó, nên người thuê không mở được hóa đơn của phòng khác. Các dòng InvoiceLine thuộc về đúng một hóa đơn.
 
 #### 3.4.2. Lớp thiết kế chi tiết: ghi nhận thanh toán
 
-Lớp phân tích của UC-13 (Hình 3.3) được chi tiết hóa thành các lớp trong mã nguồn theo cách tổ chức của NestJS: controller nhận yêu cầu HTTP và kiểm quyền, service chứa quy tắc nghiệp vụ, DTO mô tả và kiểm tra dữ liệu vào, các dịch vụ dùng chung lo chống gửi lặp và ghi nhật ký. Thực thể được đọc, ghi bằng câu SQL có tham số; số còn nợ và trạng thái hóa đơn do trigger trong CSDL tính lại sau mỗi lần ghi thanh toán.
+Lớp phân tích của UC-13 (Hình 3.3) được chi tiết hóa thành các lớp trong mã nguồn theo cách tổ chức của NestJS: controller nhận yêu cầu HTTP và kiểm quyền, service chứa quy tắc nghiệp vụ, DTO mô tả và kiểm tra dữ liệu vào, các dịch vụ dùng chung lo chống gửi lặp và ghi nhật ký. Thực thể được đọc, ghi bằng câu SQL có tham số; số còn nợ và trạng thái hóa đơn do trigger trong CSDL tính lại sau mỗi lần ghi thanh toán. Hình 3.7 vẽ phần ghi nhận và xem thanh toán, không gồm các phương thức hủy thanh toán.
 
-![Hình 3.5: Biểu đồ lớp thiết kế chi tiết cho chức năng ghi nhận thanh toán](images/lop-chi-tiet-thanh-toan.png)
+![Hình 3.7: Biểu đồ lớp thiết kế chi tiết cho chức năng ghi nhận thanh toán](images/lop-chi-tiet-thanh-toan.png)
 
 Bảng 3.7: Lớp thiết kế tương ứng với lớp phân tích của UC-13
 
@@ -1154,17 +1163,21 @@ Bảng 3.7: Lớp thiết kế tương ứng với lớp phân tích của UC-13
 
 ### 3.5. Biểu đồ trình tự
 
-![Hình 3.6: Biểu đồ trình tự đăng nhập](images/sd-dang-nhap.png)
+Các đối tượng trong biểu đồ trình tự là đối tượng của những lớp phân tích ở mục 3.4.1; mỗi thông điệp là một phương thức của lớp nhận. Tác nhân chỉ làm việc với lớp biên, lớp biên chỉ gọi lớp điều khiển.
 
-![Hình 3.7: Biểu đồ trình tự xem trước và phát hành hóa đơn](images/sd-phat-hanh.png)
+![Hình 3.8: Biểu đồ trình tự đăng nhập](images/sd-dang-nhap.png)
+
+![Hình 3.9: Biểu đồ trình tự xem trước hóa đơn của kỳ](images/sd-xem-truoc.png)
+
+![Hình 3.10: Biểu đồ trình tự phát hành hóa đơn](images/sd-phat-hanh.png)
 
 Mỗi phòng được phát hành trong một giao dịch riêng, nên phòng lỗi không làm hỏng phòng khác. Khóa duy nhất (phòng, kỳ) của CSDL bảo đảm không có hóa đơn thứ hai khi phát hành lại hoặc hai người phát hành cùng lúc.
 
-![Hình 3.8: Biểu đồ trình tự ghi nhận thanh toán](images/sd-thanh-toan.png)
+![Hình 3.11: Biểu đồ trình tự ghi nhận thanh toán](images/sd-thanh-toan.png)
 
 Khóa theo hóa đơn bảo đảm khi hai kế toán cùng ghi nhận số tiền còn nợ, chỉ một thanh toán được lưu; người sau nhận lỗi hóa đơn đã trả đủ.
 
-![Hình 3.9: Biểu đồ trình tự người thuê xem hóa đơn](images/sd-nguoi-thue.png)
+![Hình 3.12: Biểu đồ trình tự người thuê xem hóa đơn](images/sd-nguoi-thue.png)
 
 Máy chủ xác định hợp đồng của người thuê từ phiên, không dùng mã phòng do giao diện gửi lên. Hóa đơn không thuộc hợp đồng của người thuê trả "không tìm thấy" thay cho "không có quyền", để không tiết lộ dữ liệu đó có tồn tại.
 
@@ -1205,11 +1218,11 @@ Bảng 3.8: Thực thể và bảng dữ liệu
 
 ERD được chia thành ba phần để dễ đọc; các bảng xuất hiện ở nhiều phần (`users`, `rooms`, `contracts`, `occupants`, `charge_types`) là cùng một bảng.
 
-![Hình 3.10: ERD phần tài khoản, phòng, hợp đồng, người ở](images/erd-hop-dong.png)
+![Hình 3.13: ERD phần tài khoản, phòng, hợp đồng, người ở](images/erd-hop-dong.png)
 
-![Hình 3.11: ERD phần bảng giá, chỉ số, hóa đơn, thanh toán](images/erd-hoa-don.png)
+![Hình 3.14: ERD phần bảng giá, chỉ số, hóa đơn, thanh toán](images/erd-hoa-don.png)
 
-![Hình 3.12: ERD phần yêu cầu, thông báo, nhật ký, thu chi](images/erd-ho-tro.png)
+![Hình 3.15: ERD phần yêu cầu, thông báo, nhật ký, thu chi](images/erd-ho-tro.png)
 
 Các quan hệ đáng chú ý:
 
@@ -1611,7 +1624,7 @@ Bảng 3.31: Tình huống đồng thời và cách xử lý
 
 ### 3.10. Thiết kế triển khai
 
-![Hình 3.13: Sơ đồ triển khai](images/trien-khai.png)
+![Hình 3.16: Sơ đồ triển khai](images/trien-khai.png)
 
 Bảng 3.32: Thành phần triển khai
 
@@ -1651,7 +1664,7 @@ Quy ước chung cho mọi màn hình:
 
 #### 3.11.2. Màn hình đăng nhập
 
-![Hình 3.14: Màn hình đăng nhập](images/gd-dang-nhap.png)
+![Hình 3.17: Màn hình đăng nhập](images/gd-dang-nhap.png)
 
 Bảng 3.34: Đặc tả màn hình đăng nhập
 
@@ -1670,7 +1683,7 @@ Bảng 3.34: Đặc tả màn hình đăng nhập
 
 #### 3.11.3. Màn hình thông tin tài khoản
 
-![Hình 3.15: Màn hình thông tin tài khoản](images/gd-tai-khoan.png)
+![Hình 3.18: Màn hình thông tin tài khoản](images/gd-tai-khoan.png)
 
 Bảng 3.35: Đặc tả màn hình thông tin tài khoản
 
@@ -1688,7 +1701,7 @@ Tài khoản người thuê có hợp đồng đã kết thúc (chỉ đọc) th
 
 #### 3.11.4. Màn hình quản lý tài khoản
 
-![Hình 3.16: Màn hình quản lý tài khoản với menu thao tác của một tài khoản](images/gd-quan-ly-tai-khoan.png)
+![Hình 3.19: Màn hình quản lý tài khoản với menu thao tác của một tài khoản](images/gd-quan-ly-tai-khoan.png)
 
 Bảng 3.36: Đặc tả màn hình quản lý tài khoản
 
@@ -1705,7 +1718,7 @@ Bảng 3.36: Đặc tả màn hình quản lý tài khoản
 
 #### 3.11.5. Màn hình hợp đồng thuê
 
-![Hình 3.17: Màn hình danh sách hợp đồng thuê](images/gd-hop-dong-danh-sach.png)
+![Hình 3.20: Màn hình danh sách hợp đồng thuê](images/gd-hop-dong-danh-sach.png)
 
 Bảng 3.37: Đặc tả màn hình danh sách hợp đồng thuê
 
@@ -1718,7 +1731,7 @@ Bảng 3.37: Đặc tả màn hình danh sách hợp đồng thuê
 | Bảng hợp đồng | Phòng, số hợp đồng, người thuê chính, thời hạn, số ngày còn lại, giá thuê hiện tại, tình trạng | Table | Sắp xếp theo phòng, ngày bắt đầu, ngày kết thúc; chia trang 10, 20, 50 dòng | Nhãn "Còn N ngày" khi sắp hết hạn; "Đã hủy" khi kết thúc trước ngày bắt đầu |
 | Nút "Chi tiết", menu "…" | Sang trang chi tiết; sửa hợp đồng, xem người ở, đặt lại mật khẩu người thuê | Button, dropdown menu | Sự kiện click | Mục trong menu hiện theo quyền |
 
-![Hình 3.18: Màn hình chi tiết hợp đồng thuê](images/gd-hop-dong-chi-tiet.png)
+![Hình 3.21: Màn hình chi tiết hợp đồng thuê](images/gd-hop-dong-chi-tiet.png)
 
 Bảng 3.38: Đặc tả màn hình chi tiết hợp đồng thuê
 
@@ -1736,7 +1749,7 @@ Người thuê mở cùng màn hình thì thấy "Hợp đồng thuê của tôi
 
 #### 3.11.6. Màn hình bảng giá khoản thu
 
-![Hình 3.19: Màn hình bảng giá khoản thu](images/gd-bang-gia.png)
+![Hình 3.22: Màn hình bảng giá khoản thu](images/gd-bang-gia.png)
 
 Bảng 3.39: Đặc tả màn hình bảng giá khoản thu
 
@@ -1752,7 +1765,7 @@ Bảng 3.39: Đặc tả màn hình bảng giá khoản thu
 
 #### 3.11.7. Màn hình kỳ thu và xem trước, phát hành hóa đơn
 
-![Hình 3.20: Màn hình kỳ thu và lập hóa đơn tháng](images/gd-ky-thu.png)
+![Hình 3.23: Màn hình kỳ thu và lập hóa đơn tháng](images/gd-ky-thu.png)
 
 Bảng 3.40: Đặc tả màn hình kỳ thu và lập hóa đơn tháng
 
@@ -1766,7 +1779,7 @@ Bảng 3.40: Đặc tả màn hình kỳ thu và lập hóa đơn tháng
 | Nút "Sửa lịch" | Nội dung tương tác, sửa ngày thu, hạn thanh toán | Button | Chỉ bật khi kỳ chưa có hóa đơn nào | Kế toán; xóa được kỳ tạo nhầm khi chưa phát hành |
 | Nút "Xem trước & Phát hành" | Nội dung tương tác, sang màn hình xem trước | Button | Chỉ hiện với Quản lý | |
 
-![Hình 3.21: Màn hình xem trước và phát hành hóa đơn của kỳ](images/gd-xem-truoc-phat-hanh.png)
+![Hình 3.24: Màn hình xem trước và phát hành hóa đơn của kỳ](images/gd-xem-truoc-phat-hanh.png)
 
 Bảng 3.41: Đặc tả màn hình xem trước và phát hành hóa đơn
 
@@ -1783,7 +1796,7 @@ Bảng 3.41: Đặc tả màn hình xem trước và phát hành hóa đơn
 
 #### 3.11.8. Hộp ghi nhận thanh toán
 
-![Hình 3.22: Hộp ghi nhận thanh toán](images/gd-ghi-nhan-thanh-toan.png)
+![Hình 3.25: Hộp ghi nhận thanh toán](images/gd-ghi-nhan-thanh-toan.png)
 
 Bảng 3.42: Đặc tả hộp ghi nhận thanh toán
 
@@ -1801,7 +1814,7 @@ Bảng 3.42: Đặc tả hộp ghi nhận thanh toán
 
 #### 3.11.9. Màn hình công nợ theo phòng
 
-![Hình 3.23: Màn hình công nợ theo phòng](images/gd-cong-no.png)
+![Hình 3.26: Màn hình công nợ theo phòng](images/gd-cong-no.png)
 
 Bảng 3.43: Đặc tả màn hình công nợ theo phòng
 
@@ -1815,7 +1828,7 @@ Bảng 3.43: Đặc tả màn hình công nợ theo phòng
 
 #### 3.11.10. Màn hình hóa đơn của người thuê
 
-![Hình 3.24: Màn hình hóa đơn của người thuê](images/gd-nguoi-thue-hoa-don.png)
+![Hình 3.27: Màn hình hóa đơn của người thuê](images/gd-nguoi-thue-hoa-don.png)
 
 Bảng 3.44: Đặc tả màn hình hóa đơn của người thuê
 
@@ -2676,7 +2689,7 @@ Bảng 6.1: Kết quả đạt được
 | Nghiệp vụ | Bối cảnh, 8 vấn đề, 5 mục tiêu, phạm vi, 39 quy tắc nghiệp vụ |
 | Yêu cầu | 37 user story có mức ưu tiên và story point; 50 yêu cầu chức năng; 39 yêu cầu phi chức năng; 104 tiêu chí chấp nhận trong báo cáo và 307 tiêu chí chi tiết trong đặc tả từng story |
 | Mô hình hóa | 23 use case, 7 biểu đồ use case, 9 đặc tả chi tiết, 5 biểu đồ hoạt động, 7 biểu đồ trạng thái |
-| Thiết kế | Kiến trúc ba tầng, 13 module, 2 mô hình lớp phân tích, 1 biểu đồ lớp thiết kế chi tiết, 4 biểu đồ trình tự, sơ đồ triển khai |
+| Thiết kế | Kiến trúc ba tầng, 13 module, 4 mô hình lớp phân tích, 1 biểu đồ lớp thiết kế chi tiết, 5 biểu đồ trình tự, sơ đồ triển khai |
 | Dữ liệu | 20 thực thể, 31 bảng, 22 ràng buộc duy nhất, 21 ràng buộc miền giá trị, 17 quy tắc liên bảng |
 | API | 109 endpoint, 69 mã lỗi, quy ước chung về phiên, phân quyền, chống gửi lặp, giao dịch |
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
