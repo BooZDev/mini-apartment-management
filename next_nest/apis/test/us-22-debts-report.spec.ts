@@ -11,6 +11,7 @@ import * as queryUtil from 'src/common/database/query.util';
 import { AppException } from 'src/common/exceptions/app.exception';
 import * as dateUtil from 'src/common/utils/date.util';
 import { DebtsQueryDto } from 'src/reports/dto/report.dto';
+import { ReportExportService } from 'src/reports/report-export.service';
 import { ReportsController } from 'src/reports/reports.controller';
 import { ReportsService } from 'src/reports/reports.service';
 
@@ -301,6 +302,7 @@ describe('US-22: Kế toán xem công nợ theo phòng (AC-22-01 đến AC-22-12
       controllers: [ReportsController],
       providers: [
         ReportsService,
+        ReportExportService,
         { provide: DataSource, useValue: { manager: {} } },
       ],
     }).compile();

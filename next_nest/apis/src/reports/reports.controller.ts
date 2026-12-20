@@ -5,13 +5,17 @@ import { Roles } from 'src/auth/decorators/role.decorator';
 import { Role } from 'src/auth/enums/role.enum';
 import type { CurrentUser } from 'src/auth/types/current-user';
 import { DebtsQueryDto, MonthRangeDto, OccupancyQueryDto, ReportType } from './dto/report.dto';
+import { ReportExportService } from './report-export.service';
 import { ReportsService } from './reports.service';
 
 @ApiTags('reports')
 @ApiCookieAuth()
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) {}
+  constructor(
+    private readonly reportsService: ReportsService,
+    private readonly reportExportService: ReportExportService,
+  ) {}
 
   @Roles(Role.ACCOUNTANT, Role.OWNER)
   @Get('debts')
@@ -52,6 +56,6 @@ export class ReportsController {
   @ApiParam({ name: 'reportType', enum: ReportType })
   @ApiProduces('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   export(@Param('reportType') reportType: string, @Query() query: Record<string, unknown>, @AuthUser() user: CurrentUser) {
-    return this.reportsService.export(reportType, query, user);
+    return this.reportExportService.export(reportType, query, user);
   }
 }
