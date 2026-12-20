@@ -1859,7 +1859,7 @@ Bảng 4.1: Công nghệ và công cụ
 | Cơ sở dữ liệu | PostgreSQL (Supabase) | Khi phát triển và kiểm thử dùng bản PostgreSQL chạy trong bộ nhớ, nạp dữ liệu mẫu |
 | Quản lý mã nguồn | Git, GitHub | Mỗi user story một nhánh, kiểm tra xong mới gộp vào nhánh `dev` |
 | Kiểm tra mã | TypeScript (`tsc`), ESLint | Chạy trước khi gộp nhánh và trong CI |
-| CI | GitHub Actions | Mỗi pull request và mỗi lần đưa mã lên `dev`, `main`: kiểm tra kiểu, quy ước mã, unit test, build, kịch bản API đầu cuối |
+| CI | GitHub Actions | Mỗi pull request và mỗi lần đưa mã lên `dev`, `main`: kiểm tra kiểu, quy ước mã, unit test, build, kịch bản API đầu cuối, khởi động thử bản build của giao diện |
 | Tác vụ định kỳ | `@nestjs/schedule` | Lập hóa đơn tiền phòng theo chu kỳ, nhắc hạn, ẩn dữ liệu cá nhân, gửi thư thông báo |
 | Xuất Excel | `exceljs` | Tạo file báo cáo và danh sách người ở |
 | Mật khẩu | `bcryptjs` | Băm mật khẩu 12 vòng |
@@ -2130,6 +2130,80 @@ Bảng 4.5: Quyền của từng vai trò trên các màn hình tài khoản, h�
 - Chú thích ngắn, giải thích ý nghĩa nghiệp vụ; hàm gọi API ghi kèm mã API.
 - Hạn chế tối đa xử lý nghiệp vụ trên giao diện; giao diện chỉ hiển thị, kiểm tra nhập liệu và gửi yêu cầu.
 - Mỗi chức năng phát triển trên nhánh riêng; trước khi gộp phải qua kiểm tra kiểu, ESLint và chạy thử giao diện.
+
+### 4.6. Tái cấu trúc mã nguồn
+
+Sau khi các chức năng đã chạy đúng, nhóm rà lại mã nguồn để tìm các dấu hiệu mã xấu (code smell) rồi tái cấu trúc. Việc này chỉ đổi cách tổ chức mã; dữ liệu API trả về, câu thông báo và giao diện giữ nguyên.
+
+#### 4.6.1. Cách thực hiện
+
+1. Chạy toàn bộ kiểm thử tự động để có kết quả làm mốc. Chỗ chưa có kiểm thử thì viết thêm trước khi sửa.
+2. Với giao diện, ghi lại nội dung, thông báo lỗi, lời gọi API và ảnh chụp của các màn hình bị ảnh hưởng ở ba bề rộng 360, 768, 1280 px.
+3. Sửa từng phần nhỏ, sau mỗi phần chạy lại kiểm thử và so với mốc.
+
+#### 4.6.2. Các dấu hiệu mã xấu và cách xử lý
+
+Bảng 4.6: Dấu hiệu mã xấu và cách tái cấu trúc
+
+| Dấu hiệu | Vị trí | Vấn đề | Cách xử lý |
+|---|---|---|---|
+| Duplicate Code, Shotgun Surgery | Bốn service duyệt phiếu: điều chỉnh, thay công tơ, hủy thanh toán, hủy phiếu hoàn | Luật duyệt viết lặp bốn lần, đổi một luật phải sửa bốn nơi | Gom vào `approval-request` và `approval-notification` |
+| Phụ thuộc lớp cụ thể | `NotificationEmailService` | Gọi thẳng lớp của Resend, đổi nhà cung cấp phải sửa nơi gọi | Thêm lớp trừu tượng `EmailSender` |
+| Divergent Change | `ReportsService` | Vừa tính số liệu vừa dựng file Excel | Tách `ReportExportService` |
+| Long Parameter List, Data Clump | Hàm tạo dòng hóa đơn | Tám tham số luôn đi cùng nhau, dễ truyền nhầm thứ tự | Gói thành đối tượng `FixedLineInput`, `ChargeSpan` |
+| Long Method | `ContractsService.create`, `RecordPaymentDialogBody` | Một hàm làm nhiều việc | Tách thành các bước, các thành phần nhỏ |
+| Duplicate Code | Nút chuyển trang ở 15 màn hình, bảng; hai bảng yêu cầu hủy | Mỗi nơi tự viết lại gần như cùng một đoạn | Dùng chung `pagination`, `CancellationRequestsTable` |
+
+#### 4.6.3. Biểu đồ lớp trước và sau khi tái cấu trúc
+
+**Luật duyệt phiếu.** Trước đây bốn service tự kiểm tra ba điều: phiếu còn chờ duyệt, người duyệt khác người gửi, chỉ người gửi được rút lại. Mỗi service cũng tự viết câu SQL lưu kết quả và đoạn báo cho người gửi (Hình 4.39). Các phần này nay nằm ở một chỗ (Hình 4.40). Thứ tự khóa dữ liệu khác nhau theo từng loại phiếu nên vẫn để ở từng service.
+
+![Hình 4.39: Các service duyệt phiếu trước khi tái cấu trúc](images/lop-tai-cau-truc-duyet-truoc.png)
+
+![Hình 4.40: Các service duyệt phiếu sau khi tái cấu trúc](images/lop-tai-cau-truc-duyet-sau.png)
+
+**Gửi email.** `NotificationEmailService` chỉ còn biết `EmailSender` (Hình 4.41). Muốn đổi nhà cung cấp thì viết một lớp mới và đổi một dòng khai báo trong module; khi kiểm thử thì thay bằng lớp giả, không gửi thư thật. `EmailSender` đóng vai trò interface nhưng được viết bằng `abstract class`, vì interface của TypeScript không còn tồn tại lúc chạy nên NestJS không dùng để tiêm phụ thuộc được.
+
+![Hình 4.41: Lớp gửi email trước và sau khi tái cấu trúc](images/lop-tai-cau-truc-email.png)
+
+**Báo cáo.** `ReportsService` chỉ tính số liệu. `ReportExportService` kiểm quyền theo loại báo cáo, lấy số liệu từ `ReportsService` và dựng file Excel (Hình 4.42).
+
+![Hình 4.42: Lớp báo cáo trước và sau khi tái cấu trúc](images/lop-tai-cau-truc-bao-cao.png)
+
+#### 4.6.4. Tách hàm dài và mã giao diện dùng chung
+
+Bảng 4.7: Kích thước trước và sau khi tái cấu trúc
+
+| Thành phần | Trước | Sau |
+|---|---|---|
+| `ContractsService.create` | 154 dòng | 51 dòng |
+| `RecordPaymentDialogBody` | 826 dòng | 185 dòng |
+| `ReportsService` | 328 dòng | 241 dòng, phần xuất Excel ở lớp riêng 100 dòng |
+| Hai bảng yêu cầu hủy | 316 và 318 dòng | 39 và 41 dòng, dùng chung một bảng 335 dòng |
+| Hàm tạo dòng hóa đơn `fixedLine` | 8 tham số | 1 đối tượng |
+
+- Hàm tạo hợp đồng gọi lần lượt các bước: khóa và kiểm tra phòng, tạo tài khoản người thuê, lưu hợp đồng, ghi nhật ký, lập hóa đơn chu kỳ đầu. Tất cả vẫn nằm trong một giao dịch.
+- Hộp ghi nhận thanh toán tách thành bốn phần: tìm và chọn hóa đơn, thẻ công nợ, các ô nhập, màn hình kết quả.
+
+#### 4.6.5. Lỗi phát hiện trong lúc tái cấu trúc
+
+- Hai thư mục `app/rooms/[id]` và `app/rooms/[roomId]` đặt tên tham số khác nhau cho cùng một đường dẫn. Bản build vẫn thành công nhưng ứng dụng không khởi động được. Nhóm gộp về một tên và thêm bước khởi động thử bản build vào CI.
+- Khung báo lỗi ở đầu hộp ghi nhận thanh toán chỉ hiện từ lần bấm lưu thứ hai. Đã sửa để hiện ngay lần đầu.
+
+Hai lỗi này được sửa riêng, không gộp vào phần tái cấu trúc.
+
+#### 4.6.6. Kết quả kiểm tra
+
+Bảng 4.8: Kết quả kiểm tra sau khi tái cấu trúc
+
+| Nội dung | Trước | Sau |
+|---|---|---|
+| Unit test | 64 bộ, 663/663 đạt | 67 bộ, 680/680 đạt (thêm 17 ca cho phần duyệt phiếu và gửi email) |
+| Kịch bản API đầu cuối | 488/488 đạt | 488/488 đạt |
+| Kiểm tra kiểu, quy ước mã, build | Đạt | Đạt |
+| Hộp ghi nhận thanh toán: 34 bước ở ba bề rộng | Dùng làm mốc | Nội dung, thông báo lỗi và lời gọi API giống mốc, trừ khung báo lỗi đã sửa ở mục 4.6.5 |
+
+Còn hai chỗ chưa xử lý: hai hộp duyệt yêu cầu hủy còn giống nhau phần lớn, và bốn màn hình dùng kiểu nút chuyển trang bằng chữ nên chưa dùng chung thành phần.
 
 ## Chương 5. Thiết kế và kết quả kiểm thử
 
@@ -2635,9 +2709,9 @@ Bảng 5.20: Các đường độc lập và ca kiểm thử hàm ghi nhận tha
 
 ### 5.7. Kết quả kiểm thử tự động
 
-Chạy ngày 11/12/2026 trên máy của nhóm, sau khi thêm rút lại phiếu, hủy phiếu hoàn tiền và thông báo duyệt phiếu; CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung. Các bước này cũng chạy tự động bằng CI GitHub Actions (`.github/workflows/ci.yml`) cho mọi pull request và mỗi lần đưa mã lên `dev`, `main`: phía máy chủ chạy kiểm tra kiểu, quy ước mã, unit test, build và kịch bản API đầu cuối; phía giao diện chạy kiểm tra kiểu, quy ước mã và build.
+Chạy ngày 20/12/2026 trên máy của nhóm, sau khi tái cấu trúc mã nguồn (mục 4.6); CSDL thử chạy trong bộ nhớ, không dùng CSDL dùng chung. Các bước này cũng chạy tự động bằng CI GitHub Actions (`.github/workflows/ci.yml`) cho mọi pull request và mỗi lần đưa mã lên `dev`, `main`: phía máy chủ chạy kiểm tra kiểu, quy ước mã, unit test, build và kịch bản API đầu cuối; phía giao diện chạy kiểm tra kiểu, quy ước mã, build và khởi động thử bản build.
 
-**Unit test** (`pnpm test` trong `apis/`): 64 bộ, **663/663** ca đạt.
+**Unit test** (`pnpm test` trong `apis/`): 67 bộ, **680/680** ca đạt.
 
 Bảng 5.21: Kết quả unit test theo nhóm chức năng
 
@@ -2647,9 +2721,9 @@ Bảng 5.21: Kết quả unit test theo nhóm chức năng
 | Phòng, người ở, hợp đồng (US-06 đến US-12) | 10 | 110 | Đạt |
 | Bảng giá, chỉ số, thay công tơ, hóa đơn, tiền phòng theo chu kỳ (US-13 đến US-17, US-21) | 13 | 133 | Đạt |
 | Thanh toán, hoàn tiền, công nợ, báo cáo, khoản chi, tìm kiếm, xuất Excel (US-18 đến US-20, US-22 đến US-28) | 13 | 166 | Đạt |
-| Cổng người thuê, yêu cầu, thông báo, nhật ký, email (US-29 đến US-34) | 9 | 88 | Đạt |
-| Phần dùng chung: kiểm tra dữ liệu vào, mật khẩu, ngày giờ, biến môi trường, lỗi CSDL, đọc phần thân yêu cầu, tạo Quản trị đầu tiên, trạng thái tài khoản | 11 | 47 | Đạt |
-| **Tổng** | **64** | **663** | **Đạt** |
+| Cổng người thuê, yêu cầu, thông báo, nhật ký, email (US-29 đến US-34) | 11 | 98 | Đạt |
+| Phần dùng chung: kiểm tra dữ liệu vào, mật khẩu, ngày giờ, biến môi trường, lỗi CSDL, đọc phần thân yêu cầu, tạo Quản trị đầu tiên, trạng thái tài khoản, luật duyệt phiếu | 12 | 54 | Đạt |
+| **Tổng** | **67** | **680** | **Đạt** |
 
 **Kịch bản API đầu cuối** (`pnpm test:e2e`, API chạy với CSDL mới): `api.e2e.mjs` đạt 178/178 kịch bản (tài khoản, phòng, hợp đồng, người ở, bảng giá, lịch thu), `billing.e2e.mjs` đạt 310/310 kịch bản (chỉ số, thay công tơ, hóa đơn, thanh toán, điều chỉnh, hoàn tiền, hủy phiếu hoàn tiền, rút lại phiếu, thông báo duyệt phiếu, báo cáo, cổng người thuê, yêu cầu, thanh lý, tiền phòng theo chu kỳ). Tổng **488/488**. Ở lượt chạy ngày 10/12/2026, một kịch bản lúc đầu báo lỗi vì vẫn mong hạn của hóa đơn chu kỳ bằng ngày bắt đầu, trong khi quy tắc đã đổi thành ngày bắt đầu cộng số ngày đến hạn mặc định; kịch bản được sửa theo quy tắc mới.
 
@@ -2695,7 +2769,7 @@ Bảng 6.1: Kết quả đạt được
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
 | Cài đặt | 29 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10); CI GitHub Actions chạy kiểm thử cho mỗi pull request |
-| Kiểm thử | 307 tiêu chí chấp nhận và 504 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 663 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
+| Kiểm thử | 307 tiêu chí chấp nhận và 504 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 680 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
 
 ### 6.2. Tính khả thi
 

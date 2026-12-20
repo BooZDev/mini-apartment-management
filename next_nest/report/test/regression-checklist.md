@@ -17,7 +17,7 @@ Chỉ chạy trên CSDL thử (`pnpm db:test` trong `apis/`), không chạy trê
 |---|---|---|---|---|
 | 1 | Kiểm tra kiểu mã máy chủ | `pnpm exec tsc --noEmit` | `apis/` | Không có lỗi |
 | 2 | Quy ước mã máy chủ | `pnpm lint` | `apis/` | Không có lỗi |
-| 3 | Unit test | `pnpm test` | `apis/` | Toàn bộ đạt (hiện có 663 test trong 64 bộ) |
+| 3 | Unit test | `pnpm test` | `apis/` | Toàn bộ đạt (hiện có 680 test trong 67 bộ) |
 | 4 | Kịch bản API đầu cuối | `pnpm test:e2e` (API chạy cổng 3101 trên CSDL thử) | `apis/` | Toàn bộ đạt (hiện có 488 lệnh kiểm tra) |
 | 5 | Kiểm tra kiểu mã giao diện | `pnpm exec tsc --noEmit` | `client/` | Không có lỗi |
 | 6 | Quy ước mã giao diện | `pnpm lint` | `client/` | Không có lỗi |
