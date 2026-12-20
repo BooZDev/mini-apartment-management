@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, Wallet } from "lucide-react"
 import { useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { useForm, useWatch, type FieldErrors } from "react-hook-form"
 import { toast } from "sonner"
 import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -202,9 +202,10 @@ function RecordPaymentDialogBody({
     }
   }
 
-  const onInvalid = () => {
-    const { invoiceId: invoice, payerSelection, payerName } = form.formState.errors
-    const isIncomplete = [invoice, payerSelection, payerName].some((e) => e?.message === INVALID_PAYMENT_MESSAGE)
+  const onInvalid = (invalid: FieldErrors<CreatePaymentFormValues>) => {
+    const isIncomplete = [invalid.invoiceId, invalid.payerSelection, invalid.payerName].some(
+      (error) => error?.message === INVALID_PAYMENT_MESSAGE,
+    )
     setServerError(isIncomplete ? INVALID_PAYMENT_MESSAGE : null)
   }
 
