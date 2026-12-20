@@ -1,22 +1,11 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  AlertCircle,
-  Banknote,
-  Check,
-  CheckCircle2,
-  Copy,
-  Info,
-  Landmark,
-  RefreshCw,
-  Search,
-  Wallet,
-} from "lucide-react"
-import { useEffect, useState } from "react"
-import { Controller, useForm, useWatch } from "react-hook-form"
+import { AlertCircle, Wallet } from "lucide-react"
+import { useState } from "react"
+import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
-import { InvoiceStatusBadge, InvoiceTypeBadge, PaymentMethodBadge } from "@/components/invoices/invoice-status-badge"
+import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,31 +16,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DateInput } from "@/components/ui/date-input"
-import { Input } from "@/components/ui/input"
-import { MoneyInput } from "@/components/ui/money-input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { TenantReceiptDialog } from "@/components/tenant-billing/tenant-receipt-dialog"
 import { Separator } from "@/components/ui/separator"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  useCreatePayment,
-  useInvoicePayers,
-  usePaymentInvoice,
-  usePaymentInvoices,
-} from "@/hooks/use-payments"
+import { useCreatePayment, usePaymentInvoice } from "@/hooks/use-payments"
 import { errorCode, errorMessage, fieldErrors } from "@/lib/api"
-import { formatSignedVnd, formatVnd, formatVnDate, todayIsoDate } from "@/lib/format"
-import { formatInvoicePeriodLabel, PAYMENT_METHOD_LABELS, type InvoiceStatus } from "@/lib/types/billing"
+import { formatVnd, todayIsoDate } from "@/lib/format"
 import {
   createIdempotencyKey,
   type CreatePaymentPayload,
   type CreatePaymentResult,
   type PaymentInvoiceSummary,
 } from "@/lib/types/payments"
-import { cn } from "@/lib/utils"
 import {
   createPaymentSchema,
   INVALID_PAYMENT_MESSAGE,
@@ -59,8 +33,48 @@ import {
   parseMoneyInput,
   type CreatePaymentFormValues,
 } from "@/lib/validations/payment.schema"
+import { PaymentFields } from "./record-payment-fields"
+import { InvoiceDebtCard } from "./record-payment-invoice-card"
+import { InvoicePicker, useInvoicePicker } from "./record-payment-invoice-picker"
+import { PaymentResult } from "./record-payment-result"
 
-const UNPAID_STATUSES: InvoiceStatus[] = ["UNPAID", "PARTIALLY_PAID", "OVERDUE"]
+/** Trường API báo lỗi và ô tương ứng trên biểu mẫu. */
+const SERVER_ERROR_FIELDS: Record<string, keyof CreatePaymentFormValues> = {
+  amount: "amount",
+  paidOn: "paidOn",
+  payerOccupantId: "payerSelection",
+  payerName: "payerName",
+  referenceCode: "referenceCode",
+  note: "note",
+}
+
+/** Lỗi do hóa đơn vừa bị kế toán khác thay đổi: cần tải lại số còn nợ. */
+const STALE_INVOICE_CODES = ["INVOICE_ALREADY_PAID", "AMOUNT_EXCEEDS_BALANCE", "CONCURRENT_UPDATE"]
+
+const emptyPayment = (invoiceId = ""): CreatePaymentFormValues => ({
+  invoiceId,
+  amount: "",
+  method: "CASH",
+  referenceCode: "",
+  payerSelection: "",
+  payerName: "",
+  paidOn: todayIsoDate(),
+  note: "",
+})
+
+const toPayload = (values: CreatePaymentFormValues): CreatePaymentPayload => ({
+  invoiceId: values.invoiceId,
+  amount: parseMoneyInput(values.amount),
+  method: values.method,
+  paidOn: values.paidOn,
+  ...(values.method === "BANK_TRANSFER" && values.referenceCode.trim()
+    ? { referenceCode: values.referenceCode.trim() }
+    : {}),
+  ...(values.payerSelection === OTHER_PAYER_VALUE
+    ? { payerName: values.payerName.trim() }
+    : { payerOccupantId: values.payerSelection }),
+  ...(values.note.trim() ? { note: values.note.trim() } : {}),
+})
 
 export function RecordPaymentDialog({
   open,
@@ -93,142 +107,77 @@ function RecordPaymentDialogBody({
 }) {
   // Sinh Idempotency-Key mới mỗi lần mở form
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey)
-  const [invoiceFilterMode, setInvoiceFilterMode] = useState<"UNPAID" | "ALL">("UNPAID")
-  const [invoiceSearch, setInvoiceSearch] = useState("")
-  const [debouncedSearch, setDebouncedSearch] = useState("")
   const [selectedSummary, setSelectedSummary] = useState<PaymentInvoiceSummary | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const [result, setResult] = useState<CreatePaymentResult | null>(null)
-  const [copiedReceipt, setCopiedReceipt] = useState(false)
   const [showReceipt, setShowReceipt] = useState(false)
 
   const form = useForm<CreatePaymentFormValues>({
     resolver: zodResolver(createPaymentSchema),
-    defaultValues: {
-      invoiceId: defaultInvoiceId ?? "",
-      amount: "",
-      method: "CASH",
-      referenceCode: "",
-      payerSelection: "",
-      payerName: "",
-      paidOn: todayIsoDate(),
-      note: "",
-    },
+    defaultValues: emptyPayment(defaultInvoiceId),
   })
-
+  const { errors } = form.formState
   const invoiceId = useWatch({ control: form.control, name: "invoiceId" })
-  const amountRaw = useWatch({ control: form.control, name: "amount" })
-  const method = useWatch({ control: form.control, name: "method" })
-  const payerSelection = useWatch({ control: form.control, name: "payerSelection" })
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(invoiceSearch.trim())
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [invoiceSearch])
-
-  const invoicesQuery = usePaymentInvoices(
-    {
-      q: debouncedSearch || undefined,
-      status: invoiceFilterMode === "UNPAID" ? UNPAID_STATUSES : undefined,
-      sort: "dueDate",
-      page: 1,
-      pageSize: 30,
-    },
-    !result,
-  )
-
+  const picker = useInvoicePicker(!result)
   const invoiceDetailQuery = usePaymentInvoice(invoiceId || null, !result && Boolean(invoiceId))
   const activeInvoice = invoiceDetailQuery.data ?? selectedSummary
-
-  const payersQuery = useInvoicePayers(
-    activeInvoice?.roomId ?? null,
-    activeInvoice?.contractId ?? null,
-    !result && Boolean(activeInvoice),
-  )
-
   const createMutation = useCreatePayment()
 
-  const parsedAmount = parseMoneyInput(amountRaw)
-  const hasValidAmount = Number.isInteger(parsedAmount) && parsedAmount > 0
-  const invoiceBalance = activeInvoice?.balance ?? null
-  const isAlreadyPaid = invoiceBalance !== null && invoiceBalance === 0
-  const exceedsBalance =
-    invoiceBalance !== null && invoiceBalance > 0 && hasValidAmount && parsedAmount > invoiceBalance
-  const projectedBalance =
-    invoiceBalance !== null && invoiceBalance > 0 && hasValidAmount && !exceedsBalance
-      ? invoiceBalance - parsedAmount
-      : null
-
-  const handleSelectInvoice = (inv: PaymentInvoiceSummary) => {
-    setSelectedSummary(inv)
+  const selectInvoice = (invoice: PaymentInvoiceSummary) => {
+    setSelectedSummary(invoice)
     setServerError(null)
-    form.setValue("invoiceId", inv.id, { shouldValidate: true })
+    form.setValue("invoiceId", invoice.id, { shouldValidate: true })
     // Đặt lại người nộp khi đổi hóa đơn để tránh chọn nhầm người ở phòng khác
     form.setValue("payerSelection", "", { shouldValidate: false })
     form.setValue("payerName", "", { shouldValidate: false })
     form.clearErrors(["invoiceId", "payerSelection", "payerName", "amount"])
   }
 
-  const handleFillFullBalance = () => {
-    if (!activeInvoice || activeInvoice.balance <= 0) return
-    form.setValue("amount", String(activeInvoice.balance), { shouldValidate: true })
-    form.clearErrors("amount")
-    setServerError(null)
-  }
-
-  const handleStartNextPayment = (keepSameInvoice: boolean) => {
-    const currentId = keepSameInvoice && result ? result.invoice.id : ""
-    if (keepSameInvoice && result) {
-      setSelectedSummary((prev) =>
-        prev && prev.id === result.invoice.id
-          ? {
-              ...prev,
-              amountDue: result.invoice.amountDue,
-              paidAmount: result.invoice.paidAmount,
-              balance: result.invoice.balance,
-              status: result.invoice.status,
-            }
-          : null,
-      )
-    } else {
-      setSelectedSummary(null)
-    }
+  const startNextPayment = (keepSameInvoice: boolean) => {
+    const paidInvoice = keepSameInvoice && result ? result.invoice : null
+    setSelectedSummary((prev) =>
+      paidInvoice && prev?.id === paidInvoice.id
+        ? {
+            ...prev,
+            amountDue: paidInvoice.amountDue,
+            paidAmount: paidInvoice.paidAmount,
+            balance: paidInvoice.balance,
+            status: paidInvoice.status,
+          }
+        : null,
+    )
     setResult(null)
     setServerError(null)
-    setCopiedReceipt(false)
     setIdempotencyKey(createIdempotencyKey())
-    form.reset({
-      invoiceId: currentId,
-      amount: "",
-      method: "CASH",
-      referenceCode: "",
-      payerSelection: "",
-      payerName: "",
-      paidOn: todayIsoDate(),
-      note: "",
-    })
-    if (keepSameInvoice && currentId) {
-      void invoiceDetailQuery.refetch()
-    }
+    form.reset(emptyPayment(paidInvoice?.id))
+    if (paidInvoice) void invoiceDetailQuery.refetch()
   }
 
-  const handleCopyReceipt = async (receiptNumber: string) => {
-    try {
-      await navigator.clipboard.writeText(receiptNumber)
-      setCopiedReceipt(true)
-      toast.success(`Đã sao chép số biên lai ${receiptNumber}`)
-      window.setTimeout(() => setCopiedReceipt(false), 2000)
-    } catch {
-      toast.error("Không thể sao chép số biên lai")
+  const showSaveError = (err: unknown) => {
+    const code = errorCode(err)
+    const message = errorMessage(err, "Không thể ghi nhận thanh toán, vui lòng thử lại")
+    const details = fieldErrors(err)
+
+    for (const item of details) {
+      const field = SERVER_ERROR_FIELDS[item.field]
+      if (field) form.setError(field, { type: "server", message: item.message })
     }
+    setServerError(
+      code === "AMOUNT_EXCEEDS_BALANCE" && details[0]?.message ? `${message}. ${details[0].message}` : message,
+    )
+
+    if (code && STALE_INVOICE_CODES.includes(code)) {
+      void invoiceDetailQuery.refetch()
+      void picker.query.refetch()
+    }
+    // Khóa cũ đã dùng với nội dung khác: sinh khóa mới để lần gửi sau hợp lệ
+    if (code === "IDEMPOTENCY_KEY_REUSED") setIdempotencyKey(createIdempotencyKey())
   }
 
   const onSubmit = async (values: CreatePaymentFormValues) => {
     setServerError(null)
-
-    const amount = parseMoneyInput(values.amount)
+    const payload = toPayload(values)
 
     // Hóa đơn đã thanh toán đủ không nhận thêm thanh toán
     if (activeInvoice && activeInvoice.balance === 0) {
@@ -237,25 +186,11 @@ function RecordPaymentDialogBody({
     }
 
     // Chặn nộp vượt số còn nợ và báo rõ số còn nợ hiện tại
-    if (activeInvoice && amount > activeInvoice.balance) {
-      const msg = `Số tiền vượt quá số còn nợ (hiện còn nợ ${formatVnd(activeInvoice.balance)})`
-      form.setError("amount", { type: "manual", message: msg })
-      setServerError(msg)
+    if (activeInvoice && payload.amount > activeInvoice.balance) {
+      const message = `Số tiền vượt quá số còn nợ (hiện còn nợ ${formatVnd(activeInvoice.balance)})`
+      form.setError("amount", { type: "manual", message })
+      setServerError(message)
       return
-    }
-
-    const payload: CreatePaymentPayload = {
-      invoiceId: values.invoiceId,
-      amount,
-      method: values.method,
-      paidOn: values.paidOn,
-      ...(values.method === "BANK_TRANSFER" && values.referenceCode.trim()
-        ? { referenceCode: values.referenceCode.trim() }
-        : {}),
-      ...(values.payerSelection === OTHER_PAYER_VALUE
-        ? { payerName: values.payerName.trim() }
-        : { payerOccupantId: values.payerSelection }),
-      ...(values.note.trim() ? { note: values.note.trim() } : {}),
     }
 
     try {
@@ -263,180 +198,31 @@ function RecordPaymentDialogBody({
       setResult(created)
       toast.success(`Đã ghi nhận thanh toán (${created.payment.receiptNumber})`)
     } catch (err) {
-      const code = errorCode(err)
-      const message = errorMessage(err, "Không thể ghi nhận thanh toán, vui lòng thử lại")
-      const details = fieldErrors(err)
-
-      for (const item of details) {
-        if (item.field === "amount") {
-          form.setError("amount", { type: "server", message: item.message })
-        } else if (item.field === "paidOn") {
-          form.setError("paidOn", { type: "server", message: item.message })
-        } else if (item.field === "payerOccupantId") {
-          form.setError("payerSelection", { type: "server", message: item.message })
-        } else if (item.field === "payerName") {
-          form.setError("payerName", { type: "server", message: item.message })
-        } else if (item.field === "referenceCode") {
-          form.setError("referenceCode", { type: "server", message: item.message })
-        } else if (item.field === "note") {
-          form.setError("note", { type: "server", message: item.message })
-        }
-      }
-
-      if (code === "AMOUNT_EXCEEDS_BALANCE" && details[0]?.message) {
-        setServerError(`${message}. ${details[0].message}`)
-      } else {
-        setServerError(message)
-      }
-
-      // Hóa đơn vừa thay đổi bởi kế toán khác -> tải lại số còn nợ mới nhất
-      if (
-        code === "INVOICE_ALREADY_PAID" ||
-        code === "AMOUNT_EXCEEDS_BALANCE" ||
-        code === "CONCURRENT_UPDATE"
-      ) {
-        void invoiceDetailQuery.refetch()
-        void invoicesQuery.refetch()
-      }
-
-      // Khóa cũ đã dùng với nội dung khác -> sinh khóa mới để lần gửi sau hợp lệ
-      if (code === "IDEMPOTENCY_KEY_REUSED") {
-        setIdempotencyKey(createIdempotencyKey())
-      }
+      showSaveError(err)
     }
   }
 
   const onInvalid = () => {
-    const errors = form.formState.errors
-    if (
-      errors.invoiceId?.message === INVALID_PAYMENT_MESSAGE ||
-      errors.payerSelection?.message === INVALID_PAYMENT_MESSAGE ||
-      errors.payerName?.message === INVALID_PAYMENT_MESSAGE
-    ) {
-      setServerError(INVALID_PAYMENT_MESSAGE)
-    } else {
-      setServerError(null)
-    }
+    const { invoiceId: invoice, payerSelection, payerName } = form.formState.errors
+    const isIncomplete = [invoice, payerSelection, payerName].some((e) => e?.message === INVALID_PAYMENT_MESSAGE)
+    setServerError(isIncomplete ? INVALID_PAYMENT_MESSAGE : null)
   }
 
-  // Màn hình kết quả sau khi lưu thành công
+  if (result && showReceipt) {
+    return <TenantReceiptDialog staff paymentId={result.payment.id} open onOpenChange={setShowReceipt} />
+  }
   if (result) {
-    const { payment, invoice } = result
-    if (showReceipt) {
-      return (
-        <TenantReceiptDialog staff paymentId={payment.id} open onOpenChange={setShowReceipt} />
-      )
-    }
     return (
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-status-success">
-            <CheckCircle2 className="size-5" />
-            Ghi nhận thanh toán thành công
-          </DialogTitle>
-          <DialogDescription>
-            Thanh toán đã được lưu vào hệ thống, số biên lai đã sinh và công nợ hóa đơn đã cập nhật.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="rounded-xl border bg-muted/40 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p className="text-xs text-muted-foreground">Số biên lai</p>
-                <div className="mt-0.5 flex items-center gap-1.5">
-                  <span className="text-lg font-bold tabular-nums">{payment.receiptNumber}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    onClick={() => handleCopyReceipt(payment.receiptNumber)}
-                    aria-label="Sao chép số biên lai"
-                  >
-                    {copiedReceipt ? (
-                      <Check className="size-4 text-status-success" />
-                    ) : (
-                      <Copy className="size-4" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-              <InvoiceStatusBadge status={invoice.status} />
-            </div>
-
-            <Separator className="my-3" />
-
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-xs text-muted-foreground">Hóa đơn</dt>
-                <dd className="font-semibold tabular-nums">
-                  {invoice.code} · {payment.roomCode}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Số tiền vừa thu</dt>
-                <dd className="font-bold text-primary tabular-nums">{formatVnd(payment.amount)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Đã trả / Phải trả</dt>
-                <dd className="font-medium tabular-nums">
-                  {formatVnd(invoice.paidAmount)} / {formatVnd(invoice.amountDue)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Còn nợ sau nộp</dt>
-                <dd
-                  className={cn(
-                    "font-bold tabular-nums",
-                    invoice.balance > 0 ? "text-status-danger" : "text-status-success",
-                  )}
-                >
-                  {formatVnd(invoice.balance)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Người nộp</dt>
-                <dd className="font-medium">{payment.payer.name}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Hình thức &amp; Ngày nộp</dt>
-                <dd className="flex flex-wrap items-center gap-1.5">
-                  <PaymentMethodBadge method={payment.method} />
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {formatVnDate(payment.paidOn)}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
-          <Button type="button" variant="outline" onClick={() => setShowReceipt(true)}>
-            Xem biên lai
-          </Button>
-          <Button type="button" variant="outline" onClick={() => handleStartNextPayment(false)}>
-            Ghi nhận hóa đơn khác
-          </Button>
-          <div className="flex items-center gap-2">
-            {invoice.balance > 0 && (
-              <Button type="button" variant="secondary" onClick={() => handleStartNextPayment(true)}>
-                Thu tiếp hóa đơn này
-              </Button>
-            )}
-            <Button type="button" onClick={onClose}>
-              Hoàn tất
-            </Button>
-          </div>
-        </DialogFooter>
+        <PaymentResult
+          result={result}
+          onShowReceipt={() => setShowReceipt(true)}
+          onNext={startNextPayment}
+          onClose={onClose}
+        />
       </DialogContent>
     )
   }
-
-  const invoices = invoicesQuery.data?.data ?? []
-  const payers = payersQuery.data?.occupants ?? []
-  const includesMovedOut = payersQuery.data?.includesMovedOut ?? false
 
   return (
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -459,443 +245,29 @@ function RecordPaymentDialogBody({
           </Alert>
         )}
 
-        {/* Bước 1: Chọn hóa đơn */}
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label className="text-sm font-semibold">
-              1. Chọn hóa đơn <span className="text-destructive">*</span>
-            </Label>
-            <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setInvoiceFilterMode("UNPAID")}
-                className={cn(
-                  "rounded-md px-2.5 py-1 font-medium transition-colors",
-                  invoiceFilterMode === "UNPAID"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Còn nợ
-              </button>
-              <button
-                type="button"
-                onClick={() => setInvoiceFilterMode("ALL")}
-                className={cn(
-                  "rounded-md px-2.5 py-1 font-medium transition-colors",
-                  invoiceFilterMode === "ALL"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Tất cả hóa đơn
-              </button>
-            </div>
-          </div>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={invoiceSearch}
-              onChange={(e) => setInvoiceSearch(e.target.value)}
-              placeholder="Tìm theo mã hóa đơn (HD-202612-P101) hoặc mã phòng (P101)…"
-              className="pl-8"
-              aria-label="Tìm hóa đơn theo mã hóa đơn hoặc mã phòng"
-            />
-          </div>
-
-          <div className="max-h-48 overflow-y-auto rounded-xl border bg-background">
-            {invoicesQuery.isPending ? (
-              <div className="space-y-2 p-3">
-                <Skeleton className="h-11 w-full" />
-                <Skeleton className="h-11 w-full" />
-              </div>
-            ) : invoicesQuery.isError ? (
-              <div className="flex items-center justify-between gap-2 p-3 text-xs text-destructive">
-                <span>{errorMessage(invoicesQuery.error, "Không tải được danh sách hóa đơn")}</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => invoicesQuery.refetch()}>
-                  Thử lại
-                </Button>
-              </div>
-            ) : invoices.length === 0 ? (
-              <div className="p-4 text-center text-xs text-muted-foreground">
-                {invoiceFilterMode === "UNPAID"
-                  ? "Không có hóa đơn nào còn nợ khớp với từ khóa."
-                  : "Không tìm thấy hóa đơn nào."}
-              </div>
-            ) : (
-              <div className="divide-y">
-                {invoices.map((inv) => {
-                  const isSelected = invoiceId === inv.id
-                  return (
-                    <button
-                      key={inv.id}
-                      type="button"
-                      onClick={() => handleSelectInvoice(inv)}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/50",
-                        isSelected && "bg-primary/5 ring-1 ring-inset ring-primary/40",
-                      )}
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-semibold tabular-nums">{inv.code}</span>
-                          <InvoiceTypeBadge type={inv.invoiceType} />
-                        </div>
-                        <p className="truncate text-xs text-muted-foreground">
-                          Phòng <strong className="text-foreground">{inv.roomCode}</strong> ·{" "}
-                          {inv.primaryTenantName} · {formatInvoicePeriodLabel(inv)}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p
-                          className={cn(
-                            "text-sm font-bold tabular-nums",
-                            inv.balance > 0 ? "text-foreground" : "text-status-success",
-                          )}
-                        >
-                          {formatVnd(inv.balance)}
-                        </p>
-                        <div className="mt-0.5 flex justify-end">
-                          <InvoiceStatusBadge status={inv.status} className="h-5 px-1.5 text-[11px]" />
-                        </div>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-
-          {form.formState.errors.invoiceId && (
-            <p className="text-xs font-medium text-destructive">{form.formState.errors.invoiceId.message}</p>
-          )}
-        </div>
-
-        {/* Thẻ tóm tắt công nợ của hóa đơn đã chọn */}
+        <InvoicePicker
+          picker={picker}
+          selectedId={invoiceId}
+          onSelect={selectInvoice}
+          error={errors.invoiceId?.message}
+        />
         {activeInvoice && (
-          <div className="space-y-3 rounded-xl border bg-muted/30 p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold tabular-nums">{activeInvoice.code}</span>
-                <span className="text-xs text-muted-foreground">
-                  Phòng {activeInvoice.roomCode} · {activeInvoice.primaryTenantName}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <InvoiceStatusBadge status={activeInvoice.status} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={() => invoiceDetailQuery.refetch()}
-                  disabled={invoiceDetailQuery.isFetching}
-                  title="Tải lại số còn nợ mới nhất"
-                  aria-label="Tải lại số còn nợ mới nhất"
-                >
-                  <RefreshCw className={cn("size-3.5", invoiceDetailQuery.isFetching && "animate-spin")} />
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
-              <div className="rounded-lg border bg-background p-2.5">
-                <p className="text-muted-foreground">Tổng hóa đơn</p>
-                <p className="mt-0.5 text-sm font-semibold tabular-nums">
-                  {formatVnd(activeInvoice.totalAmount)}
-                </p>
-              </div>
-              <div className="rounded-lg border bg-background p-2.5">
-                <p className="text-muted-foreground">Điều chỉnh duyệt</p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-sm font-semibold tabular-nums",
-                    activeInvoice.adjustmentTotal !== 0 && "text-status-info",
-                  )}
-                >
-                  {formatSignedVnd(activeInvoice.adjustmentTotal)}
-                </p>
-              </div>
-              <div className="rounded-lg border bg-background p-2.5">
-                <p className="text-muted-foreground">Phải trả / Đã trả</p>
-                <p className="mt-0.5 text-sm font-semibold tabular-nums">
-                  {formatVnd(activeInvoice.amountDue)}
-                </p>
-                <p className="text-[11px] text-muted-foreground tabular-nums">
-                  Đã trả: {formatVnd(activeInvoice.paidAmount)}
-                </p>
-              </div>
-              <div className="rounded-lg border bg-background p-2.5">
-                <p className="text-muted-foreground">Còn nợ</p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-sm font-bold tabular-nums",
-                    activeInvoice.balance > 0 ? "text-status-danger" : "text-status-success",
-                  )}
-                >
-                  {formatVnd(activeInvoice.balance)}
-                </p>
-                <p className="text-[11px] text-muted-foreground tabular-nums">
-                  Hạn: {formatVnDate(activeInvoice.dueDate)}
-                </p>
-              </div>
-            </div>
-
-            {activeInvoice.status === "OVERDUE" && activeInvoice.balance > 0 && (
-              <Alert className="border-status-info/30 bg-status-info/10 py-2 text-status-info">
-                <Info className="size-4" />
-                <AlertDescription className="text-xs text-status-info">
-                  Hóa đơn đã quá hạn thanh toán. Hệ thống vẫn ghi nhận thanh toán bình thường và không tính phí phạt.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {isAlreadyPaid && (
-              <Alert variant="destructive" className="py-2">
-                <AlertCircle className="size-4" />
-                <AlertDescription className="text-xs">
-                  Hóa đơn đã được thanh toán đủ, không thể ghi nhận thêm thanh toán.
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
+          <InvoiceDebtCard
+            invoice={activeInvoice}
+            isReloading={invoiceDetailQuery.isFetching}
+            onReload={() => invoiceDetailQuery.refetch()}
+          />
         )}
 
         <Separator />
 
-        {/* Bước 2: Thông tin thanh toán */}
-        <div className="space-y-4">
-          <p className="text-sm font-semibold">2. Thông tin khoản nộp</p>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Số tiền nộp */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="payment-amount">
-                  Số tiền nộp (đồng) <span className="text-destructive">*</span>
-                </Label>
-                {activeInvoice && activeInvoice.balance > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleFillFullBalance}
-                    className="text-xs font-medium text-primary hover:underline"
-                  >
-                    Trả hết ({formatVnd(activeInvoice.balance)})
-                  </button>
-                )}
-              </div>
-              <Controller
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <MoneyInput
-                    id="payment-amount"
-                    ref={field.ref}
-                    value={field.value}
-                    onBlur={field.onBlur}
-                    onValueChange={(value) => {
-                      field.onChange(value)
-                      if (serverError) setServerError(null)
-                    }}
-                    placeholder="Ví dụ: 2000000"
-                    aria-invalid={Boolean(form.formState.errors.amount) || exceedsBalance}
-                  />
-                )}
-              />
-              {form.formState.errors.amount ? (
-                <p className="text-xs font-medium text-destructive">{form.formState.errors.amount.message}</p>
-              ) : exceedsBalance && invoiceBalance !== null ? (
-                <p className="text-xs font-medium text-destructive">
-                  Số tiền vượt quá số còn nợ (hiện còn nợ {formatVnd(invoiceBalance)})
-                </p>
-              ) : projectedBalance !== null ? (
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {projectedBalance === 0
-                    ? "Trả đủ: hóa đơn sẽ chuyển sang Đã thanh toán."
-                    : `Thanh toán một phần, còn nợ sau nộp: ${formatVnd(projectedBalance)}`}
-                </p>
-              ) : null}
-            </div>
-
-            {/* Ngày nộp */}
-            <div className="space-y-1.5">
-              <Label htmlFor="payment-paid-on">
-                Ngày nộp <span className="text-destructive">*</span>
-              </Label>
-              <Controller
-                control={form.control}
-                name="paidOn"
-                render={({ field }) => (
-                  <DateInput
-                    id="payment-paid-on"
-                    ref={field.ref}
-                    value={field.value}
-                    onBlur={field.onBlur}
-                    onValueChange={field.onChange}
-                    max={todayIsoDate()}
-                    aria-invalid={Boolean(form.formState.errors.paidOn)}
-                  />
-                )}
-              />
-              {form.formState.errors.paidOn ? (
-                <p className="text-xs font-medium text-destructive">{form.formState.errors.paidOn.message}</p>
-              ) : (
-                <p className="text-xs text-muted-foreground">Không được sau hôm nay ({formatVnDate(todayIsoDate())}).</p>
-              )}
-            </div>
-          </div>
-
-          {/* Hình thức thanh toán */}
-          <div className="space-y-1.5">
-            <Label>
-              Hình thức thanh toán <span className="text-destructive">*</span>
-            </Label>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(["CASH", "BANK_TRANSFER"] as const).map((opt) => {
-                const selected = method === opt
-                const Icon = opt === "CASH" ? Banknote : Landmark
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => form.setValue("method", opt, { shouldValidate: true })}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors",
-                      selected
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="size-4" />
-                    <span>{PAYMENT_METHOD_LABELS[opt]}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {form.formState.errors.method && (
-              <p className="text-xs font-medium text-destructive">{form.formState.errors.method.message}</p>
-            )}
-          </div>
-
-          {/* Mã giao dịch ngân hàng (tùy chọn khi chuyển khoản) */}
-          {method === "BANK_TRANSFER" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="payment-ref-code">Mã giao dịch chuyển khoản</Label>
-              <Input
-                id="payment-ref-code"
-                placeholder="Ví dụ: FT26338012345 (không bắt buộc)"
-                maxLength={50}
-                {...form.register("referenceCode")}
-                aria-invalid={Boolean(form.formState.errors.referenceCode)}
-              />
-              {form.formState.errors.referenceCode && (
-                <p className="text-xs font-medium text-destructive">
-                  {form.formState.errors.referenceCode.message}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Người nộp */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className={cn("space-y-1.5", payerSelection !== OTHER_PAYER_VALUE && "sm:col-span-2")}>
-              <Label htmlFor="payment-payer">
-                Người nộp <span className="text-destructive">*</span>
-              </Label>
-              <Select
-                value={payerSelection}
-                onValueChange={(value) => {
-                  form.setValue("payerSelection", value, { shouldValidate: true })
-                  if (value !== OTHER_PAYER_VALUE) {
-                    form.setValue("payerName", "", { shouldValidate: false })
-                    form.clearErrors("payerName")
-                  }
-                  if (serverError === INVALID_PAYMENT_MESSAGE) setServerError(null)
-                }}
-              >
-                <SelectTrigger
-                  id="payment-payer"
-                  className="w-full"
-                  aria-invalid={Boolean(form.formState.errors.payerSelection)}
-                >
-                  <SelectValue
-                    placeholder={
-                      activeInvoice && payersQuery.isPending ? "Đang tải danh sách người ở…" : "Chọn người nộp tiền"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {payers.map((occupant) => (
-                    <SelectItem key={occupant.id} value={occupant.id}>
-                      {occupant.fullName}
-                      {occupant.isPrimary ? " (Người đứng tên)" : ""}
-                      {includesMovedOut ? " · Đã trả phòng" : ""}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value={OTHER_PAYER_VALUE}>Khác (nhập tên người nộp)</SelectItem>
-                </SelectContent>
-              </Select>
-              {form.formState.errors.payerSelection ? (
-                <p className="text-xs font-medium text-destructive">
-                  {form.formState.errors.payerSelection.message}
-                </p>
-              ) : (
-                !activeInvoice &&
-                payerSelection !== OTHER_PAYER_VALUE && (
-                  <p className="text-xs text-muted-foreground">
-                    Chọn hóa đơn để tải danh sách người ở, hoặc chọn Khác để nhập tên.
-                  </p>
-                )
-              )}
-              {activeInvoice && payersQuery.isError && (
-                <p className="text-xs text-muted-foreground">
-                  Không tải được danh sách người ở của phòng; bạn vẫn có thể chọn &quot;Khác&quot; để nhập tên.
-                </p>
-              )}
-            </div>
-
-            {payerSelection === OTHER_PAYER_VALUE && (
-              <div className="space-y-1.5">
-                <Label htmlFor="payment-payer-name">
-                  Tên người nộp <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="payment-payer-name"
-                  placeholder="Nhập họ tên người nộp…"
-                  maxLength={100}
-                  {...form.register("payerName", {
-                    onChange: () => {
-                      if (serverError === INVALID_PAYMENT_MESSAGE) setServerError(null)
-                    },
-                  })}
-                  aria-invalid={Boolean(form.formState.errors.payerName)}
-                />
-                {form.formState.errors.payerName && (
-                  <p className="text-xs font-medium text-destructive">
-                    {form.formState.errors.payerName.message}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Ghi chú */}
-          <div className="space-y-1.5">
-            <Label htmlFor="payment-note">Ghi chú</Label>
-            <Textarea
-              id="payment-note"
-              rows={2}
-              maxLength={500}
-              placeholder="Ghi chú thêm về lần thanh toán (không bắt buộc)…"
-              {...form.register("note")}
-              aria-invalid={Boolean(form.formState.errors.note)}
-            />
-            {form.formState.errors.note && (
-              <p className="text-xs font-medium text-destructive">{form.formState.errors.note.message}</p>
-            )}
-          </div>
-        </div>
+        <PaymentFields
+          form={form}
+          errors={errors}
+          invoice={activeInvoice}
+          onAmountEdited={() => setServerError(null)}
+          onPayerEdited={() => setServerError((current) => (current === INVALID_PAYMENT_MESSAGE ? null : current))}
+        />
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>
