@@ -109,3 +109,13 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Khởi động thử bản build
+        env:
+          PORT: '3100'
+          HOSTNAME: 127.0.0.1
+        run: |
+          node .next/standalone/server.js > client.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3100/login && exit 0; sleep 1; done
+          cat client.log
+          exit 1

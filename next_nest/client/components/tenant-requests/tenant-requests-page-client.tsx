@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, Building2, ChevronLeft, ChevronRight, FilePlus2, History } from "lucide-react"
+import { AlertCircle, Building2, FilePlus2, History } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { AuthGate } from "@/components/auth/auth-gate"
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DateInput } from "@/components/ui/date-input"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PageButtons } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -418,8 +419,7 @@ function TenantRequestsContent({ user }: { user: User }) {
             <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
               <span>Tổng {historyQuery.data.meta.totalItems} yêu cầu · Trang {historyQuery.data.meta.page}/{historyQuery.data.meta.totalPages}</span>
               <div className="flex gap-2">
-                <Button type="button" size="icon" variant="outline" className="size-8" aria-label="Trang trước" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="size-4" /></Button>
-                <Button type="button" size="icon" variant="outline" className="size-8" aria-label="Trang sau" disabled={page >= historyQuery.data.meta.totalPages} onClick={() => setPage((p) => p + 1)}><ChevronRight className="size-4" /></Button>
+                <PageButtons page={page} totalPages={historyQuery.data.meta.totalPages} onPageChange={setPage} />
               </div>
             </div>
           )}

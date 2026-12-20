@@ -1,129 +1,169 @@
-import * as React from "react"
-import { cn } from "cn"
+"use client"
 
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import type { ComponentProps, ReactNode } from "react"
 import { Button } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import type { Paginated } from "@/lib/api"
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
-  return (
-    <nav
-      role="navigation"
-      aria-label="pagination"
-      data-slot="pagination"
-      className={cn("mx-auto flex w-full justify-center", className)}
-      {...props}
-    />
-  )
+const PAGE_SIZES = [10, 20, 50]
+
+type PageNavProps = {
+  page: number
+  onPageChange: (page: number) => void
 }
 
-function PaginationContent({
-  className,
-  ...props
-}: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      data-slot="pagination-content"
-      className={cn("flex items-center gap-0.5", className)}
-      {...props}
-    />
-  )
+type PageSizeProps = {
+  pageSize: number
+  onPageSizeChange: (pageSize: number) => void
 }
 
-function PaginationItem({ ...props }: React.ComponentProps<"li">) {
-  return <li data-slot="pagination-item" {...props} />
-}
-
-type PaginationLinkProps = {
-  isActive?: boolean
-} & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">
-
-function PaginationLink({
-  className,
-  isActive,
+/** Nút lùi, tiến một trang; `children` nằm giữa hai nút. */
+function PageButtons({
+  page,
+  totalPages,
+  onPageChange,
   size = "icon",
-  ...props
-}: PaginationLinkProps) {
+  children,
+}: PageNavProps & { totalPages: number; size?: "icon" | "icon-sm"; children?: ReactNode }) {
   return (
-    <Button
-      asChild
-      variant={isActive ? "outline" : "ghost"}
-      size={size}
-      className={cn(className)}
-    >
-      <a
-        aria-current={isActive ? "page" : undefined}
-        data-slot="pagination-link"
-        data-active={isActive}
-        {...props}
-      />
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size={size}
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+        aria-label="Trang trước"
+      >
+        <ChevronLeft className="size-4" />
+      </Button>
+      {children}
+      <Button
+        type="button"
+        variant="outline"
+        size={size}
+        disabled={page >= totalPages}
+        onClick={() => onPageChange(page + 1)}
+        aria-label="Trang sau"
+      >
+        <ChevronRight className="size-4" />
+      </Button>
+    </>
   )
 }
 
-function PaginationPrevious({
-  className,
-  text = "Previous",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+/** Chọn số dòng mỗi trang; đổi xong thì về trang đầu. */
+function PageSizeSelect({
+  pageSize,
+  onPageSizeChange,
+  onPageChange,
+  label,
+  suffix = "",
+  sizes = PAGE_SIZES,
+  ...trigger
+}: PageSizeProps & { label: string; suffix?: string; sizes?: number[] } & Pick<PageNavProps, "onPageChange"> &
+  Pick<ComponentProps<typeof SelectTrigger>, "size" | "className">) {
   return (
-    <PaginationLink
-      aria-label="Go to previous page"
-      size="default"
-      className={cn("pl-1.5!", className)}
-      {...props}
+    <Select
+      value={String(pageSize)}
+      onValueChange={(value) => {
+        onPageSizeChange(Number(value))
+        onPageChange(1)
+      }}
     >
-      <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
-    </PaginationLink>
+      <SelectTrigger aria-label={label} {...trigger}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {sizes.map((size) => (
+          <SelectItem key={size} value={String(size)}>
+            {size}
+            {suffix}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
-function PaginationNext({
-  className,
-  text = "Next",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+/** Chân bảng ghi tổng số dòng và số trang; không có dòng nào thì ẩn. */
+function TablePagination({
+  meta,
+  unit,
+  page,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+}: PageNavProps & PageSizeProps & { meta: Paginated<unknown>["meta"] | undefined; unit: string }) {
+  if (!meta || meta.totalItems === 0) return null
+
   return (
-    <PaginationLink
-      aria-label="Go to next page"
-      size="default"
-      className={cn("pr-1.5!", className)}
-      {...props}
-    >
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
-    </PaginationLink>
+    <div className="flex flex-col gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        Tổng <strong className="text-foreground">{meta.totalItems}</strong> {unit} · Trang{" "}
+        <strong className="text-foreground">{meta.page}</strong> / {Math.max(1, meta.totalPages)}
+      </div>
+      <div className="flex items-center gap-2">
+        <PageSizeSelect
+          pageSize={pageSize}
+          onPageSizeChange={onPageSizeChange}
+          onPageChange={onPageChange}
+          label={`Số ${unit} mỗi trang`}
+          suffix=" / trang"
+          className="h-8 w-27.5 text-xs"
+        />
+        <PageButtons page={page} totalPages={meta.totalPages} onPageChange={onPageChange} />
+      </div>
+    </div>
   )
 }
 
-function PaginationEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
+/** Chân bảng ghi khoảng dòng đang xem trong tổng số. */
+function RangePagination({
+  unit,
+  totalItems,
+  totalPages,
+  sizes,
+  page,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+}: PageNavProps & PageSizeProps & { unit: string; totalItems: number; totalPages: number; sizes?: number[] }) {
+  const first = (page - 1) * pageSize + 1
+  const last = Math.min(page * pageSize, totalItems)
+
   return (
-    <span
-      aria-hidden
-      data-slot="pagination-ellipsis"
-      className={cn(
-        "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
-    >
-      <MoreHorizontalIcon
-      />
-      <span className="sr-only">More pages</span>
-    </span>
+    <div className="flex flex-col items-center justify-between gap-3 border-t bg-muted/30 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
+      <div className="flex items-center gap-3">
+        <span>
+          Hiển thị{" "}
+          <strong>
+            {first}-{last}
+          </strong>{" "}
+          trong tổng số <strong>{totalItems}</strong> {unit}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <span>Mỗi trang:</span>
+          <PageSizeSelect
+            pageSize={pageSize}
+            onPageSizeChange={onPageSizeChange}
+            onPageChange={onPageChange}
+            label={`Số ${unit} mỗi trang`}
+            sizes={sizes}
+            size="sm"
+            className="h-7 w-16 bg-card"
+          />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <span>
+          Trang <strong>{page}</strong> / {totalPages}
+        </span>
+        <PageButtons page={page} totalPages={totalPages} onPageChange={onPageChange} size="icon-sm" />
+      </div>
+    </div>
   )
 }
 
-export {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-}
+export { PageButtons, PageSizeSelect, RangePagination, TablePagination }
