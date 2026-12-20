@@ -4,8 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   KeyRound,
   Lock,
@@ -32,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { RangePagination } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -151,8 +150,6 @@ function UsersContent({ currentUser }: { currentUser: User }) {
 
   const totalItems = meta?.totalItems ?? users.length
   const totalPages = Math.max(1, meta?.totalPages ?? 1)
-  const startIndex = totalItems === 0 ? 0 : (page - 1) * pageSize + 1
-  const endIndex = Math.min(page * pageSize, totalItems)
 
   return (
     <>
@@ -418,64 +415,15 @@ function UsersContent({ currentUser }: { currentUser: User }) {
           </div>
 
           {!usersQuery.isLoading && totalItems > 0 && (
-            <div className="flex flex-col items-center justify-between gap-3 border-t bg-muted/30 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
-              <div className="flex items-center gap-3">
-                <span>
-                  Hiển thị{" "}
-                  <strong>
-                    {startIndex}-{endIndex}
-                  </strong>{" "}
-                  trong tổng số <strong>{totalItems}</strong> tài khoản
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span>Mỗi trang:</span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(val) => {
-                      setPageSize(Number(val))
-                      setPage(1)
-                    }}
-                  >
-                    <SelectTrigger size="sm" className="h-7 w-16 bg-card">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent position="popper">
-                      {[10, 20, 50].map((size) => (
-                        <SelectItem key={size} value={String(size)}>
-                          {size}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span>
-                  Trang <strong>{page}</strong> / {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  aria-label="Trang trước"
-                >
-                  <ChevronLeft className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  aria-label="Trang sau"
-                >
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
+            <RangePagination
+              unit="tài khoản"
+              totalItems={totalItems}
+              totalPages={totalPages}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           )}
         </section>
       </div>
