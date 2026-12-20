@@ -1,19 +1,12 @@
-import { toVnDateTime } from 'src/common/utils/date.util';
+import { ApprovalColumns, toApprovalInfo } from 'src/common/approval/approval-request';
 
-export type AdjustmentRow = {
+export type AdjustmentRow = ApprovalColumns & {
   id: string;
   invoice_id: string;
   invoice_code: string;
   amount: number;
   reason: string;
   status: string;
-  requested_by: string;
-  requested_by_name: string;
-  requested_at: Date;
-  decided_by: string | null;
-  decided_by_name: string | null;
-  decided_at: Date | null;
-  decision_note: string | null;
   total?: number;
 };
 
@@ -34,10 +27,6 @@ export function toAdjustment(r: AdjustmentRow) {
     amount: r.amount,
     reason: r.reason,
     status: r.status,
-    requestedBy: { id: r.requested_by, fullName: r.requested_by_name },
-    requestedAt: toVnDateTime(r.requested_at),
-    decidedBy: r.decided_by ? { id: r.decided_by, fullName: r.decided_by_name } : null,
-    decidedAt: toVnDateTime(r.decided_at),
-    decisionNote: r.decision_note,
+    ...toApprovalInfo(r),
   };
 }

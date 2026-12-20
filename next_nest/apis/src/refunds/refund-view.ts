@@ -1,3 +1,4 @@
+import { ApprovalColumns, toApprovalInfo } from 'src/common/approval/approval-request';
 import { toVnDateTime } from 'src/common/utils/date.util';
 
 export type RefundRow = {
@@ -60,7 +61,7 @@ export function toRefund(r: RefundRow, options: { hideRecordedBy?: boolean } = {
   };
 }
 
-export type RefundCancellationRow = {
+export type RefundCancellationRow = ApprovalColumns & {
   id: string;
   refund_id: string;
   refund_number: string;
@@ -69,13 +70,6 @@ export type RefundCancellationRow = {
   method: string;
   reason: string;
   status: string;
-  requested_by: string;
-  requested_by_name: string;
-  requested_at: Date;
-  decided_by: string | null;
-  decided_by_name: string | null;
-  decided_at: Date | null;
-  decision_note: string | null;
   total?: number;
 };
 
@@ -100,10 +94,6 @@ export function toRefundCancellation(r: RefundCancellationRow) {
     method: r.method,
     reason: r.reason,
     status: r.status,
-    requestedBy: { id: r.requested_by, fullName: r.requested_by_name },
-    requestedAt: toVnDateTime(r.requested_at),
-    decidedBy: r.decided_by ? { id: r.decided_by, fullName: r.decided_by_name } : null,
-    decidedAt: toVnDateTime(r.decided_at),
-    decisionNote: r.decision_note,
+    ...toApprovalInfo(r),
   };
 }

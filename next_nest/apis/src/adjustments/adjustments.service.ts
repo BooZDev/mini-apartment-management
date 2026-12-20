@@ -2,13 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import {
+  assertDecidable,
+  assertWithdrawable,
+  DecisionStatus,
+  saveDecision,
+  saveWithdrawal,
+} from 'src/common/approval/approval-request';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { ApproveDto, RejectDto } from 'src/common/dto/decision.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
 import { formatMoney } from 'src/common/utils/text.util';
-import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { APPROVER_ROLES, notifyDecision } from 'src/notifications/approval-notification';
 import { NotificationType } from 'src/notifications/enums/notification-type.enum';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { ADJUSTMENT_SELECT, AdjustmentRow, toAdjustment } from './adjustment-view';
@@ -82,13 +89,9 @@ export class AdjustmentsService {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'invoice_adjustments', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const adjustment = await this.findOne(manager, id);
-      if (adjustment.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      if (adjustment.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+      assertWithdrawable(adjustment, ctx.user.id);
 
-      await manager.query(
-        `update public.invoice_adjustments set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
-        [id, ctx.user.id],
-      );
+      await saveWithdrawal(manager, 'invoice_adjustments', id, ctx.user.id);
       await this.auditLogsService.log(manager, ctx, {
         action: 'ADJUSTMENT_WITHDRAWN',
         entityType: 'INVOICE_ADJUSTMENT',
@@ -101,22 +104,13 @@ export class AdjustmentsService {
     });
   }
 
-  private decide(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
+  private decide(id: string, status: DecisionStatus, note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'invoice_adjustments', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const adjustment = await this.findOne(manager, id);
-      if (adjustment.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      // Phiếu phải do người khác người lập duyệt
-      if (status === 'APPROVED' && adjustment.requestedBy.id === ctx.user.id) {
-        throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
-      }
+      assertDecidable(adjustment, status, ctx.user.id);
 
-      await manager.query(
-        `update public.invoice_adjustments
-            set status = $2, decided_by = $3, decided_at = now(), decision_note = $4
-          where id = $1`,
-        [id, status, ctx.user.id, note],
-      );
+      await saveDecision(manager, 'invoice_adjustments', id, status, ctx.user.id, note);
       await this.auditLogsService.log(manager, ctx, {
         action: status === 'APPROVED' ? 'ADJUSTMENT_APPROVED' : 'ADJUSTMENT_REJECTED',
         entityType: 'INVOICE_ADJUSTMENT',
@@ -125,19 +119,14 @@ export class AdjustmentsService {
         before: { status: 'PENDING' },
         after: { status, note },
       });
-      if (adjustment.requestedBy.id !== ctx.user.id) {
-        await this.notificationsService.create(manager, {
-          userId: adjustment.requestedBy.id,
-          ...decisionNotification(
-            `Phiếu điều chỉnh ${formatMoney(adjustment.amount)} của ${adjustment.invoiceCode}`,
-            status === 'APPROVED',
-            ctx.user.fullName,
-            note,
-          ),
-          relatedType: 'ADJUSTMENT',
-          relatedId: id,
-        });
-      }
+      await notifyDecision(this.notificationsService, manager, ctx, {
+        requesterId: adjustment.requestedBy.id,
+        subject: `Phiếu điều chỉnh ${formatMoney(adjustment.amount)} của ${adjustment.invoiceCode}`,
+        approved: status === 'APPROVED',
+        note,
+        relatedType: 'ADJUSTMENT',
+        relatedId: id,
+      });
       return this.findOne(manager, id);
     });
   }

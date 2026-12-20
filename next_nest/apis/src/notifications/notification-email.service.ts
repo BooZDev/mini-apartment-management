@@ -4,7 +4,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { EnvironmentVariables } from 'src/config/env.validation';
-import { ResendEmailClient, type SendOutcome } from './resend-email.client';
+import { EmailSender, type SendOutcome } from './email-sender';
 
 // Mỗi lượt chép và gửi tối đa 100 thư
 const BATCH_SIZE = 100;
@@ -26,7 +26,7 @@ export class NotificationEmailService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly config: ConfigService<EnvironmentVariables, true>,
-    private readonly resend: ResendEmailClient,
+    private readonly emailSender: EmailSender,
   ) {}
 
   @Cron('*/1 * * * *', { name: 'notification-email', waitForCompletion: true })
@@ -46,7 +46,7 @@ export class NotificationEmailService {
       try {
         await this.deliverPending();
       } catch (error) {
-        // Thư chưa cập nhật trạng thái vẫn ở PENDING; lượt sau gửi lại cùng khóa nên Resend không tạo thư thứ hai
+        // Thư chưa cập nhật trạng thái vẫn ở PENDING; lượt sau gửi lại cùng khóa nên không tạo thư thứ hai
         this.logger.error('Không cập nhật được trạng thái gửi thư', (error as Error).name);
       }
     }
@@ -87,7 +87,7 @@ export class NotificationEmailService {
       [BATCH_SIZE],
     );
     for (const email of pending) {
-      const result = await this.resend.send({
+      const result = await this.emailSender.send({
         to: email.recipient_email,
         subject: email.subject,
         text: `${email.body}\n\n${FOOTER}`,

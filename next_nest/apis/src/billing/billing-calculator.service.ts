@@ -53,6 +53,20 @@ type ReplacementRow = {
 // Dòng tiền phòng của hóa đơn tháng, thanh lý: như cũ, bỏ (đã thu trước theo chu kỳ), hoặc chỉ một số ngày
 type RentRule = 'normal' | 'skip' | { days: Days; rent: number };
 
+// Khoảng tính tiền phòng và khoản cố định: cả tháng, hoặc phần chưa lập hóa đơn khi thanh lý
+type ChargeSpan = {
+  charges: ApplicableCharge[];
+  cutoff: string;
+  days: Days;
+  rentRule: RentRule;
+  suffix?: string;
+};
+
+type FixedLineInput = Pick<
+  InvoiceLineDraft,
+  'chargeTypeId' | 'description' | 'calculationMethod' | 'quantity' | 'unit' | 'unitPrice' | 'priceId'
+> & { days: Days };
+
 export type FinalReading = { meterType: MeterType; reading: number };
 export type ExtraChargeInput = { description: string; amount: number };
 
@@ -108,7 +122,7 @@ export class BillingCalculatorService {
     // Ngày đã thu trước theo chu kỳ không tính tiền phòng ở hóa đơn tháng
     const segments = await this.rentCycles.segments(manager, contract.id, contract);
     const rentRule = this.rentRule(segments, cutoff, lastDayOf(period), period);
-    const lines = await this.fixedLines(manager, contract, charges, cutoff, days, '', missing, rentRule);
+    const lines = await this.fixedLines(manager, contract, { charges, cutoff, days, rentRule }, missing);
 
     const readings = await selectRows<MonthlyReading>(
       manager,
@@ -198,7 +212,7 @@ export class BillingCalculatorService {
         const charges = await this.applicableCharges(manager, contract.id, period, from);
         const suffix = months.length > 1 ? ` (${period.slice(5)}/${period.slice(0, 4)})` : '';
         const rentRule = this.rentRule(segments, from, to, period);
-        lines.push(...(await this.fixedLines(manager, contract, charges, from, days, suffix, missing, rentRule)));
+        lines.push(...(await this.fixedLines(manager, contract, { charges, cutoff: from, days, rentRule, suffix }, missing)));
       }
     }
 
@@ -262,12 +276,8 @@ export class BillingCalculatorService {
   private async fixedLines(
     manager: EntityManager,
     contract: BillableContract,
-    charges: ApplicableCharge[],
-    cutoff: string,
-    days: Days,
-    suffix: string,
+    { charges, cutoff, days, rentRule, suffix = '' }: ChargeSpan,
     missing: MissingData,
-    rentRule: RentRule = 'normal',
   ) {
     const lines: InvoiceLineDraft[] = [];
 
@@ -283,7 +293,16 @@ export class BillingCalculatorService {
     if (rent && rentRule !== 'skip') {
       const partial = typeof rentRule === 'object' ? rentRule : null;
       lines.push(
-        fixedLine(rent.id, rent.name + suffix, CalculationMethod.CONTRACT_RENT, 1, rent.unit, partial?.rent ?? rent.rent, null, partial ? partial.days : days),
+        fixedLine({
+          chargeTypeId: rent.id,
+          description: rent.name + suffix,
+          calculationMethod: CalculationMethod.CONTRACT_RENT,
+          quantity: 1,
+          unit: rent.unit,
+          unitPrice: partial?.rent ?? rent.rent,
+          priceId: null,
+          days: partial ? partial.days : days,
+        }),
       );
     }
 
@@ -309,7 +328,18 @@ export class BillingCalculatorService {
         missing.items.push(`Đơn giá ${c.name}`);
         continue;
       }
-      lines.push(fixedLine(c.id, c.name + suffix, c.calculation_method, quantity, c.unit, c.unit_price, c.price_id, days));
+      lines.push(
+        fixedLine({
+          chargeTypeId: c.id,
+          description: c.name + suffix,
+          calculationMethod: c.calculation_method,
+          quantity,
+          unit: c.unit,
+          unitPrice: c.unit_price,
+          priceId: c.price_id,
+          days,
+        }),
+      );
     }
     return lines;
   }
@@ -456,29 +486,14 @@ export class BillingCalculatorService {
   }
 }
 
-function fixedLine(
-  chargeTypeId: string,
-  description: string,
-  method: CalculationMethod,
-  quantity: number,
-  unit: string,
-  unitPrice: number,
-  priceId: string | null,
-  days: Days,
-): InvoiceLineDraft {
+function fixedLine({ days, ...line }: FixedLineInput): InvoiceLineDraft {
   return {
-    chargeTypeId,
-    description,
-    calculationMethod: method,
-    quantity,
-    unit,
-    unitPrice,
-    amount: lineAmount(quantity, unitPrice, days?.charged ?? null, days?.inPeriod ?? null),
+    ...line,
+    amount: lineAmount(line.quantity, line.unitPrice, days?.charged ?? null, days?.inPeriod ?? null),
     previousReading: null,
     currentReading: null,
     daysCharged: days?.charged ?? null,
     daysInPeriod: days?.inPeriod ?? null,
-    priceId,
   };
 }
 

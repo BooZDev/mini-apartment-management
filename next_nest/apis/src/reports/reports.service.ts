@@ -1,20 +1,14 @@
-import { Injectable, StreamableFile } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
 import { DataSource } from 'typeorm';
-import { Role } from 'src/auth/enums/role.enum';
-import { CurrentUser } from 'src/auth/types/current-user';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { validationDetails } from 'src/common/pipes/validation.pipe';
-import { addDays, compactDate, firstDayOf, periodsBetween, vnToday } from 'src/common/utils/date.util';
-import { buildWorkbook, ExcelColumn } from 'src/common/utils/excel.util';
+import { addDays, firstDayOf, periodsBetween, vnToday } from 'src/common/utils/date.util';
 import { buildOrderBy } from 'src/common/utils/sort.util';
 import { likeContains, sqlUnaccent } from 'src/common/utils/text.util';
-import { DebtsQueryDto, MonthRangeDto, OccupancyQueryDto, ReportType } from './dto/report.dto';
+import { DebtsQueryDto, MonthRangeDto, OccupancyQueryDto } from './dto/report.dto';
 
 type DebtRow = {
   room_id: string;
@@ -101,13 +95,6 @@ const REVENUE_SELECT = `
     left join pay on pay.month = m.month
     left join ref on ref.month = m.month
    order by m.month`;
-
-const REPORT_ROLES: Record<ReportType, Role[]> = {
-  [ReportType.DEBTS]: [Role.ACCOUNTANT, Role.OWNER],
-  [ReportType.REVENUE]: [Role.OWNER],
-  [ReportType.PROFIT]: [Role.OWNER],
-  [ReportType.OCCUPANCY]: [Role.OWNER, Role.MANAGER],
-};
 
 @Injectable()
 export class ReportsService {
@@ -244,73 +231,6 @@ export class ReportsService {
       })),
     };
   }
-
-  async export(type: string, rawQuery: Record<string, unknown>, user: CurrentUser) {
-    if (!Object.values(ReportType).includes(type as ReportType)) throw new AppException('RESOURCE_NOT_FOUND');
-    const reportType = type as ReportType;
-    if (!REPORT_ROLES[reportType].some((role) => user.roles.includes(role))) throw new AppException('FORBIDDEN');
-
-    const name = `bao-cao-${reportType}-${compactDate(vnToday())}.xlsx`;
-    const file = (buffer: Buffer) =>
-      new StreamableFile(buffer, {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        disposition: `attachment; filename="${name}"`,
-      });
-
-    switch (reportType) {
-      case ReportType.DEBTS: {
-        const query = await parseQuery(DebtsQueryDto, rawQuery);
-        const { data } = await this.debts(query, false);
-        return file(
-          await buildWorkbook<(typeof data)[number]>('Công nợ', [
-            { header: 'Phòng', value: (r) => r.roomCode, width: 10 },
-            { header: 'Người đứng tên', value: (r) => r.primaryTenantName, width: 26 },
-            { header: 'Trạng thái hợp đồng', value: (r) => r.contractStatus, width: 18 },
-            { header: 'Số hóa đơn còn nợ', value: (r) => r.unpaidInvoiceCount, width: 16 },
-            { header: 'Tổng còn nợ', value: (r) => r.totalBalance, width: 16 },
-            { header: 'Nợ quá hạn', value: (r) => r.overdueBalance, width: 16 },
-            { header: 'Hạn sớm nhất', value: (r) => r.oldestDueDate, width: 14 },
-          ], data),
-        );
-      }
-      case ReportType.REVENUE: {
-        const rows = await this.revenue(await parseQuery(MonthRangeDto, rawQuery));
-        return file(
-          await buildWorkbook<(typeof rows)[number]>('Doanh thu', [
-            { header: 'Tháng', value: (r) => r.month, width: 10 },
-            { header: 'Tổng thực thu', value: (r) => r.totalCollected, width: 16 },
-            { header: 'Số lần nộp', value: (r) => r.paymentCount, width: 12 },
-            { header: 'Tiền mặt', value: (r) => r.cashAmount, width: 16 },
-            { header: 'Chuyển khoản', value: (r) => r.bankTransferAmount, width: 16 },
-            { header: 'Cấn trừ cọc', value: (r) => r.depositAmount, width: 16 },
-            { header: 'Đã hủy (đối chiếu)', value: (r) => r.cancelledAmount, width: 18 },
-            { header: 'Trả lại người thuê', value: (r) => r.refundedAmount, width: 18 },
-            { header: 'Doanh thu', value: (r) => r.netCollected, width: 16 },
-          ], rows),
-        );
-      }
-      case ReportType.PROFIT: {
-        const rows = await this.profit(await parseQuery(MonthRangeDto, rawQuery));
-        const columns: ExcelColumn<(typeof rows)[number]>[] = [
-          { header: 'Tháng', value: (r) => r.month, width: 10 },
-          { header: 'Doanh thu', value: (r) => r.revenue, width: 16 },
-          { header: 'Chi phí', value: (r) => r.expenses, width: 16 },
-          { header: 'Lợi nhuận', value: (r) => r.profit, width: 16 },
-        ];
-        return file(await buildWorkbook('Thu chi', columns, rows));
-      }
-      case ReportType.OCCUPANCY: {
-        const report = await this.occupancy(await parseQuery(OccupancyQueryDto, rawQuery));
-        return file(
-          await buildWorkbook<(typeof report.expiringContracts)[number]>('Hợp đồng sắp hết hạn', [
-            { header: 'Phòng', value: (r) => r.roomCode, width: 10 },
-            { header: 'Người đứng tên', value: (r) => r.primaryTenantName, width: 26 },
-            { header: 'Ngày hết hạn', value: (r) => r.endDate, width: 14 },
-          ], report.expiringContracts),
-        );
-      }
-    }
-  }
 }
 
 function assertMonthRange(query: MonthRangeDto) {
@@ -318,11 +238,4 @@ function assertMonthRange(query: MonthRangeDto) {
   if (months < 1 || months > 12) {
     throw AppException.field('toMonth', DetailCode.OUT_OF_RANGE, 'Khoảng tháng từ 1 đến 12 tháng, đến tháng không trước từ tháng');
   }
-}
-
-async function parseQuery<T extends object>(cls: new () => T, raw: Record<string, unknown>): Promise<T> {
-  const dto = plainToInstance(cls, raw);
-  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
-  if (errors.length > 0) throw new AppException('VALIDATION_ERROR', validationDetails(errors));
-  return dto;
 }

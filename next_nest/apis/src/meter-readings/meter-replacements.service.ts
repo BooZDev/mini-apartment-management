@@ -5,6 +5,13 @@ import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { Role } from 'src/auth/enums/role.enum';
 import { BillingCalculatorService } from 'src/billing/billing-calculator.service';
 import { METER_LABELS } from 'src/billing/billing.types';
+import {
+  assertDecidable,
+  assertWithdrawable,
+  DecisionStatus,
+  saveDecision,
+  saveWithdrawal,
+} from 'src/common/approval/approval-request';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows, updateReturning, WhereBuilder } from 'src/common/database/query.util';
@@ -13,7 +20,7 @@ import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
 import { periodOf, previousPeriod, toVnDate } from 'src/common/utils/date.util';
 import { MeterType } from 'src/contracts/enums/contract.enum';
-import { decisionNotification } from 'src/notifications/approval-notification';
+import { notifyDecision } from 'src/notifications/approval-notification';
 import { NotificationType } from 'src/notifications/enums/notification-type.enum';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreateMeterReplacementDto, FindMeterReplacementsDto } from './dto/meter-replacement.dto';
@@ -125,13 +132,9 @@ export class MeterReplacementsService {
       await lockRow(manager, 'rooms', target.room_id);
       await lockRow(manager, 'meter_replacements', id);
       const replacement = await this.findOne(manager, id);
-      if (replacement.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      if (replacement.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+      assertWithdrawable(replacement, ctx.user.id);
 
-      await manager.query(
-        `update public.meter_replacements set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
-        [id, ctx.user.id],
-      );
+      await saveWithdrawal(manager, 'meter_replacements', id, ctx.user.id);
       await this.auditLogsService.log(manager, ctx, {
         action: 'METER_REPLACEMENT_WITHDRAWN',
         entityType: 'METER_REPLACEMENT',
@@ -144,7 +147,7 @@ export class MeterReplacementsService {
     });
   }
 
-  private decide(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
+  private decide(id: string, status: DecisionStatus, note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       const target = await selectOne<{ room_id: string }>(manager, `select room_id from public.meter_replacements where id = $1`, [id]);
       if (!target) throw new AppException('RESOURCE_NOT_FOUND');
@@ -152,11 +155,7 @@ export class MeterReplacementsService {
       await lockRow(manager, 'rooms', target.room_id);
       await lockRow(manager, 'meter_replacements', id);
       const replacement = await this.findOne(manager, id);
-      if (replacement.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      // Phiếu phải do người khác người lập duyệt
-      if (status === 'APPROVED' && replacement.requestedBy.id === ctx.user.id) {
-        throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
-      }
+      assertDecidable(replacement, status, ctx.user.id);
 
       let readingCleared = false;
       if (status === 'APPROVED') {
@@ -169,12 +168,7 @@ export class MeterReplacementsService {
         readingCleared = deleted.length > 0;
       }
 
-      await manager.query(
-        `update public.meter_replacements
-            set status = $2, decided_by = $3, decided_at = now(), decision_note = $4
-          where id = $1`,
-        [id, status, ctx.user.id, note],
-      );
+      await saveDecision(manager, 'meter_replacements', id, status, ctx.user.id, note);
       await this.auditLogsService.log(manager, ctx, {
         action: status === 'APPROVED' ? 'METER_REPLACEMENT_APPROVED' : 'METER_REPLACEMENT_REJECTED',
         entityType: 'METER_REPLACEMENT',
@@ -183,19 +177,14 @@ export class MeterReplacementsService {
         before: { status: 'PENDING' },
         after: { status, note, ...(status === 'APPROVED' && { readingCleared }) },
       });
-      if (replacement.requestedBy.id !== ctx.user.id) {
-        await this.notificationsService.create(manager, {
-          userId: replacement.requestedBy.id,
-          ...decisionNotification(
-            `Phiếu thay công tơ ${METER_LABELS[replacement.meterType].toLowerCase()} phòng ${replacement.roomCode}`,
-            status === 'APPROVED',
-            ctx.user.fullName,
-            note,
-          ),
-          relatedType: 'METER_REPLACEMENT',
-          relatedId: id,
-        });
-      }
+      await notifyDecision(this.notificationsService, manager, ctx, {
+        requesterId: replacement.requestedBy.id,
+        subject: `Phiếu thay công tơ ${METER_LABELS[replacement.meterType].toLowerCase()} phòng ${replacement.roomCode}`,
+        approved: status === 'APPROVED',
+        note,
+        relatedType: 'METER_REPLACEMENT',
+        relatedId: id,
+      });
       return { replacement: await this.findOne(manager, id), readingCleared };
     });
   }

@@ -2,25 +2,34 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
+import {
+  ApprovalColumns,
+  assertDecidable,
+  assertWithdrawable,
+  DecisionStatus,
+  saveDecision,
+  saveWithdrawal,
+  toApprovalInfo,
+} from 'src/common/approval/approval-request';
 import { DetailCode } from 'src/common/constants/error-codes';
 import { RequestContext } from 'src/common/decorators/request-context.decorator';
 import { lockRow, selectOne, selectRows, WhereBuilder } from 'src/common/database/query.util';
 import { ApproveDto, ReasonDto, RejectDto } from 'src/common/dto/decision.dto';
 import { Paginated } from 'src/common/dto/paginated.dto';
 import { AppException } from 'src/common/exceptions/app.exception';
-import { toVnDateTime, vnToday } from 'src/common/utils/date.util';
+import { vnToday } from 'src/common/utils/date.util';
 import { buildOrderBy } from 'src/common/utils/sort.util';
 import { formatMoney } from 'src/common/utils/text.util';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow } from 'src/invoices/invoice-view';
-import { APPROVER_ROLES, decisionNotification } from 'src/notifications/approval-notification';
+import { APPROVER_ROLES, notifyDecision } from 'src/notifications/approval-notification';
 import { NotificationType } from 'src/notifications/enums/notification-type.enum';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { CreatePaymentDto, FindCancellationRequestsDto, FindPaymentsDto, INVALID_PAYMENT } from './dto/payment.dto';
 import { loadReceipt, PAYMENT_SELECT, PaymentRow, toPayment } from './payment-view';
 import { nextReceiptNumber } from './receipt-number';
 
-type CancellationRow = {
+type CancellationRow = ApprovalColumns & {
   id: string;
   payment_id: string;
   receipt_number: string;
@@ -28,13 +37,6 @@ type CancellationRow = {
   amount: number;
   reason: string;
   status: string;
-  requested_by: string;
-  requested_by_name: string;
-  requested_at: Date;
-  decided_by: string | null;
-  decided_by_name: string | null;
-  decided_at: Date | null;
-  decision_note: string | null;
   total?: number;
 };
 
@@ -261,13 +263,9 @@ export class PaymentsService {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'payment_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const request = await this.findCancellation(manager, id);
-      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      if (request.requestedBy.id !== ctx.user.id) throw new AppException('NOT_REQUESTER');
+      assertWithdrawable(request, ctx.user.id);
 
-      await manager.query(
-        `update public.payment_cancellation_requests set status = 'WITHDRAWN', decided_by = $2, decided_at = now() where id = $1`,
-        [id, ctx.user.id],
-      );
+      await saveWithdrawal(manager, 'payment_cancellation_requests', id, ctx.user.id);
       await manager.query(`update public.payments set status = 'VALID' where id = $1`, [request.paymentId]);
       await this.auditLogsService.log(manager, ctx, {
         action: 'PAYMENT_CANCELLATION_WITHDRAWN',
@@ -281,21 +279,13 @@ export class PaymentsService {
     });
   }
 
-  private decideCancellation(id: string, status: 'APPROVED' | 'REJECTED', note: string | null, ctx: RequestContext) {
+  private decideCancellation(id: string, status: DecisionStatus, note: string | null, ctx: RequestContext) {
     return this.dataSource.transaction(async (manager) => {
       if (!(await lockRow(manager, 'payment_cancellation_requests', id))) throw new AppException('RESOURCE_NOT_FOUND');
       const request = await this.findCancellation(manager, id);
-      if (request.status !== 'PENDING') throw new AppException('REQUEST_ALREADY_PROCESSED');
-      if (status === 'APPROVED' && request.requestedBy.id === ctx.user.id) {
-        throw new AppException('SELF_APPROVAL_NOT_ALLOWED');
-      }
+      assertDecidable(request, status, ctx.user.id);
 
-      await manager.query(
-        `update public.payment_cancellation_requests
-            set status = $2, decided_by = $3, decided_at = now(), decision_note = $4
-          where id = $1`,
-        [id, status, ctx.user.id, note],
-      );
+      await saveDecision(manager, 'payment_cancellation_requests', id, status, ctx.user.id, note);
       if (status === 'APPROVED') {
         await manager.query(
           `update public.payments set status = 'CANCELLED', cancelled_at = now(), cancel_reason = $2 where id = $1`,
@@ -313,14 +303,14 @@ export class PaymentsService {
         before: { status: 'PENDING_CANCELLATION' },
         after: { status: status === 'APPROVED' ? 'CANCELLED' : 'VALID', note },
       });
-      if (request.requestedBy.id !== ctx.user.id) {
-        await this.notificationsService.create(manager, {
-          userId: request.requestedBy.id,
-          ...decisionNotification(`Yêu cầu hủy phiếu thu ${request.receiptNumber}`, status === 'APPROVED', ctx.user.fullName, note),
-          relatedType: 'PAYMENT_CANCELLATION',
-          relatedId: id,
-        });
-      }
+      await notifyDecision(this.notificationsService, manager, ctx, {
+        requesterId: request.requestedBy.id,
+        subject: `Yêu cầu hủy phiếu thu ${request.receiptNumber}`,
+        approved: status === 'APPROVED',
+        note,
+        relatedType: 'PAYMENT_CANCELLATION',
+        relatedId: id,
+      });
       return this.findCancellation(manager, id);
     });
   }
@@ -347,10 +337,6 @@ function toCancellation(r: CancellationRow) {
     amount: r.amount,
     reason: r.reason,
     status: r.status,
-    requestedBy: { id: r.requested_by, fullName: r.requested_by_name },
-    requestedAt: toVnDateTime(r.requested_at),
-    decidedBy: r.decided_by ? { id: r.decided_by, fullName: r.decided_by_name } : null,
-    decidedAt: toVnDateTime(r.decided_at),
-    decisionNote: r.decision_note,
+    ...toApprovalInfo(r),
   };
 }
