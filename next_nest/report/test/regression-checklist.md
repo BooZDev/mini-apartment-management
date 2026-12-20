@@ -22,6 +22,7 @@ Chỉ chạy trên CSDL thử (`pnpm db:test` trong `apis/`), không chạy trê
 | 5 | Kiểm tra kiểu mã giao diện | `pnpm exec tsc --noEmit` | `client/` | Không có lỗi |
 | 6 | Quy ước mã giao diện | `pnpm lint` | `client/` | Không có lỗi |
 | 7 | Build giao diện | `pnpm build` (không chạy cùng lúc với `pnpm dev`) | `client/` | Build thành công |
+| 8 | Khởi động thử bản build | `pnpm start`, chạy ngay sau dòng 7; kiểm tra xong nhấn Ctrl+C để dừng | `client/` | Không báo lỗi (bỏ qua cảnh báo về `standalone`); mở `http://localhost:3000/login` thấy trang đăng nhập |
 
 ## 2. Kiểm tra trên giao diện
 
