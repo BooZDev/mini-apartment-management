@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { AuditLogsService } from 'src/audit-logs/audit-logs.service';
 import { rentSegments, segmentCycles } from 'src/billing/rent-cycle';
-import { RentCycleService } from 'src/billing/rent-cycle.service';
+import { CycleContract, RentCycleService } from 'src/billing/rent-cycle.service';
 import { Role } from 'src/auth/enums/role.enum';
 import { CurrentUser } from 'src/auth/types/current-user';
 import { DetailCode } from 'src/common/constants/error-codes';
@@ -24,6 +24,7 @@ import { UserRole } from 'src/entities/user-role.entity';
 import { User } from 'src/entities/user.entity';
 import { IdempotencyService } from 'src/idempotency/idempotency.service';
 import { INVOICE_SELECT, InvoiceRow, toInvoiceSummary } from 'src/invoices/invoice-view';
+import { OccupantBaseDto } from 'src/occupants/dto/occupant-input.dto';
 import {
   findOccupantsOfContracts,
   OccupantVisibility,
@@ -241,125 +242,22 @@ export class ContractsService {
         }),
       },
       async (manager: EntityManager) => {
-        // Khóa phòng: hai QL nhập cùng lúc thì chỉ một người thành công
-        if (!(await lockRow(manager, 'rooms', dto.roomId))) throw new AppException('RESOURCE_NOT_FOUND');
-        const room = await selectOne<{ code: string; is_under_maintenance: boolean }>(
+        const room = await this.lockRoomToRent(manager, dto);
+        const tenantUserId = await this.createTenantAccount(manager, dto, passwordHash, ctx.user.id);
+        const contractId = await this.insertContract(manager, dto, tenantUserId, ctx.user.id);
+        await this.logCreated(manager, ctx, contractId, room.code, dto);
+        const rentCycleInvoice = await this.issueFirstRentCycle(
           manager,
-          `select code, is_under_maintenance from public.rooms where id = $1`,
-          [dto.roomId],
-        );
-        if (room?.is_under_maintenance) throw new AppException('ROOM_UNDER_MAINTENANCE');
-        await this.assertNoOverlap(manager, dto.roomId, dto.startDate, dto.endDate);
-        await this.assertInitialReadings(manager, dto.initialReadings);
-        await this.assertServices(manager, dto.services ?? [], 'services');
-
-        // Tài khoản mới vai trò TENANT, kể cả người từng thuê trước đây
-        const { identifiers: userIds } = await manager.getRepository(User).insert({
-          username: dto.tenantUsername,
-          passwordHash,
-          fullName: dto.primaryTenant.fullName,
-          phone: dto.primaryTenant.phone ?? null,
-          email: dto.primaryTenant.email ?? null,
-          mustChangePassword: true,
-        });
-        const tenantUserId = userIds[0].id as string;
-        await manager.getRepository(UserRole).insert({
-          userId: tenantUserId,
-          role: Role.TENANT,
-          assignedBy: ctx.user.id,
-        });
-
-        const occupantRepo = manager.getRepository(Occupant);
-        const { identifiers: primaryIds } = await occupantRepo.insert(
-          OccupantsService.toEntity(dto.primaryTenant, tenantUserId),
-        );
-        const primaryOccupantId = primaryIds[0].id as string;
-
-        const { identifiers: contractIds } = await manager.getRepository(Contract).insert({
-          roomId: dto.roomId,
-          contractNumber: dto.contractNumber ?? null,
-          signedOn: dto.signedOn,
-          primaryOccupantId,
-          tenantUserId,
-          startDate: dto.startDate,
-          endDate: dto.endDate,
-          monthlyRent: dto.monthlyRent,
-          rentCycleMonths: dto.rentCycleMonths ?? 1,
-          deposit: dto.deposit,
-          ...readingColumns(dto.initialReadings),
-          note: dto.note ?? null,
-          createdBy: ctx.user.id,
-        });
-        const contractId = contractIds[0].id as string;
-
-        const stayRepo = manager.getRepository(ContractOccupant);
-        await stayRepo.insert({
-          contractId,
-          occupantId: primaryOccupantId,
-          isPrimary: true,
-          moveInDate: dto.startDate,
-        });
-        for (const person of dto.additionalOccupants ?? []) {
-          const { identifiers } = await occupantRepo.insert(OccupantsService.toEntity(person));
-          await stayRepo.insert({
-            contractId,
-            occupantId: identifiers[0].id as string,
-            isPrimary: false,
-            relationshipToPrimary: person.relationshipToPrimary,
-            moveInDate: dto.startDate,
-          });
-        }
-
-        // Dịch vụ đăng ký từ kỳ chứa ngày bắt đầu
-        await this.insertServices(manager, contractId, dto.services ?? [], periodOf(dto.startDate));
-
-        await this.auditLogsService.log(manager, ctx, {
-          action: 'CONTRACT_CREATED',
-          entityType: 'CONTRACT',
-          entityId: contractId,
-          summary: `Nhập hợp đồng phòng ${room?.code}: ${toVnDate(dto.startDate)} đến ${toVnDate(dto.endDate)}`,
-          after: {
-            roomCode: room?.code,
-            contractNumber: dto.contractNumber ?? null,
-            startDate: dto.startDate,
-            endDate: dto.endDate,
-            monthlyRent: dto.monthlyRent,
-            rentCycleMonths: dto.rentCycleMonths ?? 1,
-            deposit: dto.deposit,
-            tenantUsername: dto.tenantUsername,
-            occupantCount: 1 + (dto.additionalOccupants?.length ?? 0),
+          {
+            id: contractId,
+            room_id: dto.roomId,
+            room_code: room.code,
+            primary_name: dto.primaryTenant.fullName,
+            tenant_user_id: tenantUserId,
           },
-        });
-
-        // Chu kỳ từ 2 tháng: lập hóa đơn tiền phòng của chu kỳ đầu chưa kết thúc tại ngày nhập
-        let rentCycleInvoice: ReturnType<typeof toInvoiceSummary> | null = null;
-        const rentCycleMonths = dto.rentCycleMonths ?? 1;
-        if (rentCycleMonths >= 2) {
-          const [segment] = rentSegments(
-            { startDate: dto.startDate, endDate: dto.endDate, monthlyRent: dto.monthlyRent, rentCycleMonths },
-            [],
-          );
-          const today = vnToday();
-          const cycle = segmentCycles(segment).find((c) => c.to >= today);
-          const issued = cycle
-            ? await this.rentCycles.issueCycle(
-                manager,
-                {
-                  id: contractId,
-                  room_id: dto.roomId,
-                  room_code: room?.code ?? '',
-                  primary_name: dto.primaryTenant.fullName,
-                  tenant_user_id: tenantUserId,
-                },
-                cycle,
-                ctx,
-              )
-            : null;
-          if (issued) {
-            const row = await selectOne<InvoiceRow>(manager, `${INVOICE_SELECT} where i.id = $2`, [today, issued.id]);
-            rentCycleInvoice = row ? toInvoiceSummary(row) : null;
-          }
-        }
+          dto,
+          ctx,
+        );
 
         return {
           contract: await this.findView(manager, contractId, 'FULL'),
@@ -537,6 +435,138 @@ export class ContractsService {
 
       return this.findView(manager, id, 'FULL');
     });
+  }
+
+  // Khóa phòng: hai QL nhập cùng lúc thì chỉ một người thành công
+  private async lockRoomToRent(manager: EntityManager, dto: CreateContractDto) {
+    const room = (await lockRow(manager, 'rooms', dto.roomId))
+      ? await selectOne<{ code: string; is_under_maintenance: boolean }>(
+          manager,
+          `select code, is_under_maintenance from public.rooms where id = $1`,
+          [dto.roomId],
+        )
+      : null;
+    if (!room) throw new AppException('RESOURCE_NOT_FOUND');
+    if (room.is_under_maintenance) throw new AppException('ROOM_UNDER_MAINTENANCE');
+    await this.assertNoOverlap(manager, dto.roomId, dto.startDate, dto.endDate);
+    await this.assertInitialReadings(manager, dto.initialReadings);
+    await this.assertServices(manager, dto.services ?? [], 'services');
+    return room;
+  }
+
+  // Tài khoản mới vai trò TENANT, kể cả người từng thuê trước đây
+  private async createTenantAccount(
+    manager: EntityManager,
+    dto: CreateContractDto,
+    passwordHash: string,
+    createdBy: string,
+  ) {
+    const { identifiers } = await manager.getRepository(User).insert({
+      username: dto.tenantUsername,
+      passwordHash,
+      fullName: dto.primaryTenant.fullName,
+      phone: dto.primaryTenant.phone ?? null,
+      email: dto.primaryTenant.email ?? null,
+      mustChangePassword: true,
+    });
+    const userId = identifiers[0].id as string;
+    await manager.getRepository(UserRole).insert({ userId, role: Role.TENANT, assignedBy: createdBy });
+    return userId;
+  }
+
+  // Hợp đồng, người đứng tên, người ở cùng và dịch vụ đăng ký từ kỳ chứa ngày bắt đầu
+  private async insertContract(
+    manager: EntityManager,
+    dto: CreateContractDto,
+    tenantUserId: string,
+    createdBy: string,
+  ) {
+    const primaryOccupantId = await this.insertOccupant(manager, dto.primaryTenant, tenantUserId);
+    const { identifiers } = await manager.getRepository(Contract).insert({
+      roomId: dto.roomId,
+      contractNumber: dto.contractNumber ?? null,
+      signedOn: dto.signedOn,
+      primaryOccupantId,
+      tenantUserId,
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      monthlyRent: dto.monthlyRent,
+      rentCycleMonths: dto.rentCycleMonths ?? 1,
+      deposit: dto.deposit,
+      ...readingColumns(dto.initialReadings),
+      note: dto.note ?? null,
+      createdBy,
+    });
+    const contractId = identifiers[0].id as string;
+
+    const stayRepo = manager.getRepository(ContractOccupant);
+    const stay = { contractId, moveInDate: dto.startDate };
+    await stayRepo.insert({ ...stay, occupantId: primaryOccupantId, isPrimary: true });
+    for (const person of dto.additionalOccupants ?? []) {
+      await stayRepo.insert({
+        ...stay,
+        occupantId: await this.insertOccupant(manager, person),
+        isPrimary: false,
+        relationshipToPrimary: person.relationshipToPrimary,
+      });
+    }
+
+    await this.insertServices(manager, contractId, dto.services ?? [], periodOf(dto.startDate));
+    return contractId;
+  }
+
+  private async insertOccupant(manager: EntityManager, person: OccupantBaseDto, userId: string | null = null) {
+    const { identifiers } = await manager
+      .getRepository(Occupant)
+      .insert(OccupantsService.toEntity(person, userId));
+    return identifiers[0].id as string;
+  }
+
+  private async logCreated(
+    manager: EntityManager,
+    ctx: RequestContext,
+    contractId: string,
+    roomCode: string,
+    dto: CreateContractDto,
+  ) {
+    await this.auditLogsService.log(manager, ctx, {
+      action: 'CONTRACT_CREATED',
+      entityType: 'CONTRACT',
+      entityId: contractId,
+      summary: `Nhập hợp đồng phòng ${roomCode}: ${toVnDate(dto.startDate)} đến ${toVnDate(dto.endDate)}`,
+      after: {
+        roomCode,
+        contractNumber: dto.contractNumber ?? null,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        monthlyRent: dto.monthlyRent,
+        rentCycleMonths: dto.rentCycleMonths ?? 1,
+        deposit: dto.deposit,
+        tenantUsername: dto.tenantUsername,
+        occupantCount: 1 + (dto.additionalOccupants?.length ?? 0),
+      },
+    });
+  }
+
+  // Chu kỳ từ 2 tháng: lập hóa đơn tiền phòng của chu kỳ đầu chưa kết thúc tại ngày nhập
+  private async issueFirstRentCycle(
+    manager: EntityManager,
+    contract: CycleContract,
+    dto: CreateContractDto,
+    ctx: RequestContext,
+  ) {
+    const { startDate, endDate, monthlyRent } = dto;
+    const rentCycleMonths = dto.rentCycleMonths ?? 1;
+    if (rentCycleMonths < 2) return null;
+
+    const [segment] = rentSegments({ startDate, endDate, monthlyRent, rentCycleMonths }, []);
+    const today = vnToday();
+    const cycle = segmentCycles(segment).find((c) => c.to >= today);
+    if (!cycle) return null;
+    const issued = await this.rentCycles.issueCycle(manager, contract, cycle, ctx);
+    if (!issued) return null;
+    const row = await selectOne<InvoiceRow>(manager, `${INVOICE_SELECT} where i.id = $2`, [today, issued.id]);
+    return row ? toInvoiceSummary(row) : null;
   }
 
   private async lockOpenContract(manager: EntityManager, id: string) {
