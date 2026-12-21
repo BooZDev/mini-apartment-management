@@ -113,7 +113,7 @@ Nhóm quyết định **bắt đầu với dữ liệu mới** [QĐ Q-39]; tài 
 | A-01 | Quy trình as-is ở mục 1.3 phản ánh đúng cách quản lý chung cư mini thủ công | Pain point có thể sai trọng tâm |
 | A-02 | Tên tòa và tên ứng dụng là ASHES | Chỉ ảnh hưởng tên gọi |
 | A-03 | Quy mô khoảng 20 phòng, dưới 50 người dùng đồng thời | Yêu cầu hiệu năng |
-| A-04 | Các câu Q-48…Q-60 dùng **mặc định tạm** cho tới khi nhóm quyết định trong sprint | Có thể phải sửa hóa đơn, thanh toán, hợp đồng |
+| A-04 | Các câu Q-48…Q-60 dùng **mặc định tạm** cho tới khi nhóm quyết định trong sprint; đã chốt toàn bộ ngày 01/12/2026 | Có thể phải sửa hóa đơn, thanh toán, hợp đồng |
 
 ---
 

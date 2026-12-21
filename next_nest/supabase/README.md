@@ -1,6 +1,6 @@
 # CSDL trên Supabase
 
-Lược đồ theo `report/db/db.md`: 29 bảng, PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
+Lược đồ theo `report/db/db.md`: 31 bảng (29 bảng nghiệp vụ, 2 bảng kỹ thuật), PostgreSQL 17. Mọi bảng bật RLS, không có policy; NestJS kết nối bằng vai trò `postgres`, không dùng Supabase Auth.
 
 | File | Nội dung |
 |---|---|
@@ -15,6 +15,9 @@ Lược đồ theo `report/db/db.md`: 29 bảng, PostgreSQL 17. Mọi bảng b�
 | `migrations/20261202200000_meter_replacements.sql` | Thay công tơ, công tơ quay vòng về 0 (Q-51): bảng `meter_replacements` (Quản lý lập, Chủ nhà duyệt), dòng chỉ số lưu bản chép phiếu đã duyệt, CK-09 và cột `consumption` tính theo hai công tơ (IR-15) |
 | `migrations/20261204100000_notification_email_captures.sql` | Email thông báo (US-34): bảng `notification_email_captures`, mỗi thông báo tối đa một thư, không cấp quyền đọc cho `anon`, `authenticated` |
 | `migrations/20261209100000_notification_email_delivery.sql` | Gửi thư qua Resend (US-34): cột `delivery_status` (`MOCK`, `PENDING`, `SENT`, `FAILED`), `attempts`, `provider_message_id`, `last_error`, `sent_at` của `notification_email_captures` |
+| `migrations/20261211100000_withdraw_pending_approvals.sql` | Rút lại phiếu còn chờ duyệt: trạng thái `WITHDRAWN` cho phiếu điều chỉnh, yêu cầu hủy thanh toán, phiếu thay công tơ, người đóng phiếu là chính người gửi; phiếu thay công tơ đã rút không còn giữ chỗ |
+| `migrations/20261211200000_refund_cancellations.sql` | Hủy phiếu hoàn tiền qua yêu cầu và duyệt: trạng thái phiếu hoàn (`VALID`, `PENDING_CANCELLATION`, `CANCELLED`), bảng `refund_cancellation_requests`; phiếu cấn trừ bị hủy thì thanh toán `CREDIT` đi kèm hủy theo |
+| `migrations/20261211300000_approval_notifications.sql` | Thông báo duyệt phiếu trong ứng dụng: loại `APPROVAL_REQUESTED` gửi người có quyền duyệt (trừ người gửi), `APPROVAL_DECIDED` gửi người gửi khi có kết quả; thư vẫn chỉ gửi người thuê |
 | `seed.sql` | Tài khoản mẫu cho môi trường phát triển (mật khẩu `ashes1234`); chỉ `db reset` chạy, `db push` không chạy. CSDL thật tạo quản trị viên đầu tiên bằng `pnpm admin:create` (xem `apis/README.md`) |
 
 Đẩy lên Supabase:
@@ -47,6 +50,7 @@ Trigger báo SQLSTATE `P0001`, `message` là mã lỗi API dùng nguyên; riêng
 | `payment_cancellation_requests_pending_uk` | `CANCELLATION_ALREADY_PENDING` |
 | `expense_categories_name_uk` | `CATEGORY_NAME_TAKEN` |
 | `meter_replacements_active_uk` | `METER_REPLACEMENT_EXISTS` |
+| `refund_cancellation_requests_pending_uk` | `REFUND_CANCELLATION_ALREADY_PENDING` |
 | CHECK khác | `VALIDATION_ERROR` |
 
 Các quy tắc CSDL không tự kiểm tra (người đứng tên không rời đi khi hợp đồng còn hiệu lực, người thuê chỉ đọc 30 ngày, chỉ số cũ của kỳ, tính dòng hóa đơn và thanh lý) do `apis` làm trong cùng giao dịch.

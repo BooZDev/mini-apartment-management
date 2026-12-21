@@ -1,13 +1,13 @@
 # apis: máy chủ NestJS
 
-NestJS 12, TypeORM, PostgreSQL trên Supabase (chỉ dùng CSDL, xác thực tự làm). Đặc tả: `report/api/API-Specification.md` (100 endpoint); lược đồ: `supabase/migrations`.
+NestJS 12, TypeORM, PostgreSQL trên Supabase (chỉ dùng CSDL, xác thực tự làm). Đặc tả: `report/api/API-Specification.md` (109 endpoint); lược đồ: `supabase/migrations`.
 
 ## Chạy
 
 ```bash
 pnpm install
 cp .env.example .env        # điền DATABASE_URL, JWT_SECRET
-pnpm start:dev              # http://localhost:3001/api/v1, Swagger: /server-api
+pnpm dev                    # http://localhost:3001/api/v1, Swagger: /server-api
 ```
 
 Chưa có Supabase thì chạy `pnpm db:test`: CSDL trong bộ nhớ, đủ migration và tài khoản mẫu (mật khẩu `ashes1234`), cổng 54329. Khi đó đặt `DATABASE_SSL=false`, `DATABASE_POOL_MAX=1`, `COOKIE_SECURE=false`.
@@ -47,7 +47,7 @@ pnpm admin:create --username quantri.chinh --full-name "Nguyễn Văn A"
 
 ```bash
 pnpm db:test      # cửa sổ 1: CSDL mới, dữ liệu mất khi tắt
-pnpm start:dev    # cửa sổ 2
+pnpm dev          # cửa sổ 2
 pnpm db:demo      # cửa sổ 3: khoảng 15 giây; API khác địa chỉ thì thêm địa chỉ, ví dụ pnpm db:demo http://localhost:3101
 ```
 
@@ -105,7 +105,7 @@ src/
 ## Bảo mật
 
 - Access token 15 phút và refresh token xoay vòng, đều trong cookie `HttpOnly`, `SameSite=Lax`, `Secure`; token cũ bị dùng lại thì hủy phiên.
-- bcrypt cost 12; sai 5 lần trong 15 phút với cùng tên đăng nhập từ cùng IP thì chặn IP đó; giới hạn yêu cầu theo IP.
+- bcrypt cost 12; sai 5 lần trong 15 phút với cùng tên đăng nhập từ cùng IP thì tạm chặn tên đăng nhập đó trên IP đó 15 phút; giới hạn yêu cầu theo IP.
 - Mặc định mọi route cần đăng nhập; vai trò đọc lại từ CSDL ở mỗi yêu cầu; người thuê chỉ thấy dữ liệu hợp đồng của mình.
 - Kiểm tra `Origin` khi ghi dữ liệu; trường lạ bị từ chối; SQL dùng tham số ràng buộc.
 - Thao tác tiền trong một giao dịch, khóa dòng trước khi kiểm tra; số còn nợ do CSDL tính; chống gửi lặp bằng `Idempotency-Key`.

@@ -97,7 +97,7 @@ erDiagram
 | I-03 | Thời gian các hợp đồng của một phòng không giao nhau (mỗi thời điểm tối đa một hợp đồng hiệu lực) | BR-11 | CSDL và nghiệp vụ |
 | I-04 | Ngày kết thúc hợp đồng sau ngày bắt đầu | AC-07-03 | Nghiệp vụ |
 | I-05 | Mỗi (phòng, kỳ) tối đa một hóa đơn | AC-15-05 | CSDL |
-| I-06 | Chỉ số mới không nhỏ hơn chỉ số cũ (mặc định tạm) | Q-51 | Nghiệp vụ |
+| I-06 | Chỉ số mới không nhỏ hơn chỉ số cũ, trừ khi có phiếu thay công tơ đã duyệt | Q-51 | Nghiệp vụ |
 | I-07 | Tổng thanh toán hợp lệ không vượt (tổng hóa đơn + điều chỉnh đã duyệt) | BR-33, Q-57 | Nghiệp vụ, **trong giao dịch** |
 | I-08 | Ngày thanh toán không sau hôm nay (giờ Việt Nam) | BR-30 | Nghiệp vụ |
 | I-09 | Dòng hóa đơn giữ giá trị đã chụp, không tham chiếu ngược để tính lại | BR-19 | Thiết kế dữ liệu |
@@ -130,11 +130,11 @@ erDiagram
 | Dữ liệu | Mức nhạy cảm | QT | CN | QL | KT | NT |
 |---|---|---|---|---|---|---|
 | Mật khẩu | Rất cao | Không ai đọc được | | | | |
-| CCCD, ngày sinh, quê quán | Cao | Không | Không | ✔ | Không | Chỉ của mình |
-| Họ tên, SĐT người ở | Trung bình | Không | Tổng hợp | ✔ | Tên + phòng | Họ tên người cùng phòng |
-| Hóa đơn, thanh toán | Trung bình | Không | ✔ | ✔ | ✔ | Chỉ phòng mình |
-| Doanh thu, chi phí, lợi nhuận | Trung bình | Không | ✔ | Không | ✔ (thu chi) | Không |
-| Nhật ký | Trung bình | Không | ✔ | Không | Không | Không |
+| CCCD, ngày sinh, quê quán | Cao | Không | Không | Có | Không | Chỉ của mình |
+| Họ tên, SĐT người ở | Trung bình | Không | Tổng hợp | Có | Tên + phòng | Họ tên người cùng phòng |
+| Hóa đơn, thanh toán | Trung bình | Không | Có | Có | Có | Chỉ phòng mình |
+| Doanh thu, chi phí, lợi nhuận | Trung bình | Không | Có | Không | Có (thu chi) | Không |
+| Nhật ký | Trung bình | Không | Có | Không | Không | Không |
 
 Căn cứ: BR-07…BR-09, BR-36. Ô "Không" nghĩa là không có quyền.
 

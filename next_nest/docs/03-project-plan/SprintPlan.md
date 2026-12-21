@@ -1,6 +1,6 @@
 # Kế hoạch sprint: Phần mềm quản lý chung cư mini cho thuê
 
-> Phiên bản **v0.7, 14/12/2026**: thêm CI GitHub Actions; cập nhật đối chiếu điều kiện hoàn thành bản đầu (mục 6.5). Bản v0.5, 11/12/2026: cập nhật kết quả Sprint 3 đến ngày chốt mã (mục 6.5) và các quyết định Q-61…Q-63. Bản v0.4, 01/12/2026: đóng Sprint 2 theo kết quả thật; lập kế hoạch Sprint 3 để **hoàn thành bản đầu trước 14/12/2026**: cam kết 31 story Must, Should; 3 story Could làm nếu còn thời gian (US-35 đến US-37 để phiên bản sau). Trình bày ngày 15/12; tuần 14/12 đến 20/12 chỉ để dự phòng, trình bày và nộp.
+> Phiên bản **v0.8, 21/12/2026**: ghi nhận đã khóa push thẳng vào dev, main. Bản v0.7, 14/12/2026: thêm CI GitHub Actions; cập nhật đối chiếu điều kiện hoàn thành bản đầu (mục 6.5). Bản v0.5, 11/12/2026: cập nhật kết quả Sprint 3 đến ngày chốt mã (mục 6.5) và các quyết định Q-61…Q-63. Bản v0.4, 01/12/2026: đóng Sprint 2 theo kết quả thật; lập kế hoạch Sprint 3 để **hoàn thành bản đầu trước 14/12/2026**: cam kết 31 story Must, Should; 3 story Could làm nếu còn thời gian (US-35 đến US-37 để phiên bản sau). Trình bày ngày 15/12; tuần 14/12 đến 20/12 chỉ để dự phòng, trình bày và nộp.
 > File Excel `AgileProjectPlan.xlsx` đã cập nhật cùng nội dung: trạng thái Sprint 2, 4 story làm thêm, 34 việc của Sprint 3, biểu đồ Gantt đến 13/12.
 
 ## 1. Thông tin đầu vào
@@ -199,7 +199,7 @@ Chốt ở buổi Planning, ghi quyết định vào cột cuối. Câu nghiệp
 | K1 | Phạm vi cam kết | Cam kết đủ 89 SP; hoặc chỉ Must, Should (77 SP), còn Could (US-21, 28, 34) để nếu kịp | Cam kết 77 SP: 6 story Must (30 SP) và 13 story Should (47 SP). 3 story Could (US-21, US-28, US-34) làm nếu còn thời gian |
 | K2 | Nơi triển khai | Dự án Supabase dùng cho bản triển khai; nơi chạy NestJS và Next.js; ai tạo và giữ tài khoản các dịch vụ này | CSDL trên Supabase; NestJS chạy trên Railway; Next.js chạy trên Vercel. PM tạo và giữ tài khoản các dịch vụ |
 | K3 | Gửi email cho US-34 | Khi phát triển dùng mock; khi demo dùng dịch vụ email sandbox hay chỉ demo bằng mock | Gửi bằng Resend; khi phát triển và kiểm thử tự động dùng mock, không gửi email thật |
-| K4 | CI và quy tắc gộp | CI chạy khi có pull request vào dev, main; pull request cần mấy người duyệt, ai duyệt; ai gộp vào dev, mấy lần mỗi tuần | CI GitHub Actions chạy cho mọi PR và push vào dev, main: lint, tsc, unit test, build, e2e trên CSDL thử. PM duyệt mọi PR. Người viết tự gộp vào dev khi đã được duyệt và CI xanh; PM gộp dev vào main trước các mốc 05/12, 08/12 và lúc chốt mã 11/12. Gộp bằng merge commit để giữ commit của từng người; khóa push thẳng vào dev và main. **Hiện trạng**: CI GitHub Actions (`.github/workflows/ci.yml`) chạy lint, tsc, unit test, build, e2e cho mọi PR và push vào dev, main; chưa khóa push thẳng vào dev, main |
+| K4 | CI và quy tắc gộp | CI chạy khi có pull request vào dev, main; pull request cần mấy người duyệt, ai duyệt; ai gộp vào dev, mấy lần mỗi tuần | CI GitHub Actions chạy cho mọi PR và push vào dev, main: lint, tsc, unit test, build, e2e trên CSDL thử. PM duyệt mọi PR. Người viết tự gộp vào dev khi đã được duyệt và CI xanh; PM gộp dev vào main trước các mốc 05/12, 08/12 và lúc chốt mã 11/12. Gộp bằng merge commit để giữ commit của từng người; khóa push thẳng vào dev và main. **Hiện trạng**: CI GitHub Actions (`.github/workflows/ci.yml`) chạy lint, tsc, unit test, build, e2e cho mọi PR và push vào dev, main; đã khóa push thẳng vào dev, main: mọi thay đổi phải qua pull request, chỉ gộp bằng merge commit, không xóa nhánh, không force push |
 | K5 | Thiết kế các màn chưa có | Thanh toán, công nợ, doanh thu, khoản chi, báo cáo, thông báo, nhật ký, yêu cầu sửa chữa, gia hạn hợp đồng chưa có bản thiết kế: phác trước, hay làm thẳng bằng bộ thành phần đang dùng | Người nhận story tự quyết: phác trước hoặc làm thẳng bằng bộ thành phần đang dùng |
 | K6 | Kiểm thử | Ai viết test case cho từng story; người kiểm thử phải khác người làm story | Chốt trong buổi họp phân công |
 | K7 | Lịch họp | Giờ, kênh Daily Scrum; giờ họp các mốc 05/12, 08/12, 13/12 | Đồng ý các mốc 05/12, 08/12, 13/12; giờ và kênh Daily Scrum thống nhất trong nhóm |
@@ -308,13 +308,13 @@ API của 20/22 story đã có và đã qua e2e, việc còn lại là giao di�
 |---|---|---|
 | 1 | 31 story Must, Should đạt AC, chạy trên bản triển khai | Đạt; thêm 3 story Could |
 | 2 | CI chạy qua trên nhánh main | Đạt: CI GitHub Actions xanh trên nhánh main |
-| 3 | Danh sách lỗi, checklist kiểm thử hồi quy | Đạt: `report/test/bug-report.md` (15 lỗi, đã sửa hết), `report/test/regression-checklist.md` |
+| 3 | Danh sách lỗi, checklist kiểm thử hồi quy | Đạt: `report/test/bug-report.md` (17 lỗi, đã sửa hết), `report/test/regression-checklist.md` |
 | 4 | Báo cáo có phần cài đặt, kiểm thử; hướng dẫn sử dụng, cài đặt và triển khai | Đạt (báo cáo chương 4, 5, phụ lục A, B) |
 | 5 | Đường dẫn demo kèm tài khoản mẫu cho từng vai trò | Đạt: https://ashes.eladevz.site, tài khoản demo cho 5 vai trò ghi trong checklist |
 | 6 | Slide trình bày và video demo | Đạt: slide `report/slides/bao-cao-ashes.pdf`; video demo (đường dẫn trong checklist) |
-| 7 | File Excel kế hoạch dự án cập nhật số liệu cuối | Đạt: 60/61 việc Complete; việc còn Overdue gồm khóa push thẳng và `pg_dump` hằng ngày |
+| 7 | File Excel kế hoạch dự án cập nhật số liệu cuối | Đạt: 60/61 việc Complete; việc còn Overdue là sao lưu `pg_dump` hằng ngày, khóa push thẳng đã làm sau khi đóng sprint |
 
-**Chưa làm so với kế hoạch**: khóa push thẳng vào dev, main (K4); sao lưu `pg_dump` hằng ngày. Sprint Review, Retrospective diễn ra ngày 13/12.
+**Chưa làm so với kế hoạch**: sao lưu `pg_dump` hằng ngày. Khóa push thẳng vào dev, main (K4) làm sau khi đóng sprint. Sprint Review, Retrospective diễn ra ngày 13/12.
 
 ---
 
