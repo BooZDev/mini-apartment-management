@@ -163,7 +163,7 @@
 
 | Nhóm giao diện | QT | CN | QL | KT | NT |
 |---|---|---|---|---|---|
-| IF-01 Xác thực | ✔ | ✔ | ✔ | ✔ | ✔ |
+| IF-01 Xác thực | Có | Có | Có | Có | Có |
 | IF-02 Tài khoản nhân viên | Ghi | Không | Đặt lại mật khẩu | Không | Chỉ của mình |
 | IF-03 Phòng | Không | Đọc | Ghi | Đọc | Không |
 | IF-04 Hợp đồng | Không | Đọc | Ghi | Đọc | Đọc (của mình) |
@@ -173,7 +173,7 @@
 | IF-08 Hóa đơn | Không | Đọc | Ghi (lập, phát hành) | Lên lịch kỳ thu; đọc | Đọc (phòng mình) |
 | IF-09 Điều chỉnh | Không | Đọc, duyệt | Duyệt | Lập phiếu | Không |
 | IF-10 Thanh toán | Không | Đọc, duyệt hủy | Duyệt hủy | Ghi, yêu cầu hủy | Đọc (phòng mình) |
-| IF-11 Báo cáo, thu chi | Không | ✔ | Lấp đầy, tìm kiếm | Công nợ, khoản chi | Không |
+| IF-11 Báo cáo, thu chi | Không | Có | Lấp đầy, tìm kiếm | Công nợ, khoản chi | Không |
 | IF-12 Yêu cầu | Không | Không | Xử lý | Không | Gửi, theo dõi |
 | IF-13 Nhật ký | Không | Đọc | Không | Không | Không |
 
@@ -200,7 +200,7 @@
 |---|---|---|---|---|
 | Supabase (PostgreSQL) | Lưu trữ toàn bộ dữ liệu | **Có** | [QĐ Q-43], chốt 10/11/2026 | Điểm lỗi đơn; gói miễn phí không sao lưu tự động, tạm dừng sau 7 ngày ít hoạt động (R-10) |
 | Dịch vụ lưu trữ web, chạy ứng dụng | Triển khai Next.js (Vercel), NestJS (Railway) có HTTPS | **Có** | [QĐ Q-41] | Ứng dụng "ngủ" khi không dùng ở gói miễn phí |
-| Hệ thống CI | Chạy kiểm thử khi có pull request | **Có** (chưa làm, 11/12/2026) | [QĐ Q-41] | Thời gian chạy giới hạn; hiện kiểm thử chạy trên máy trước khi gộp nhánh |
+| Hệ thống CI | Chạy kiểm thử khi có pull request | **Có** (GitHub Actions, từ 14/12/2026) | [QĐ Q-41] | Thời gian chạy giới hạn; chạy lint, tsc, unit test, build, e2e cho mọi pull request và push vào `dev`, `main` |
 | Dịch vụ gửi email | Thông báo cho người thuê qua email (Resend); đặt lại mật khẩu không gửi qua email | Could (đã làm, US-34) | [QĐ Q-07, Q-30] | Thư vào hộp thư rác; giới hạn số thư |
 | File Excel | Xuất báo cáo, danh sách người ở | Could | [QĐ Q-34, Q-37] | Lộ dữ liệu khi file rời hệ thống (ghi nhật ký) |
 | Ngân hàng | Nhận chuyển khoản; KT xác nhận thủ công | Thủ công | [QĐ Q-23] | Chưa đối soát tự động (R-16) |
