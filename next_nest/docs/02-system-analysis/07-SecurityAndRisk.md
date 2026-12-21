@@ -97,14 +97,14 @@ flowchart LR
 | RK-07 | Tính sai hóa đơn: sai đơn giá hiệu lực, số người ở, chỉ số, làm tròn | 2 | 3 | 6 | Cao | Có bước xem trước; ví dụ tính tay P101 làm chuẩn; kiểm thử tự động cho quy tắc tính | AC-15-01…09, NFR-38 |
 | RK-08 | Ghi nhận thanh toán trùng hoặc vượt số nợ do thao tác đồng thời hoặc bấm hai lần | 2 | 3 | 6 | Cao | Kiểm tra số còn nợ trong giao dịch; chống gửi lặp | T-1, BR-33, NFR-07, NFR-10 |
 | RK-09 | Sửa hoặc xóa dữ liệu tiền không để lại dấu vết | 1 | 3 | 3 | TB | Không có chức năng sửa, xóa; điều chỉnh, hủy có duyệt; nhật ký | BR-25, BR-31, BR-36, NFR-09 |
-| RK-10 | Mặc định tạm của Q-48…Q-60 khác kỳ vọng khi demo, phải làm lại | 2 | 2 | 4 | TB | Chốt câu hỏi liên quan ở Planning của sprint làm story đó | R-06 |
+| RK-10 | Mặc định tạm của Q-48…Q-60 khác kỳ vọng khi demo, phải làm lại | 2 | 2 | 4 | TB | Chốt câu hỏi liên quan ở Planning của sprint làm story đó; đã chốt toàn bộ ngày 01/12/2026 | R-06 |
 | RK-11 | Người thuê bị tính quá hạn khi không nhận được thông báo | 1 | 2 | 2 | Thấp | Hóa đơn luôn xem được trên cổng; không có phí phạt ở phiên bản này | T-2 |
 
 ### 4.3. Dữ liệu và vận hành
 
 | ID | Rủi ro | XS | TĐ | Điểm | Mức | Giảm thiểu | Liên quan |
 |---|---|---|---|---|---|---|---|
-| RK-12 | Mất dữ liệu: không có sao lưu, hoặc sao lưu không khôi phục được | 1 | 3 | 3 | TB | Supabase gói miễn phí không sao lưu tự động: CI chạy `pg_dump` hằng ngày, lưu ngoài Supabase; chạy thử khôi phục trước khi nộp | NFR-12, NFR-13 |
+| RK-12 | Mất dữ liệu: không có sao lưu, hoặc sao lưu không khôi phục được | 1 | 3 | 3 | TB | Supabase gói miễn phí không sao lưu tự động: sao lưu bằng `pg_dump` ra ngoài Supabase trước các mốc quan trọng (tác vụ hằng ngày chưa làm); chạy thử khôi phục trước khi nộp | NFR-12, NFR-13 |
 | RK-13 | Dữ liệu mẫu thiếu hoặc không nhất quán, demo không chạy trọn luồng | 2 | 2 | 4 | TB | Bộ dữ liệu mẫu (20 phòng, 3 tháng) có người phụ trách, được kiểm tra theo luồng demo | [QĐ Q-39, Q-46] |
 | RK-14 | Sai múi giờ làm sai "hôm nay", hạn thanh toán, kỳ hóa đơn | 2 | 2 | 4 | TB | Quy ước giờ Việt Nam ở mọi nơi; test case quanh nửa đêm và ngày cuối tháng | BR-30, `04` mục 5 |
 
@@ -112,7 +112,7 @@ flowchart LR
 
 | ID | Rủi ro | XS | TĐ | Điểm | Mức | Giảm thiểu | Liên quan |
 |---|---|---|---|---|---|---|---|
-| RK-15 | Gói hosting miễn phí bị giới hạn: ứng dụng "ngủ", hết dung lượng, đổi chính sách, demo lỗi | 2 | 2 | 4 | TB | Supabase tạm dừng dự án sau 7 ngày ít hoạt động: tác vụ `pg_dump` hằng ngày giữ dự án hoạt động; khởi động ứng dụng trước giờ demo; có phương án chạy trên máy cá nhân | R-10 |
+| RK-15 | Gói hosting miễn phí bị giới hạn: ứng dụng "ngủ", hết dung lượng, đổi chính sách, demo lỗi | 2 | 2 | 4 | TB | Supabase tạm dừng dự án sau 7 ngày ít hoạt động: dùng thử ứng dụng thường xuyên để giữ dự án hoạt động (tác vụ `pg_dump` hằng ngày chưa làm); khởi động ứng dụng trước giờ demo; có phương án chạy trên máy cá nhân | R-10 |
 
 ### 4.5. Dự án
 
@@ -153,6 +153,6 @@ Rủi ro "chọn sai nền tảng" và "thiếu dữ liệu ban đầu" không c
 | Phân quyền | Kiểm tra vai trò ở máy chủ cho mọi endpoint; người thuê chỉ truy cập dữ liệu của hợp đồng mình (RK-01); chặn tự duyệt; chỉ người gửi rút lại được phiếu | |
 | Dữ liệu cá nhân | Lọc trường theo vai trò; ghi nhật ký xem, xuất; ẩn dữ liệu người đã rời đi sau 1 năm | |
 | Bí mật cấu hình | Đọc từ biến môi trường; API báo lỗi khi khởi động ở production nếu còn tài khoản dùng mật khẩu mẫu của dữ liệu thử | |
-| Vận hành | Bản triển khai Vercel, Railway, Supabase | **CI tự động** và **sao lưu tự động** ra ngoài Supabase chưa làm (RK-15) |
+| Vận hành | Bản triển khai Vercel, Railway, Supabase; CI GitHub Actions chạy lint, tsc, unit test, build, e2e cho mọi pull request; nhánh `dev`, `main` chỉ nhận thay đổi qua pull request | **Sao lưu tự động** ra ngoài Supabase chưa làm (RK-12, RK-15); CI chưa là điều kiện bắt buộc trước khi gộp |
 
 Lần rà soát bảo mật ngày 11/12/2026 cho phần rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu không phát hiện lỗ hổng mức cao hoặc trung bình; các lần rà trước ghi ở báo cáo dự án (`report/project-report/report.md`), mục 5.8.

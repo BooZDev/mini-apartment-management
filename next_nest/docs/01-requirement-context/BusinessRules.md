@@ -5,7 +5,7 @@
 | Trạng thái | Ý nghĩa |
 |---|---|
 | **Đã chốt** | Nhóm đã quyết định |
-| **Mặc định tạm** | Dùng cho MVP tới khi nhóm trả lời câu hỏi để sau (Q-48…Q-60) |
+| **Mặc định tạm** | Câu trả lời tạm cho câu hỏi để sau (Q-48…Q-60) trong lúc chờ nhóm quyết định; ngày 01/12/2026 nhóm đã chốt toàn bộ, không còn quy tắc nào ở trạng thái này |
 
 ---
 
@@ -77,14 +77,14 @@
 
 ---
 
-## 2. Quy tắc dùng mặc định tạm (chờ quyết định trong sprint)
+## 2. Quy tắc từ câu hỏi để sau (đã chốt)
 
-| Câu hỏi | Chủ đề | Mặc định tạm cho MVP | Ảnh hưởng |
+| Câu hỏi | Chủ đề | Quyết định | Ảnh hưởng |
 |---|---|---|---|
 | Q-51 | Chỉ số công tơ sai, thay công tơ | **Chặn** chỉ số mới nhỏ hơn chỉ số cũ khi không thay công tơ; chỉ sửa được khi hóa đơn chưa phát hành. Thay công tơ hoặc công tơ quay vòng về 0: Quản lý lập **phiếu thay công tơ**, Chủ nhà duyệt; hóa đơn tách dòng theo từng công tơ, cả khi thanh lý (chốt lại 02/12/2026); Quản lý rút lại được phiếu còn chờ duyệt (Q-61, 11/12/2026) | US-14 |
 | Q-54 | Loại khoản chi | Danh sách loại chi do Chủ nhà cấu hình | US-24 |
 | Q-55 | Trạng thái yêu cầu sửa chữa | Mới, Đang xử lý, Hoàn thành hoặc Từ chối | US-31 |
-| Q-56 | Đóng trước nhiều kỳ | Đã chốt 01/12/2026: thu tiền phòng theo **chu kỳ nhiều tháng** ghi trong hợp đồng (BR-26) | US-21 |
+| Q-56 | Đóng trước nhiều kỳ | Thu tiền phòng theo **chu kỳ nhiều tháng** ghi trong hợp đồng (BR-26) | US-21 |
 | Q-57 | Nộp thừa | **Chặn** nộp vượt số còn nợ | US-18 |
 | Q-58 | Mẫu hóa đơn, biên lai | Tối thiểu: mã, phòng, kỳ, từng khoản, tổng, đã trả, còn nợ | US-19 |
 | Q-59 | Cách tính doanh thu | Theo **tiền thực thu** trong tháng, không tính thanh toán đã hủy | US-23, US-25 |

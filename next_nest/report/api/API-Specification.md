@@ -111,7 +111,7 @@ Endpoint không có dữ liệu trả về dùng mã `204` và không có phần
 | Làm mới | Gặp `401 UNAUTHENTICATED` thì giao diện gọi AUTH-05 một lần rồi gửi lại yêu cầu; AUTH-05 cũng `401` thì về trang đăng nhập. Refresh token đổi sau mỗi lần dùng; token cũ bị dùng lại thì hủy cả phiên |
 | Hết hạn | 30 phút không hoạt động; tối đa 12 giờ kể từ khi đăng nhập. Đổi, đặt lại mật khẩu, khóa tài khoản thì phiên liên quan hết hiệu lực ngay |
 | Chống giả mạo yêu cầu từ trang khác | Với yêu cầu thay đổi dữ liệu (POST, PUT, PATCH, DELETE), máy chủ kiểm tra header `Origin` khớp địa chỉ của ứng dụng |
-| Đăng nhập sai | 5 lần sai liên tiếp trong 15 phút với cùng tên đăng nhập từ cùng một IP → tạm chặn IP đó 15 phút; chủ tài khoản ở máy khác vẫn đăng nhập được |
+| Đăng nhập sai | 5 lần sai liên tiếp trong 15 phút với cùng tên đăng nhập từ cùng một IP thì tạm chặn tên đăng nhập đó trên IP đó 15 phút; chủ tài khoản ở máy khác vẫn đăng nhập được |
 | Bắt buộc đổi mật khẩu | Khi `mustChangePassword = true`, chỉ gọi được AUTH-02 đến AUTH-05; endpoint khác trả `403 PASSWORD_CHANGE_REQUIRED` |
 
 **Vai trò**
@@ -129,16 +129,16 @@ Một tài khoản nhân viên có thể có **nhiều vai trò**; quyền là *
 **Người thuê sau khi hợp đồng kết thúc**: trong 30 ngày kể từ `endedOn`, tài khoản ở trạng thái `READ_ONLY`, đăng nhập và xem được dữ liệu của mình. Các thao tác ghi (TEN-07, USR-09) trả `403 TENANT_READ_ONLY`; vẫn đổi được mật khẩu và đánh dấu đã đọc thông báo. Hết 30 ngày, tài khoản thành `LOCKED`, phiên đang mở cũng hết hiệu lực. Trạng thái này tính khi đọc.
 
 **Hai lớp kiểm tra quyền** trên máy chủ cho mọi yêu cầu:
-1. **Theo vai trò**: cột *Vai trò* của từng endpoint. Không có vai trò phù hợp → `403 FORBIDDEN`.
-2. **Theo dữ liệu**: người thuê chỉ truy cập dữ liệu của **phòng có hợp đồng mình đứng tên**. Máy chủ xác định phòng từ phiên đăng nhập, **không** dùng mã phòng do giao diện gửi lên. Truy cập hóa đơn, thanh toán, yêu cầu không thuộc phòng mình → `404 RESOURCE_NOT_FOUND`, để không tiết lộ dữ liệu đó có tồn tại.
+1. **Theo vai trò**: cột *Vai trò* của từng endpoint. Không có vai trò phù hợp thì trả `403 FORBIDDEN`.
+2. **Theo dữ liệu**: người thuê chỉ truy cập dữ liệu của **phòng có hợp đồng mình đứng tên**. Máy chủ xác định phòng từ phiên đăng nhập, **không** dùng mã phòng do giao diện gửi lên. Truy cập hóa đơn, thanh toán, yêu cầu không thuộc phòng mình thì trả `404 RESOURCE_NOT_FOUND`, để không tiết lộ dữ liệu đó có tồn tại.
 
 **Lọc trường dữ liệu cá nhân**:
 
 | Trường của người ở | MANAGER | ACCOUNTANT | OWNER | TENANT |
 |---|---|---|---|---|
-| `fullName`, phòng | ✔ | ✔ | Chỉ số liệu tổng hợp | Họ tên người cùng phòng |
-| `phone`, `relationshipToPrimary`, ngày vào, ngày rời | ✔ | Không | Không | Không |
-| `idNumber`, `dateOfBirth`, `gender`, `hometown` | ✔, **chỉ** ở OCC-03 (có ghi nhật ký) | Không | Không | Không |
+| `fullName`, phòng | Có | Có | Chỉ số liệu tổng hợp | Họ tên người cùng phòng |
+| `phone`, `relationshipToPrimary`, ngày vào, ngày rời | Có | Không | Không | Không |
+| `idNumber`, `dateOfBirth`, `gender`, `hometown` | Có, **chỉ** ở OCC-03 (có ghi nhật ký) | Không | Không | Không |
 
 ### 2.7. Chống gửi lặp (idempotency)
 
@@ -798,9 +798,9 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 | `refundDue` | `(paidAmount - refundedAmount) - amountDue` nếu dương, ngược lại 0 |
 | `status` | `OVERPAID` nếu `refundDue > 0`; nếu không: `PAID` nếu `balance = 0`; nếu không: `OVERDUE` nếu hôm nay sau `dueDate`; nếu không: `PARTIALLY_PAID` nếu `paidAmount - refundedAmount > 0`; còn lại `UNPAID` |
 
-**Ví dụ**: `totalAmount` 3.978.000, một phiếu điều chỉnh -200.000 đã duyệt, chưa trả → `amountDue` 3.778.000, `balance` 3.778.000, `status` UNPAID.
+**Ví dụ**: `totalAmount` 3.978.000, một phiếu điều chỉnh -200.000 đã duyệt, chưa trả: `amountDue` 3.778.000, `balance` 3.778.000, `status` UNPAID.
 
-**Ví dụ** (trả thừa): hóa đơn 3.978.000 đã trả đủ; phát hiện thu thừa 150.000, phiếu điều chỉnh -150.000 được duyệt → `amountDue` 3.828.000, `balance` 0, `refundDue` 150.000, `status` OVERPAID. Kế toán trả lại 150.000 bằng REF-01 → `refundedAmount` 150.000, `refundDue` 0, `status` PAID.
+**Ví dụ** (trả thừa): hóa đơn 3.978.000 đã trả đủ; phát hiện thu thừa 150.000, phiếu điều chỉnh -150.000 được duyệt: `amountDue` 3.828.000, `balance` 0, `refundDue` 150.000, `status` OVERPAID. Kế toán trả lại 150.000 bằng REF-01: `refundedAmount` 150.000, `refundDue` 0, `status` PAID.
 
 ### 4.4. Hành động ghi nhật ký
 
@@ -851,9 +851,9 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 **Lỗi**: `INVALID_CREDENTIALS` (401), `ACCOUNT_LOCKED` (403), `TOO_MANY_LOGIN_ATTEMPTS` (429), `VALIDATION_ERROR` (400).
 
 **Quy tắc xử lý**
-1. Nếu tên đăng nhập đang bị tạm chặn với IP này → `429`, không kiểm tra mật khẩu.
-2. Tên đăng nhập không tồn tại **hoặc** mật khẩu sai → `401 INVALID_CREDENTIALS`, thông báo "Tài khoản hoặc mật khẩu không chính xác". Thời gian phản hồi của hai trường hợp như nhau. Tăng bộ đếm sai.
-3. Mật khẩu đúng nhưng tài khoản `LOCKED` → `403 ACCOUNT_LOCKED`. Chỉ báo lỗi này **sau khi** mật khẩu đúng, nên không lộ tên đăng nhập. Tài khoản người thuê có hợp đồng đã kết thúc quá 30 ngày cũng là `LOCKED`; chưa quá 30 ngày thì đăng nhập được ở chế độ `READ_ONLY`.
+1. Nếu tên đăng nhập đang bị tạm chặn với IP này thì trả `429`, không kiểm tra mật khẩu.
+2. Tên đăng nhập không tồn tại **hoặc** mật khẩu sai thì trả `401 INVALID_CREDENTIALS`, thông báo "Tài khoản hoặc mật khẩu không chính xác". Thời gian phản hồi của hai trường hợp như nhau. Tăng bộ đếm sai.
+3. Mật khẩu đúng nhưng tài khoản `LOCKED` thì trả `403 ACCOUNT_LOCKED`. Chỉ báo lỗi này **sau khi** mật khẩu đúng, nên không lộ tên đăng nhập. Tài khoản người thuê có hợp đồng đã kết thúc quá 30 ngày cũng là `LOCKED`; chưa quá 30 ngày thì đăng nhập được ở chế độ `READ_ONLY`.
 4. Thành công: xóa bộ đếm sai, tạo phiên mới (mỗi lần đăng nhập là một phiên), cập nhật `lastLoginAt`. `roles` chứa **mọi** vai trò của tài khoản. Giao diện dựa vào `roles` và `mustChangePassword` để điều hướng.
 
 #### AUTH-02 Đăng xuất
@@ -910,9 +910,9 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 
 **Quy tắc xử lý**
 1. Khóa dòng phiên; phiên chưa hủy, chưa hết hạn.
-2. Refresh token khớp token hiện tại của phiên, hoặc khớp token liền trước và vừa xoay vòng trong 15 giây (hai tab làm mới cùng lúc) → cấp token mới, token gửi lên hết hiệu lực.
-3. Không khớp → hủy cả phiên, trả `401`.
-4. Đọc lại tài khoản: bị khóa (kể cả người thuê hết 30 ngày chỉ đọc) → hủy phiên, trả `401`.
+2. Refresh token khớp token hiện tại của phiên, hoặc khớp token liền trước và vừa xoay vòng trong 15 giây (hai tab làm mới cùng lúc) thì cấp token mới, token gửi lên hết hiệu lực.
+3. Không khớp thì hủy cả phiên, trả `401`.
+4. Đọc lại tài khoản: bị khóa (kể cả người thuê hết 30 ngày chỉ đọc) thì hủy phiên, trả `401`.
 
 ### 5.2. Tài khoản
 
@@ -949,7 +949,7 @@ Các đại lượng dưới đây do CSDL tính lại mỗi khi thêm thanh to�
 
 **Lỗi**: `USERNAME_TAKEN` (409), `FORBIDDEN` (403), `VALIDATION_ERROR` (400).
 
-**Ví dụ**: gửi `roles` = `MANAGER`, `ACCOUNTANT` → tài khoản có cả hai vai trò.
+**Ví dụ**: gửi `roles` = `MANAGER`, `ACCOUNTANT` thì tài khoản có cả hai vai trò.
 
 #### USR-03 Chi tiết tài khoản
 
@@ -1153,11 +1153,11 @@ Quản lý không xem được danh sách tài khoản (USR-01), nên màn hình
 **Lỗi**: `VALIDATION_ERROR` (400): `phone` sai định dạng.
 
 **Quy tắc xử lý**
-1. Chưa có tài khoản nào dùng tên bằng `phone` → gợi ý chính `phone`.
-2. Đã có (kể cả tài khoản đã khóa) → gợi ý tên đầu tiên còn trống theo thứ tự `phone.2`, `phone.3`…
+1. Chưa có tài khoản nào dùng tên bằng `phone` thì gợi ý chính `phone`.
+2. Đã có (kể cả tài khoản đã khóa) thì gợi ý tên đầu tiên còn trống theo thứ tự `phone.2`, `phone.3`…
 3. Chỉ gợi ý, không giữ chỗ tên: CTR-02 vẫn kiểm tra trùng khi lưu (`USERNAME_TAKEN`).
 
-**Ví dụ**: đã có tài khoản `0912345678` → gợi ý `0912345678.2`.
+**Ví dụ**: đã có tài khoản `0912345678` thì gợi ý `0912345678.2`.
 
 #### CTR-03 Chi tiết hợp đồng
 
@@ -1329,7 +1329,7 @@ Mỗi lần gia hạn mở một **đoạn** mới của hợp đồng, từ `ef
 
 **Phản hồi**: `201` **OccupantDetail**.
 
-**Lỗi**: `VALIDATION_ERROR` (400; thiếu CCCD → `details` có `field = idNumber`, `code = REQUIRED`), `ROOM_NOT_OCCUPIED` (409: phòng không có hợp đồng hiệu lực hoặc sắp hiệu lực), `ID_NUMBER_TAKEN` (409).
+**Lỗi**: `VALIDATION_ERROR` (400; thiếu CCCD thì `details` có `field = idNumber`, `code = REQUIRED`), `ROOM_NOT_OCCUPIED` (409: phòng không có hợp đồng hiệu lực hoặc sắp hiệu lực), `ID_NUMBER_TAKEN` (409).
 
 **Quy tắc xử lý**: người ở được gắn vào hợp đồng đã chọn. Người vào ở sau ngày đầu kỳ chỉ được tính từ kỳ sau (quy tắc số người ở, mục 5.8 BIL-04).
 
@@ -1373,7 +1373,7 @@ Mỗi lần gia hạn mở một **đoạn** mới của hợp đồng, từ `ef
 
 **Lỗi**: `PRIMARY_TENANT_CANNOT_MOVE_OUT` (409: người đứng tên rời đi thì phải kết thúc hợp đồng, CTR-04), `OCCUPANT_ALREADY_MOVED_OUT` (409).
 
-**Ví dụ**: rời đi ngày 20/11/2026 → kỳ 12/2026 không tính người này.
+**Ví dụ**: rời đi ngày 20/11/2026 thì kỳ 12/2026 không tính người này.
 
 #### OCC-06 Xuất danh sách người ở
 
@@ -1412,12 +1412,12 @@ Khoản thu "Tiền phòng" (`CONTRACT_RENT`) được **tạo sẵn** khi khở
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `name` | string | Có | 1 đến 50 ký tự; duy nhất. Thiếu hoặc không hợp lệ → thông báo "**Hãy nhập vào 1 tên khoản thu hợp lệ!**" |
+| `name` | string | Có | 1 đến 50 ký tự; duy nhất. Thiếu hoặc không hợp lệ thì thông báo "**Hãy nhập vào 1 tên khoản thu hợp lệ!**" |
 | `calculationMethod` | CalculationMethod | Có | Khác `CONTRACT_RENT` và `MANUAL` (khoản phát sinh nhập ở BIL-06, không cần khoản thu riêng) |
 | `meterType` | MeterType | Điều kiện | Bắt buộc khi `METER`; mỗi `meterType` chỉ có một khoản thu đang dùng |
 | `unit` | string | Không | Mặc định theo cách tính |
 | `isMandatory` | boolean | Không | Mặc định `true` với `METER`, `PER_PERSON`; `false` với `PER_ROOM`, `PER_VEHICLE` |
-| `initialPrice` | đối tượng | Có | `unitPrice` (money, 0 đến 1.000.000.000), `effectiveFrom` (date). `unitPrice` thiếu hoặc không phải số hợp lệ → "**Hãy nhập vào số tiền hợp lệ!**" |
+| `initialPrice` | đối tượng | Có | `unitPrice` (money, 0 đến 1.000.000.000), `effectiveFrom` (date). `unitPrice` thiếu hoặc không phải số hợp lệ thì báo "**Hãy nhập vào số tiền hợp lệ!**" |
 
 **Phản hồi**: `201` **ChargeType**.
 
@@ -1449,11 +1449,11 @@ Khoản thu "Tiền phòng" (`CONTRACT_RENT`) được **tạo sẵn** khi khở
 
 **Quy tắc xử lý**: hóa đơn đã phát hành **không đổi**. Kỳ dùng đơn giá theo quy tắc ở BIL-04.
 
-**Ví dụ**: thêm giá điện mới hiệu lực 01/12/2026 → kỳ 11/2026 dùng giá cũ, kỳ 12/2026 dùng giá mới.
+**Ví dụ**: thêm giá điện mới hiệu lực 01/12/2026 thì kỳ 11/2026 dùng giá cũ, kỳ 12/2026 dùng giá mới.
 
 #### CHG-06 Xóa đơn giá
 
-`DELETE /api/v1/charge-types/{chargeTypeId}/prices/{priceId}`. Vai trò: OWNER. Phản hồi `204`. Chỉ xóa được khi `isUsed = false` và không phải đơn giá duy nhất của khoản thu; nếu không → `PRICE_IN_USE` (409). Ghi nhật ký `PRICE_DELETED`.
+`DELETE /api/v1/charge-types/{chargeTypeId}/prices/{priceId}`. Vai trò: OWNER. Phản hồi `204`. Chỉ xóa được khi `isUsed = false` và không phải đơn giá duy nhất của khoản thu; nếu không thì trả `PRICE_IN_USE` (409). Ghi nhật ký `PRICE_DELETED`.
 
 ### 5.7. Chỉ số
 
@@ -1630,11 +1630,11 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Hợp đồng thu tiền phòng theo chu kỳ** (mục 5.8): dòng `CONTRACT_RENT` chỉ tính những ngày của tháng thu thuộc đoạn có chu kỳ 1 tháng. Tháng nằm trọn trong đoạn có chu kỳ từ 2 tháng thì không có dòng tiền phòng. Tháng có cả hai loại đoạn (gia hạn đổi chu kỳ giữa tháng) thì tiền phòng tính theo số ngày thuộc đoạn chu kỳ 1 tháng, với giá của đoạn đó. Các dòng khác không đổi.
 
-7. **Thiếu dữ liệu**: phiếu thay công tơ của kỳ chờ duyệt → `SKIPPED` với `METER_REPLACEMENT_PENDING`; thiếu chỉ số → `MISSING_METER_READING`; khoản thu không có đơn giá hiệu lực → `MISSING_PRICE`. `missingItems` ghi rõ cái thiếu.
+7. **Thiếu dữ liệu**: phiếu thay công tơ của kỳ chờ duyệt: `SKIPPED` với `METER_REPLACEMENT_PENDING`; thiếu chỉ số: `MISSING_METER_READING`; khoản thu không có đơn giá hiệu lực: `MISSING_PRICE`. `missingItems` ghi rõ cái thiếu.
 8. **Tổng**: `subtotal` = tổng `amount`; `totalAmount` = `subtotal` làm tròn đến 1.000 đ (mục 2.9); `roundingAmount` = `totalAmount - subtotal`.
 9. Không lưu gì. Thoát ở bước này thì không có hóa đơn nào được phát hành.
 
-**Ví dụ**: phòng P101, kỳ 2026-11, 2 người ở, đăng ký 1 xe máy, điện 1.200 → 1.350, nước 40 → 48.
+**Ví dụ**: phòng P101, kỳ 2026-11, 2 người ở, đăng ký 1 xe máy, điện 1.200 lên 1.350, nước 40 lên 48.
 
 | Dòng | `quantity` | `unitPrice` | `amount` |
 |---|---|---|---|
@@ -1650,7 +1650,7 @@ Dòng có `quantity = 0` không xuất hiện.
 
 **Ví dụ**: ngày 15/11 phòng P101 thêm một người. Kỳ 2026-11 (ngày chốt 01/11): `quantity` của "Vệ sinh" là 2. Kỳ 2026-12 (ngày chốt 01/12): là 3.
 
-**Ví dụ** (tháng đầu của hợp đồng): phòng P102 có hợp đồng bắt đầu 20/11/2026, giá thuê 3.000.000, 1 người ở, đăng ký wifi; điện 500 → 560, nước 30 → 33. Tháng 11 có 30 ngày, tính 11 ngày.
+**Ví dụ** (tháng đầu của hợp đồng): phòng P102 có hợp đồng bắt đầu 20/11/2026, giá thuê 3.000.000, 1 người ở, đăng ký wifi; điện 500 lên 560, nước 30 lên 33. Tháng 11 có 30 ngày, tính 11 ngày.
 
 | Dòng | `quantity` | `unitPrice` | `daysCharged` / `daysInPeriod` | `amount` |
 |---|---|---|---|---|
@@ -1801,7 +1801,7 @@ Tổng 36.000.000, đúng 12 tháng tiền phòng. Hóa đơn tháng của P102 
 | Endpoint | `GET /api/v1/invoices/{invoiceId}` |
 | Vai trò | MANAGER, OWNER, ACCOUNTANT |
 
-**Phản hồi**: `200` **Invoice**. Lỗi `RESOURCE_NOT_FOUND` (404); người thuê gọi endpoint này → `403` (người thuê dùng TEN-03).
+**Phản hồi**: `200` **Invoice**. Lỗi `RESOURCE_NOT_FOUND` (404); người thuê gọi endpoint này thì trả `403` (người thuê dùng TEN-03).
 
 ### 5.9. Điều chỉnh hóa đơn
 
@@ -1892,14 +1892,14 @@ Không có dữ liệu vào. **Phản hồi**: `200` **Adjustment** với `statu
 | `FORBIDDEN` | 403 | Không có vai trò ACCOUNTANT |
 
 **Quy tắc xử lý** (một giao dịch, khóa theo hóa đơn)
-1. Kiểm tra `Idempotency-Key`: đã xử lý với cùng nội dung → trả lại kết quả cũ.
+1. Kiểm tra `Idempotency-Key`: đã xử lý với cùng nội dung thì trả lại kết quả cũ.
 2. Khóa hóa đơn; tính `balance` **mới nhất** theo mục 4.3: có tính phiếu điều chỉnh đã duyệt, không tính thanh toán đã hủy.
-3. `balance = 0` → `409 INVOICE_ALREADY_PAID`. Với hai kế toán ghi cùng lúc, người sau nhận lỗi này.
-4. `amount > balance` → `409 AMOUNT_EXCEEDS_BALANCE`.
+3. `balance = 0` thì trả `409 INVOICE_ALREADY_PAID`. Với hai kế toán ghi cùng lúc, người sau nhận lỗi này.
+4. `amount > balance` thì trả `409 AMOUNT_EXCEEDS_BALANCE`.
 5. Lưu thanh toán `VALID`, sinh `receiptNumber`; cập nhật trạng thái hóa đơn. Hóa đơn quá hạn vẫn nhận thanh toán, không tính phí phạt.
 6. Ghi nhật ký trong cùng giao dịch.
 
-**Ví dụ**: hóa đơn 3.978.000. Lần 1 nộp 2.000.000 → `status = PARTIALLY_PAID`, `balance = 1.978.000`. Lần 2 nộp 1.978.000 → `status = PAID`, `balance = 0`.
+**Ví dụ**: hóa đơn 3.978.000. Lần 1 nộp 2.000.000: `status = PARTIALLY_PAID`, `balance = 1.978.000`. Lần 2 nộp 1.978.000: `status = PAID`, `balance = 0`.
 
 #### PAY-02 Danh sách thanh toán
 
@@ -1952,7 +1952,7 @@ Không có dữ liệu vào. **Phản hồi**: `200` **Adjustment** với `statu
 
 **Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `SELF_APPROVAL_NOT_ALLOWED` (403, khi duyệt: người duyệt là người gửi yêu cầu), `PAYMENT_HAS_REFUND` (409: kiểm tra lại khi duyệt).
 
-**Quy tắc xử lý**: duyệt → thanh toán `CANCELLED`, ghi `cancelledAt`, `cancelReason`; hóa đơn tính lại số còn nợ và trạng thái; doanh thu không còn tính thanh toán này. Từ chối → thanh toán trở về `VALID`. Không có thao tác xóa thanh toán.
+**Quy tắc xử lý**: duyệt thì thanh toán `CANCELLED`, ghi `cancelledAt`, `cancelReason`; hóa đơn tính lại số còn nợ và trạng thái; doanh thu không còn tính thanh toán này. Từ chối thì thanh toán trở về `VALID`. Không có thao tác xóa thanh toán.
 
 #### PAY-09 Rút lại yêu cầu hủy thanh toán
 
@@ -2098,7 +2098,7 @@ Không có dữ liệu vào. **Phản hồi**: `200` **RefundCancellationRequest
 
 `meta.totals`: `rowCount`, `totalBalance`, `overdueBalance`.
 
-**Quy tắc xử lý**: chỉ gồm hợp đồng có ít nhất một hóa đơn `balance > 0`. Không có công nợ → `data` rỗng; giao diện hiển thị "Không có công nợ". Trạng thái quá hạn tính tại thời điểm gọi. Người thuê gọi → `403`.
+**Quy tắc xử lý**: chỉ gồm hợp đồng có ít nhất một hóa đơn `balance > 0`. Không có công nợ thì `data` rỗng; giao diện hiển thị "Không có công nợ". Trạng thái quá hạn tính tại thời điểm gọi. Người thuê gọi thì trả `403`.
 
 #### RPT-02 Doanh thu theo tháng
 
@@ -2123,7 +2123,7 @@ Không có dữ liệu vào. **Phản hồi**: `200` **RefundCancellationRequest
 
 **Quy tắc xử lý**: doanh thu = **tiền thực thu trừ tiền trả lại** (`netCollected`). Phiếu hoàn tiền `OFFSET` không làm đổi doanh thu. Tháng không có thanh toán vẫn có dòng với giá trị 0. Hủy một thanh toán của tháng trước sẽ làm doanh thu tháng đó giảm khi xem lại.
 
-**Ví dụ**: tháng 2026-11 có thanh toán hợp lệ tổng 50.000.000 và một thanh toán đã hủy 2.000.000 → `totalCollected = 50.000.000`, `cancelledAmount = 2.000.000`. Nếu trong tháng còn trả lại người thuê 150.000 bằng REF-01 → `refundedAmount = 150.000`, `netCollected = 49.850.000`.
+**Ví dụ**: tháng 2026-11 có thanh toán hợp lệ tổng 50.000.000 và một thanh toán đã hủy 2.000.000: `totalCollected = 50.000.000`, `cancelledAmount = 2.000.000`. Nếu trong tháng còn trả lại người thuê 150.000 bằng REF-01: `refundedAmount = 150.000`, `netCollected = 49.850.000`.
 
 #### RPT-03 Thu, chi, lợi nhuận
 
@@ -2193,7 +2193,7 @@ Mọi endpoint `/me/…` xác định phòng và hợp đồng **từ phiên đ�
 
 #### TEN-05 Biên lai, TEN-06 Hợp đồng của tôi
 
-`GET /api/v1/me/payments/{paymentId}/receipt` → **Receipt**; `GET /api/v1/me/contract` → **Contract** với `occupants` chỉ có `fullName`, `isPrimary`. Không thuộc hợp đồng của mình → `404`.
+`GET /api/v1/me/payments/{paymentId}/receipt` trả **Receipt**; `GET /api/v1/me/contract` trả **Contract** với `occupants` chỉ có `fullName`, `isPrimary`. Không thuộc hợp đồng của mình thì trả `404`.
 
 #### TEN-07 Gửi yêu cầu, TEN-08 Yêu cầu đã gửi
 
@@ -2234,13 +2234,13 @@ Mọi endpoint `/me/…` xác định phòng và hợp đồng **từ phiên đ�
 
 **Phản hồi**: `200` **TenantRequest**.
 
-**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `INVALID_REQUEST_TYPE` (409: yêu cầu sửa chữa dùng REQ-05); khi duyệt, dữ liệu đề xuất không hợp lệ → lỗi như OCC-02, OCC-04, OCC-05, yêu cầu vẫn ở `PENDING`.
+**Lỗi**: `REQUEST_ALREADY_PROCESSED` (409), `INVALID_REQUEST_TYPE` (409: yêu cầu sửa chữa dùng REQ-05); khi duyệt, dữ liệu đề xuất không hợp lệ thì báo lỗi như OCC-02, OCC-04, OCC-05, yêu cầu vẫn ở `PENDING`.
 
 **Quy tắc xử lý**: duyệt thì áp dụng thay đổi qua chức năng người ở (OCC-02, OCC-04, OCC-05) trong **cùng giao dịch**; tạo thông báo `REQUEST_PROCESSED` cho người gửi.
 
 #### REQ-05 Cập nhật trạng thái yêu cầu sửa chữa
 
-`PATCH /api/v1/requests/{requestId}/status`. Vai trò: MANAGER. Dữ liệu vào: `status` (MaintenanceStatus), `responseNote` (bắt buộc khi `REJECTED`). Chuyển trạng thái hợp lệ: `NEW` → `IN_PROGRESS` hoặc `REJECTED`; `IN_PROGRESS` → `DONE` hoặc `REJECTED`. Chuyển khác → `INVALID_STATUS_TRANSITION` (409). Khi `DONE` hoặc `REJECTED`: tạo thông báo cho người gửi. Phí sửa chữa (nếu có) thêm bằng BIL-06.
+`PATCH /api/v1/requests/{requestId}/status`. Vai trò: MANAGER. Dữ liệu vào: `status` (MaintenanceStatus), `responseNote` (bắt buộc khi `REJECTED`). Chuyển trạng thái hợp lệ: `NEW` sang `IN_PROGRESS` hoặc `REJECTED`; `IN_PROGRESS` sang `DONE` hoặc `REJECTED`. Chuyển khác thì trả `INVALID_STATUS_TRANSITION` (409). Khi `DONE` hoặc `REJECTED`: tạo thông báo cho người gửi. Phí sửa chữa (nếu có) thêm bằng BIL-06.
 
 ### 5.13. Thông báo, nhật ký, hệ thống
 
@@ -2249,7 +2249,7 @@ Mọi endpoint `/me/…` xác định phòng và hợp đồng **từ phiên đ�
 | Mã | Endpoint | Mô tả |
 |---|---|---|
 | NTF-01 | `GET /api/v1/notifications` | Thông báo của chính người gọi. Tham số: `isRead`, `page`, `pageSize`. `meta` có thêm `unreadCount` |
-| NTF-02 | `POST /api/v1/notifications/{notificationId}/read` | Đánh dấu đã đọc; `204`. Thông báo của người khác → `404` |
+| NTF-02 | `POST /api/v1/notifications/{notificationId}/read` | Đánh dấu đã đọc; `204`. Thông báo của người khác thì trả `404` |
 | NTF-03 | `POST /api/v1/notifications/read-all` | Đánh dấu tất cả đã đọc; `204` |
 
 Mọi vai trò.

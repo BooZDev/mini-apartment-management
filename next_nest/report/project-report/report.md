@@ -27,7 +27,7 @@ Báo cáo trình bày kết quả phân tích yêu cầu, thiết kế, cài đ�
 
 Nội dung được tổ chức theo trình tự của quy trình phát triển phần mềm: tổng quan đề tài (chương 1), phân tích yêu cầu (chương 2), thiết kế hệ thống gồm kiến trúc, dữ liệu, giao diện lập trình, bảo mật và giao diện người dùng (chương 3), cài đặt (chương 4), thiết kế và kết quả kiểm thử (chương 5), và đánh giá kết quả (chương 6).
 
-Các tên bảng, tên cột, tên API, tên trường dữ liệu và giá trị liệt kê được giữ bằng tiếng Anh để thống nhất với mã nguồn sau này; phần mô tả viết bằng tiếng Việt.
+Các tên bảng, tên cột, tên API, tên trường dữ liệu và giá trị liệt kê được giữ bằng tiếng Anh để thống nhất với mã nguồn; phần mô tả viết bằng tiếng Việt.
 
 ## Chương 1. Tổng quan đề tài
 
@@ -102,8 +102,8 @@ Bảng 1.5: Các bên liên quan
 
 | Bên liên quan | Vai trò với hệ thống | Nhu cầu chính |
 |---|---|---|
-| Chủ nhà | Người dùng, người ra quyết định | Bảng giá; doanh thu, chi phí, lợi nhuận, công nợ; duyệt điều chỉnh |
-| Quản lý | Người vận hành chính | Phòng, người ở, hợp đồng, chỉ số, hóa đơn; xử lý yêu cầu; duyệt điều chỉnh, hủy thanh toán |
+| Chủ nhà | Người dùng, người ra quyết định | Bảng giá; doanh thu, chi phí, lợi nhuận, công nợ; duyệt điều chỉnh, hủy thanh toán, hủy phiếu hoàn, thay công tơ |
+| Quản lý | Người vận hành chính | Phòng, người ở, hợp đồng, chỉ số, hóa đơn; xử lý yêu cầu; duyệt điều chỉnh, hủy thanh toán, hủy phiếu hoàn |
 | Kế toán | Người dùng tài chính | Lên lịch kỳ thu; ghi nhận thanh toán; lập phiếu điều chỉnh; công nợ; khoản chi |
 | Người thuê | Người dùng bên ngoài, truy cập từ xa | Xem hợp đồng, hóa đơn, lịch sử thanh toán; gửi yêu cầu |
 | Quản trị hệ thống | Người dùng kỹ thuật | Tài khoản nhân viên, vai trò |
@@ -235,7 +235,7 @@ Bảng 1.12: Quy ước quản lý cấu hình
 
 | Quy ước | Nội dung |
 |---|---|
-| Nhánh | `main` là bản nộp; `dev` là nhánh tích hợp; mỗi user story một nhánh tách từ `dev` |
+| Nhánh | `main` là bản nộp; `dev` là nhánh tích hợp; mỗi user story một nhánh tách từ `dev`. Nhánh `main`, `dev` đã khóa: mọi thay đổi phải qua pull request, chỉ gộp bằng merge commit, không xóa nhánh, không force push |
 | Gộp nhánh | Kiểm tra xung đột, đối chiếu đặc tả, chạy kiểm tra kiểu, quy ước mã, unit test và thử giao diện rồi mới gộp bằng `merge --no-ff` để giữ nguyên commit của thành viên |
 | Commit | Dạng `loại(phạm vi): nội dung`, ví dụ `feat(us-21): ...`, `fix(ui): ...`, `test(us-04): ...`, `docs(report): ...` |
 | CSDL | Mỗi thay đổi lược đồ là một migration mới; không sửa migration đã chạy |
@@ -250,14 +250,14 @@ Bảng 2.1: Tác nhân của hệ thống
 | Tác nhân | Loại | Mô tả |
 |---|---|---|
 | Quản trị hệ thống (QT) | Chính | Tạo tài khoản nhân viên, gán vai trò, khóa và mở khóa tài khoản |
-| Chủ nhà (CN) | Chính | Thiết lập bảng giá; xem báo cáo tài chính, công nợ, nhật ký; duyệt điều chỉnh và hủy thanh toán |
-| Quản lý (QL) | Chính | Quản lý phòng, người ở, hợp đồng; ghi chỉ số; lập và phát hành hóa đơn; xử lý yêu cầu; duyệt |
-| Kế toán (KT) | Chính | Lên lịch kỳ thu; ghi nhận thanh toán; lập phiếu điều chỉnh, gửi yêu cầu hủy thanh toán; công nợ; khoản chi |
+| Chủ nhà (CN) | Chính | Thiết lập bảng giá; xem báo cáo tài chính, công nợ, nhật ký; duyệt điều chỉnh, hủy thanh toán, hủy phiếu hoàn và phiếu thay công tơ |
+| Quản lý (QL) | Chính | Quản lý phòng, người ở, hợp đồng; ghi chỉ số, lập phiếu thay công tơ; lập và phát hành hóa đơn; xử lý yêu cầu; duyệt điều chỉnh, hủy thanh toán, hủy phiếu hoàn |
+| Kế toán (KT) | Chính | Lên lịch kỳ thu; ghi nhận thanh toán; lập phiếu điều chỉnh, phiếu hoàn tiền, gửi yêu cầu hủy thanh toán, hủy phiếu hoàn; công nợ; khoản chi |
 | Người thuê (NT) | Chính, bên ngoài | Xem dữ liệu của phòng mình; gửi yêu cầu sửa chữa, thay đổi người ở |
-| Tác vụ định kỳ | Phụ, nội bộ | Gửi nhắc sắp hạn, báo quá hạn; ẩn dữ liệu cá nhân quá 1 năm |
+| Tác vụ định kỳ | Phụ, nội bộ | Lập hóa đơn tiền phòng theo chu kỳ; gửi nhắc sắp hạn, báo quá hạn; ẩn dữ liệu cá nhân quá 1 năm; gửi thư thông báo |
 | Dịch vụ gửi email | Phụ, bên ngoài | Gửi thông báo qua email khi người dùng có email (mức Could) |
 
-Một nhân viên có thể giữ nhiều vai trò; quyền của người đó là hợp các vai trò. Tài khoản người thuê chỉ có vai trò Người thuê. Người gửi một phiếu điều chỉnh hoặc yêu cầu hủy thanh toán không được tự duyệt phiếu của mình.
+Một nhân viên có thể giữ nhiều vai trò; quyền của người đó là hợp các vai trò. Tài khoản người thuê chỉ có vai trò Người thuê. Người gửi phiếu điều chỉnh, phiếu thay công tơ, yêu cầu hủy thanh toán hoặc yêu cầu hủy phiếu hoàn không được tự duyệt phiếu của mình.
 
 ### 2.2. Quy tắc nghiệp vụ
 
@@ -442,7 +442,7 @@ Bảng 2.10: Luồng sự kiện chính của UC-01
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 1 | Người dùng | Mở trang đăng nhập, nhập tên đăng nhập và mật khẩu, nhấn Đăng nhập |
-| 2 | Hệ thống | Kiểm tra tên đăng nhập có đang bị tạm chặn do sai nhiều lần |
+| 2 | Hệ thống | Kiểm tra tên đăng nhập có đang bị tạm chặn trên máy này (theo địa chỉ IP) do sai nhiều lần |
 | 3 | Hệ thống | So khớp mật khẩu với mật khẩu đã băm của tài khoản |
 | 4 | Hệ thống | Kiểm tra trạng thái tài khoản; với người thuê, tính trạng thái từ hợp đồng |
 | 5 | Hệ thống | Tạo phiên, đặt cookie phiên, xóa bộ đếm sai, ghi thời điểm đăng nhập |
@@ -454,8 +454,8 @@ Bảng 2.11: Luồng thay thế của UC-01
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
-| 5a | Hệ thống | Tài khoản được cấp mật khẩu tạm: buộc đổi mật khẩu trước khi dùng chức năng khác |
 | 4a | Hệ thống | Người thuê có hợp đồng đã kết thúc chưa quá 30 ngày: đăng nhập ở chế độ chỉ đọc |
+| 5a | Hệ thống | Tài khoản được cấp mật khẩu tạm: buộc đổi mật khẩu trước khi dùng chức năng khác |
 
 **Luồng ngoại lệ**
 
@@ -464,8 +464,8 @@ Bảng 2.12: Luồng ngoại lệ của UC-01
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
 | 1a | Hệ thống | Bỏ trống tên đăng nhập hoặc mật khẩu: báo "Vui lòng nhập tên đăng nhập và mật khẩu!" |
+| 2a | Hệ thống | Cùng tên đăng nhập sai 5 lần liên tiếp trong 15 phút từ một máy: tạm chặn tên đăng nhập đó trên máy này 15 phút, báo "Bạn đã đăng nhập sai nhiều lần, vui lòng thử lại sau 15 phút"; máy khác vẫn đăng nhập được |
 | 3a | Hệ thống | Sai tên đăng nhập hoặc sai mật khẩu: báo "Tài khoản hoặc mật khẩu không chính xác", tăng bộ đếm sai; thời gian phản hồi hai trường hợp như nhau |
-| 2a | Hệ thống | Sai 5 lần liên tiếp trong 15 phút: tạm chặn tên đăng nhập 15 phút |
 | 4b | Hệ thống | Mật khẩu đúng nhưng tài khoản bị khóa: báo "Tài khoản đã bị khóa" |
 
 #### 2.6.2. UC-05 Nhập hợp đồng đã ký giấy
@@ -500,9 +500,9 @@ Bảng 2.15: Luồng thay thế của UC-05
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
+| 5a | Hệ thống | Phòng đang có người thuê nhưng hợp đồng mới bắt đầu sau ngày kết thúc của hợp đồng cũ: nhập được |
 | 6a | Hệ thống | Ngày bắt đầu trong tương lai: hợp đồng ở trạng thái chưa hiệu lực, phòng vẫn trống đến ngày đó; người thuê vẫn đăng nhập xem được hợp đồng |
 | 6b | Hệ thống | Nhập muộn, ngày bắt đầu đã qua: phòng đang thuê ngay; nếu kỳ đó đã phát hành cho phòng khác, phòng này vẫn phát hành được |
-| 5a | Hệ thống | Phòng đang có người thuê nhưng hợp đồng mới bắt đầu sau ngày kết thúc của hợp đồng cũ: nhập được |
 | 7a | Hệ thống | Người đứng tên từng thuê trước đây: vẫn tạo tài khoản mới cho hợp đồng này |
 
 **Luồng ngoại lệ**
@@ -677,11 +677,11 @@ Bảng 2.30: Luồng ngoại lệ của UC-13
 
 | STT | Thực hiện bởi | Hành động |
 |---|---|---|
+| 3d | Hệ thống | Bấm Lưu hai lần hoặc mạng gửi lại: trả lại kết quả lần đầu, không tạo thanh toán thứ hai |
 | 4a | Hệ thống | Thiếu hóa đơn hoặc người nộp: báo "Vui lòng nhập khoản nộp hợp lí!" |
 | 4b | Hệ thống | Ngày nộp sau hôm nay: không lưu, báo lỗi |
 | 6b | Hệ thống | Hóa đơn đã trả đủ (kể cả khi kế toán khác vừa ghi nhận): báo hóa đơn đã được thanh toán đủ |
 | 6c | Hệ thống | Số tiền vượt số còn nợ: không lưu, báo số còn nợ hiện tại |
-| 3d | Hệ thống | Bấm Lưu hai lần hoặc mạng gửi lại: trả lại kết quả lần đầu, không tạo thanh toán thứ hai |
 
 #### 2.6.7. UC-15 Xem công nợ
 
@@ -973,15 +973,15 @@ Bảng 2.41: Số tiêu chí chấp nhận của từng story
 | Story | Số AC | Story | Số AC |
 |---|---|---|---|
 | US-01 Đăng nhập | 10 | US-14 Ghi chỉ số | 6 |
-| US-02 Đổi mật khẩu | 8 | US-15 Lập hóa đơn tháng | 13 |
-| US-04 Tài khoản nhân viên | 3 | US-18 Ghi nhận thanh toán | 11 |
-| US-06 Quản lý phòng | 6 | US-22 Công nợ | 6 |
-| US-07 Nhập hợp đồng | 8 | US-23 Doanh thu | 2 |
-| US-08 Quản lý người ở | 5 | US-29 Người thuê xem hóa đơn | 6 |
-| US-09 Gia hạn hợp đồng | 3 | US-10 Yêu cầu thay đổi người ở | 7 |
+| US-02 Đổi mật khẩu | 8 | US-15 Lập hóa đơn tháng | 24 |
+| US-04 Tài khoản nhân viên | 19 | US-18 Ghi nhận thanh toán | 12 |
+| US-06 Quản lý phòng | 6 | US-22 Công nợ | 12 |
+| US-07 Nhập hợp đồng | 9 | US-23 Doanh thu | 5 |
+| US-08 Quản lý người ở | 6 | US-29 Người thuê xem hóa đơn | 6 |
+| US-09 Gia hạn hợp đồng | 10 | US-10 Yêu cầu thay đổi người ở | 7 |
 | US-11 Khai báo tạm trú | 4 | US-13 Bảng giá | 6 |
 
-Tổng cộng 104 tiêu chí chấp nhận. Dữ liệu ví dụ dùng chung cho các AC về tiền:
+Tổng cộng 150 tiêu chí chấp nhận cho 16 story trên; số tiêu chí của cả 34 story ở Bảng 5.1. Dữ liệu ví dụ dùng chung cho các AC về tiền:
 
 Bảng 2.42: Đơn giá ví dụ dùng chung cho các tiêu chí chấp nhận về tiền
 
@@ -1095,6 +1095,11 @@ Bảng 3.4: Phân chia module
 | Thanh toán | Thanh toán, phiếu hoàn tiền | Hóa đơn, phiếu điều chỉnh | Cao |
 | Yêu cầu, phê duyệt | Phiếu điều chỉnh, yêu cầu hủy thanh toán, yêu cầu hủy phiếu hoàn, yêu cầu người thuê | Gọi Hóa đơn, Thanh toán, Phòng người ở để áp dụng kết quả duyệt | Trung bình |
 | Báo cáo, thu chi | Loại chi, khoản chi | Đọc hầu hết dữ liệu, không ghi dữ liệu của module khác | Trung bình |
+| Cổng người thuê | Không có | Đọc hợp đồng, hóa đơn, thanh toán của phòng mình; gọi Yêu cầu để gửi yêu cầu | Trung bình |
+| Tác vụ định kỳ | Không có | Gọi Hóa đơn để lập hóa đơn tiền phòng theo chu kỳ, Thông báo để nhắc hạn và gửi thư, Phòng người ở để ẩn dữ liệu cá nhân | Trung bình |
+| Xác thực, phân quyền | Phiên đăng nhập, lượt đăng nhập sai | Tài khoản | Thấp |
+| Nhật ký | Nhật ký hoạt động | Không; các module khác gọi để ghi trong cùng giao dịch | Thấp |
+| Thông báo | Thông báo, thư thông báo | Không; các module khác gọi để tạo thông báo | Thấp |
 
 Ba nguyên tắc ranh giới:
 
@@ -1212,7 +1217,7 @@ Bảng 3.8: Thực thể và bảng dữ liệu
 | E19 | Thông báo | `notifications`, `notification_email_captures` | Người nhận, loại (gồm phiếu chờ duyệt và kết quả duyệt cho nhân viên), nội dung, đối tượng liên quan, đã đọc; thư email gửi kèm thông báo (địa chỉ, tiêu đề, trạng thái gửi, số lần thử) |
 | E20 | Nhật ký | `audit_logs` | Thời điểm, người thực hiện, hành động, đối tượng, dữ liệu trước và sau |
 | Kỹ thuật | Chống gửi lặp | `idempotency_keys` | Khóa, nội dung yêu cầu, kết quả, thời hạn |
-| Kỹ thuật | Đăng nhập sai | `login_attempts` | Lần đăng nhập sai theo tên đăng nhập, để tạm chặn mà không lộ tên đăng nhập |
+| Kỹ thuật | Đăng nhập sai | `login_attempts` | Lần đăng nhập sai theo tên đăng nhập và địa chỉ IP, để tạm chặn mà không lộ tên đăng nhập |
 
 #### 3.6.2. Sơ đồ thực thể liên kết
 
@@ -1264,6 +1269,8 @@ Bảng 3.10: Đặc tả bảng contracts
 | `initial_electricity_reading`, `initial_water_reading` | `INTEGER` | Điều kiện | Chỉ số bàn giao; bắt buộc khi có khoản thu theo chỉ số của loại công tơ đó |
 | `ended_on` | `DATE` | Không | Ngày kết thúc thực tế; có giá trị thì hợp đồng đã kết thúc |
 | `end_note` | `TEXT` | Không | Ghi chú kết thúc, xử lý tiền cọc |
+| `final_electricity_reading`, `final_water_reading` | `INTEGER` | Điều kiện | Chỉ số trả phòng ghi khi thanh lý; bắt buộc khi kết thúc hợp đồng đang hiệu lực có khoản thu theo chỉ số của loại công tơ đó |
+| `deposit_refund_amount` | `BIGINT` | Không | Tiền cọc trả lại khi thanh lý; cộng tiền cọc đã cấn trừ không vượt `deposit` |
 | `created_by` | `UUID` | Có | Người nhập |
 
 **Bảng** `invoices`
@@ -1290,7 +1297,8 @@ Bảng 3.11: Đặc tả bảng invoices
 | `balance` | `BIGINT` | Có | Còn nợ: `amount_due - (paid_amount - refunded_amount)` nếu dương, ngược lại 0 |
 | `refund_due` | `BIGINT` | Có | Trả thừa: `(paid_amount - refunded_amount) - amount_due` nếu dương, ngược lại 0 |
 | `status` | `VARCHAR(20)` | Có | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `OVERPAID` (trả thừa); `OVERDUE` tính khi đọc |
-| `issued_by`, `issued_at` | `UUID`, `TIMESTAMPTZ` | Có | Người và thời điểm phát hành; người phát hành trống khi tác vụ định kỳ lập hóa đơn chu kỳ |
+| `issued_by` | `UUID` | Điều kiện | Người phát hành; trống khi tác vụ định kỳ lập hóa đơn chu kỳ |
+| `issued_at` | `TIMESTAMPTZ` | Có | Thời điểm phát hành |
 
 **Bảng** `invoice_lines`
 
@@ -1572,9 +1580,9 @@ Bảng 3.28: Phân quyền theo nhóm chức năng
 | Bảng giá | Không | Ghi | Đọc | Đọc | Không |
 | Chỉ số, thay công tơ | Không | Đọc, duyệt phiếu thay | Ghi, lập và rút lại phiếu thay | Đọc | Không |
 | Hóa đơn | Không | Đọc | Lập, phát hành | Lên lịch kỳ thu, đặt lịch thu mặc định, đọc | Đọc phòng mình |
-| Điều chỉnh | Không | Đọc, duyệt | Duyệt | Lập, rút lại phiếu | Không |
+| Điều chỉnh | Không | Đọc, duyệt | Đọc, duyệt | Lập, rút lại phiếu | Không |
 | Thanh toán, hoàn tiền | Không | Đọc, duyệt hủy thanh toán và phiếu hoàn | Đọc, duyệt hủy thanh toán và phiếu hoàn | Ghi, lập phiếu hoàn tiền, gửi và rút lại yêu cầu hủy | Đọc phòng mình |
-| Báo cáo, thu chi | Không | Có | Lấp đầy, tìm kiếm | Công nợ, khoản chi, tìm kiếm | Không |
+| Báo cáo, thu chi | Không | Doanh thu, lợi nhuận, công nợ, lấp đầy, khoản chi, thêm loại chi | Lấp đầy, tìm kiếm | Công nợ, khoản chi, tìm kiếm | Không |
 | Yêu cầu người thuê | Không | Không | Xử lý | Không | Gửi, theo dõi |
 | Nhật ký | Không | Đọc | Không | Không | Không |
 
@@ -1858,7 +1866,7 @@ Bảng 4.1: Công nghệ và công cụ
 | Máy chủ ứng dụng | NestJS 12, TypeORM, class-validator | API REST `/api/v1`, kiểm tra quyền, kiểm tra dữ liệu vào |
 | Cơ sở dữ liệu | PostgreSQL (Supabase) | Khi phát triển và kiểm thử dùng bản PostgreSQL chạy trong bộ nhớ, nạp dữ liệu mẫu |
 | Quản lý mã nguồn | Git, GitHub | Mỗi user story một nhánh, kiểm tra xong mới gộp vào nhánh `dev` |
-| Kiểm tra mã | TypeScript (`tsc`), ESLint | Chạy trước khi gộp nhánh và trong CI |
+| Kiểm tra mã | TypeScript (`tsc`); oxlint có kiểm tra kiểu ở máy chủ, ESLint ở giao diện | Chạy trước khi gộp nhánh và trong CI |
 | CI | GitHub Actions | Mỗi pull request và mỗi lần đưa mã lên `dev`, `main`: kiểm tra kiểu, quy ước mã, unit test, build, kịch bản API đầu cuối, khởi động thử bản build của giao diện |
 | Tác vụ định kỳ | `@nestjs/schedule` | Lập hóa đơn tiền phòng theo chu kỳ, nhắc hạn, ẩn dữ liệu cá nhân, gửi thư thông báo |
 | Xuất Excel | `exceljs` | Tạo file báo cáo và danh sách người ở |
@@ -1876,7 +1884,7 @@ Bảng 4.2: Tổ chức mã nguồn giao diện
 | Thư mục | Nội dung |
 |---|---|
 | `app/` | Mỗi thư mục con là một đường dẫn, ví dụ `app/contracts/[contractId]/page.tsx` là trang chi tiết hợp đồng |
-| `components/` | Thành phần giao diện theo nhóm chức năng: `auth`, `account`, `users`, `rooms`, `occupants`, `contracts`, `charge-types`, `meter-readings`, `billing`, `invoices`, `payments`, `refunds`, `expenses`, `reports`, `search`, `audit-logs`, `notifications`, `tenant-billing`, `tenant-requests`, `layout`; `components/ui` là thành phần dùng chung |
+| `components/` | Thành phần giao diện theo nhóm chức năng: `auth`, `account`, `users`, `rooms`, `occupants`, `contracts`, `charge-types`, `meter-readings`, `billing`, `invoices`, `payments`, `refunds`, `expenses`, `reports`, `search`, `audit-logs`, `notifications`, `tenant-billing`, `tenant-requests`, `approvals` (bảng yêu cầu hủy, hộp rút lại phiếu dùng chung cho các loại phiếu), `brand` (biểu trưng ASHES), `layout`, `dev` (trang đăng nhập nhanh chỉ bật khi phát triển); `components/ui` là thành phần dùng chung |
 | `hooks/` | Hàm đọc, ghi dữ liệu theo nhóm chức năng, ví dụ `use-contracts.ts`, `use-users.ts` |
 | `lib/api/` | Hàm gọi từng API, ghi kèm mã API tương ứng (ví dụ CTR-01) |
 | `lib/types/` | Kiểu dữ liệu khớp với đối tượng API trả về; hàm kiểm tra quyền theo vai trò |
@@ -1890,6 +1898,9 @@ Bảng 4.3: Tổ chức mã nguồn máy chủ
 |---|---|
 | `src/<module>/` | Mỗi module nghiệp vụ một thư mục: `*.controller.ts` khai báo đường dẫn và vai trò được gọi (`@Roles`), `*.service.ts` chứa quy tắc nghiệp vụ và truy vấn có tham số, `dto/` mô tả, kiểm tra dữ liệu vào |
 | Các module | `auth`, `users`, `rooms`, `occupants`, `contracts`, `charge-types`, `meter-readings`, `billing`, `billing-settings`, `invoices`, `adjustments`, `payments`, `refunds`, `expenses`, `reports`, `search`, `tenant-portal`, `tenant-requests`, `notifications`, `audit-logs`, `scheduler`, `idempotency`, `health` |
+| `src/entities/` | Lớp thực thể TypeORM ánh xạ các bảng |
+| `src/config/` | Đọc và kiểm tra biến môi trường khi khởi động, cấu hình kết nối CSDL |
+| `src/cli/` | Lệnh tạo tài khoản quản trị đầu tiên |
 | `src/common/` | Guard kiểm tra phiên và vai trò, pipe kiểm tra dữ liệu vào, bộ lọc lỗi trả về khuôn lỗi chung, middleware chống giả mạo yêu cầu, tiện ích ngày giờ Việt Nam và tiền |
 | `test/` | Unit test theo từng user story; kịch bản API đầu cuối |
 | `scripts/` | CSDL thử chạy trong bộ nhớ, nạp dữ liệu mẫu, kiểm tra quy ước mã |
@@ -2129,7 +2140,7 @@ Bảng 4.5: Quyền của từng vai trò trên các màn hình tài khoản, h�
 - Chuỗi hiển thị cho người dùng bằng tiếng Việt; thông báo lỗi nghiệp vụ lấy nguyên văn từ máy chủ để thống nhất.
 - Chú thích ngắn, giải thích ý nghĩa nghiệp vụ; hàm gọi API ghi kèm mã API.
 - Hạn chế tối đa xử lý nghiệp vụ trên giao diện; giao diện chỉ hiển thị, kiểm tra nhập liệu và gửi yêu cầu.
-- Mỗi chức năng phát triển trên nhánh riêng; trước khi gộp phải qua kiểm tra kiểu, ESLint và chạy thử giao diện.
+- Mỗi chức năng phát triển trên nhánh riêng; trước khi gộp phải qua kiểm tra kiểu, kiểm tra quy ước mã (oxlint ở máy chủ, ESLint ở giao diện) và chạy thử giao diện.
 
 ### 4.6. Tái cấu trúc mã nguồn
 
@@ -2237,7 +2248,7 @@ Bảng 5.1: Số tiêu chí chấp nhận và test case theo story
 | US-09 Gia hạn, kết thúc, thanh lý hợp đồng | 10 | 10 |
 | US-10 Yêu cầu thay đổi người ở | 7 | 11 |
 | US-11 Khai báo tạm trú | 4 | 5 |
-| US-12 Xuất danh sách người ở | 9 | 3 |
+| US-12 Xuất danh sách người ở | 9 | 9 |
 | US-13 Bảng giá có ngày hiệu lực | 6 | 9 |
 | US-14 Ghi chỉ số điện, nước | 6 | 10 |
 | US-15 Lập hóa đơn tháng | 24 | 46 |
@@ -2260,7 +2271,7 @@ Bảng 5.1: Số tiêu chí chấp nhận và test case theo story
 | US-32 Thông báo trong ứng dụng | 8 | 10 |
 | US-33 Nhật ký | 15 | 45 |
 | US-34 Thông báo qua email | Đặc tả dạng mô tả | Kiểm bằng unit test (mục 5.7) |
-| **Tổng** | **307** | **504** |
+| **Tổng** | **307** | **510** |
 
 ### 5.3. Ví dụ: kiểm thử đăng nhập
 
@@ -2355,7 +2366,7 @@ Bảng 5.6: Môi trường kiểm thử giao diện
 | Trình duyệt | Google Chrome chạy ẩn, hồ sơ trống riêng cho mỗi lượt chạy, khung nhìn 1440 × 900 |
 | Cách chạy | Kịch bản tự động điều khiển trình duyệt như người dùng thật (gõ phím, bấm chuột), đọc nội dung trang để so với kết quả mong đợi và chụp ảnh màn hình |
 
-Tài khoản dùng khi kiểm thử (mật khẩu chung `Abc@12345`, trừ tài khoản đang dùng mật khẩu tạm):
+Tài khoản dùng khi kiểm thử (mật khẩu chung `Abc@12345`, trừ tài khoản đang dùng mật khẩu tạm; bản `seed-demo.mjs` hiện tại đặt mặc định `ashes1234`, đổi bằng biến `DEMO_PASSWORD`):
 
 Bảng 5.7: Tài khoản dùng khi kiểm thử giao diện
 
@@ -2427,7 +2438,7 @@ Bảng 5.9: Kết quả các test case giao diện
 | TC-GD-34 | Đăng nhập bằng mật khẩu tạm | `kiemthu_us04` đăng nhập bằng mật khẩu tạm của TC-GD-33, đổi mật khẩu mới | Bị chuyển sang Đổi mật khẩu; đổi xong vào trang chính của vai trò | Đạt |
 | TC-GD-35 | Đăng xuất | Bấm họ tên ở cuối menu, chọn Đăng xuất | Về trang đăng nhập | Đạt |
 
-Kết quả lượt chạy ngày 10/12/2026: **35/35** test case đạt. Bảng điều khiển của trình duyệt chỉ ghi nhận hai phản hồi lỗi đúng như mong đợi của ca kiểm thử âm: 403 khi đăng nhập tài khoản đã khóa (TC-GD-04) và 409 khi đổi cách tính khoản thu đã dùng (TC-GD-24). Kiểm tra kiểu (`tsc`), ESLint và build của mã giao diện không có lỗi.
+Kết quả lượt chạy ngày 11/12/2026: **35/35** test case đạt. Bảng điều khiển của trình duyệt chỉ ghi nhận hai phản hồi lỗi đúng như mong đợi của ca kiểm thử âm: 403 khi đăng nhập tài khoản đã khóa (TC-GD-04) và 409 khi đổi cách tính khoản thu đã dùng (TC-GD-24). Kiểm tra kiểu (`tsc`), ESLint và build của mã giao diện không có lỗi.
 
 #### 5.4.4. Hình ảnh kết quả kiểm thử
 
@@ -2727,7 +2738,7 @@ Bảng 5.21: Kết quả unit test theo nhóm chức năng
 
 **Kịch bản API đầu cuối** (`pnpm test:e2e`, API chạy với CSDL mới): `api.e2e.mjs` đạt 178/178 kịch bản (tài khoản, phòng, hợp đồng, người ở, bảng giá, lịch thu), `billing.e2e.mjs` đạt 310/310 kịch bản (chỉ số, thay công tơ, hóa đơn, thanh toán, điều chỉnh, hoàn tiền, hủy phiếu hoàn tiền, rút lại phiếu, thông báo duyệt phiếu, báo cáo, cổng người thuê, yêu cầu, thanh lý, tiền phòng theo chu kỳ). Tổng **488/488**. Ở lượt chạy ngày 10/12/2026, một kịch bản lúc đầu báo lỗi vì vẫn mong hạn của hóa đơn chu kỳ bằng ngày bắt đầu, trong khi quy tắc đã đổi thành ngày bắt đầu cộng số ngày đến hạn mặc định; kịch bản được sửa theo quy tắc mới.
 
-**Kiểm tra mã**: `tsc --noEmit`, ESLint và build đều không có lỗi ở cả `apis/` và `client/`.
+**Kiểm tra mã**: `tsc --noEmit`, kiểm tra quy ước mã (`pnpm lint`: oxlint ở `apis/`, ESLint ở `client/`) và build đều không có lỗi ở cả `apis/` và `client/`.
 
 
 ### 5.8. Rà soát bảo mật
@@ -2761,15 +2772,16 @@ Bảng 6.1: Kết quả đạt được
 | Hạng mục | Kết quả |
 |---|---|
 | Nghiệp vụ | Bối cảnh, 8 vấn đề, 5 mục tiêu, phạm vi, 39 quy tắc nghiệp vụ |
-| Yêu cầu | 37 user story có mức ưu tiên và story point; 50 yêu cầu chức năng; 39 yêu cầu phi chức năng; 104 tiêu chí chấp nhận trong báo cáo và 307 tiêu chí chi tiết trong đặc tả từng story |
+| Yêu cầu | 37 user story có mức ưu tiên và story point; 50 yêu cầu chức năng; 39 yêu cầu phi chức năng; 150 tiêu chí chấp nhận của 16 story trong báo cáo và 307 tiêu chí chi tiết trong đặc tả từng story |
 | Mô hình hóa | 23 use case, 7 biểu đồ use case, 9 đặc tả chi tiết, 5 biểu đồ hoạt động, 7 biểu đồ trạng thái |
-| Thiết kế | Kiến trúc ba tầng, 13 module, 4 mô hình lớp phân tích, 1 biểu đồ lớp thiết kế chi tiết, 5 biểu đồ trình tự, sơ đồ triển khai |
+| Thiết kế | Kiến trúc ba tầng, 13 module thiết kế (Hình 3.2), 4 mô hình lớp phân tích, 1 biểu đồ lớp thiết kế chi tiết, 5 biểu đồ trình tự, sơ đồ triển khai |
 | Dữ liệu | 20 thực thể, 31 bảng, 22 ràng buộc duy nhất, 21 ràng buộc miền giá trị, 17 quy tắc liên bảng |
 | API | 109 endpoint, 69 mã lỗi, quy ước chung về phiên, phân quyền, chống gửi lặp, giao dịch |
 | Giao diện | Bố cục trái, đầu, thân và quy ước chung; bảng đặc tả cho 10 màn hình (mục 3.11) |
 | Cài đặt | 29 màn hình chạy trên API thật, phân quyền theo 5 vai trò; tác vụ định kỳ và gửi thư thông báo (chương 4) |
+| Tái cấu trúc | Xử lý 6 nhóm dấu hiệu mã xấu: gom luật duyệt phiếu, tách lớp gửi email và lớp xuất báo cáo, gom tham số dòng hóa đơn, tách hàm dài, dùng chung phân trang và bảng yêu cầu hủy; 4 biểu đồ lớp trước và sau; kiểm thử lại toàn bộ (mục 4.6) |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend (mục 3.10); CI GitHub Actions chạy kiểm thử cho mỗi pull request |
-| Kiểm thử | 307 tiêu chí chấp nhận và 504 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 680 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
+| Kiểm thử | 307 tiêu chí chấp nhận và 510 test case hộp đen cho 34 story; kiểm thử hộp trắng cho đăng nhập và ghi nhận thanh toán; 680 unit test và 488 kịch bản API đầu cuối đạt toàn bộ; 35 test case giao diện, 17 test case giao diện bổ sung, 28 test case giao diện cho bốn chức năng làm thêm và 18 test case giao diện cho rút lại phiếu, hủy phiếu hoàn tiền, thông báo duyệt phiếu đạt (chương 5) |
 
 ### 6.2. Tính khả thi
 
@@ -2806,14 +2818,14 @@ Bảng 6.3: Rủi ro chính và hướng giảm thiểu
 
 **Hạn chế của phiên bản hiện tại**
 
-- CI đã chạy cho mọi pull request nhưng chưa là điều kiện bắt buộc trước khi gộp: chưa khóa đưa mã thẳng vào nhánh `dev`, `main`.
+- CI chạy cho mọi pull request nhưng chưa là điều kiện bắt buộc trước khi gộp; nhánh `dev`, `main` đã bắt buộc gộp qua pull request.
 - Chưa có sao lưu tự động ra ngoài Supabase, trong khi gói miễn phí của Supabase không tự sao lưu.
 - Chuyển khoản do Kế toán xác nhận thủ công, chưa đối soát tự động với ngân hàng.
 - Một số điểm nghiệp vụ dùng giá trị mặc định (mục 2.13).
 
 **Hướng phát triển**
 
-- Bắt buộc CI xanh trước khi gộp và khóa đưa mã thẳng vào nhánh `dev`, `main`; tác vụ sao lưu `pg_dump` hằng ngày ra ngoài Supabase và chạy thử khôi phục.
+- Bắt buộc CI xanh trước khi gộp; tác vụ sao lưu `pg_dump` hằng ngày ra ngoài Supabase và chạy thử khôi phục.
 - Ở phiên bản sau: thanh toán trực tuyến, phí phạt trễ hạn, thông báo qua SMS, Zalo, quản lý nhiều tòa. Kiến trúc chia module và quy ước API có phiên bản (`/api/v1`) cho phép bổ sung các tính năng này mà không phải thay đổi lớn.
 
 ## Tài liệu tham khảo
@@ -2847,7 +2859,7 @@ Phụ lục này hướng dẫn các thao tác thường dùng của từng vai 
 
 ### B.1. Bắt đầu sử dụng
 
-1. Mở địa chỉ của ứng dụng, nhập tên đăng nhập và mật khẩu, bấm **Đăng nhập**. Sai 5 lần liên tiếp trong 15 phút thì tên đăng nhập bị tạm chặn 15 phút.
+1. Mở địa chỉ của ứng dụng, nhập tên đăng nhập và mật khẩu, bấm **Đăng nhập**. Sai 5 lần liên tiếp trong 15 phút thì tên đăng nhập đó bị tạm chặn 15 phút trên máy đang dùng; máy khác vẫn đăng nhập được.
 2. Lần đầu đăng nhập bằng mật khẩu tạm, ứng dụng chuyển sang trang **Đổi mật khẩu**; đổi xong mới vào được trang chính của vai trò.
 3. Menu bên trái chỉ hiện các mục mà vai trò được dùng, chia theo nhóm: Tài khoản & Hệ thống, Người thuê, Quản lý vận hành, Hóa đơn & Thu phí, Báo cáo & Thống kê. Các trang cùng việc gom dưới một mục cha, bấm mục cha để mở hoặc đóng danh sách mục con. Mở một trang không thuộc quyền thì ứng dụng báo không có quyền và có nút **Về trang chính**.
 4. Chuông ở đầu trang hiện số thông báo chưa đọc. Người thuê bấm vào thông báo để mở hóa đơn hoặc yêu cầu liên quan. Nhân viên được báo khi có phiếu chờ mình duyệt và khi phiếu mình gửi đã được duyệt hoặc bị từ chối; bấm **Xem phiếu** để mở trang xử lý phiếu. Bấm **Đánh dấu tất cả đã đọc** khi đã xem hết.
@@ -2859,7 +2871,7 @@ Quy ước nhập liệu chung: ngày nhập theo dạng dd/mm/yyyy, gõ cả d�
 ### B.2. Quản trị hệ thống
 
 1. Tạo tài khoản nhân viên: mở **Quản lý tài khoản**, bấm **Tạo tài khoản**, nhập họ tên, tên đăng nhập, chọn vai trò. Mật khẩu tạm chỉ hiện một lần trong hộp riêng; bấm sao chép rồi gửi cho nhân viên qua kênh riêng.
-2. Sửa thông tin, gán vai trò, khóa, mở khóa, đặt lại mật khẩu: mở menu "…" ở dòng tài khoản. Khóa phải ghi lý do; tài khoản bị khóa bị đăng xuất khỏi mọi phiên ngay. Không khóa và không đặt lại mật khẩu được cho chính mình.
+2. Sửa thông tin, gán vai trò, khóa, mở khóa, đặt lại mật khẩu: mở menu "…" ở dòng tài khoản. Khi khóa có thể ghi lý do (không bắt buộc); tài khoản bị khóa bị đăng xuất khỏi mọi phiên ngay. Không khóa và không đặt lại mật khẩu được cho chính mình.
 
 ### B.3. Chủ nhà
 
@@ -2879,7 +2891,7 @@ Quy ước nhập liệu chung: ngày nhập theo dạng dd/mm/yyyy, gõ cả d�
 5. Ghi chỉ số hằng tháng: mở **Dịch vụ & Điện nước**, chọn kỳ và phòng, nhập chỉ số mới của điện, nước, bấm **Lưu chỉ số điện nước** rồi xác nhận.
 6. Công tơ hỏng được thay hoặc quay vòng về 0: ở màn ghi chỉ số, bấm **Thay công tơ** trên dòng điện hoặc nước, nhập ngày thay, chỉ số cuối của công tơ cũ, chỉ số đầu của công tơ mới, lý do, bấm **Gửi phiếu**. Khi Chủ nhà duyệt, ghi chỉ số của kỳ theo công tơ mới. Phiếu lập nhầm mà còn chờ duyệt thì bấm **Rút lại** ở dòng phiếu trong **Phiếu thay công tơ**, sau đó lập phiếu mới nếu cần.
 7. Khoản phát sinh của phòng trong kỳ (sửa chữa, phí khác): mở **Khoản phát sinh**, chọn kỳ và phòng, thêm khoản trước khi phát hành hóa đơn.
-8. Phát hành hóa đơn tháng: mở **Kỳ thu & Lập hóa đơn**, chọn kỳ, bấm **Xem trước**. Kiểm tra số liệu từng phòng, chọn các phòng đủ dữ liệu, bấm **Phát hành hóa đơn**. Phòng thiếu chỉ số, thiếu đơn giá hoặc có phiếu thay công tơ chờ duyệt bị bỏ qua kèm lý do; bổ sung xong thì phát hành tiếp các phòng đó.
+8. Phát hành hóa đơn tháng: mở **Kỳ thu & Lập hóa đơn**, bấm **Xem trước & Phát hành** ở dòng kỳ. Kiểm tra số liệu từng phòng, chọn các phòng đủ dữ liệu, bấm **Phát hành hóa đơn**. Phòng thiếu chỉ số, thiếu đơn giá hoặc có phiếu thay công tơ chờ duyệt bị bỏ qua kèm lý do; bổ sung xong thì phát hành tiếp các phòng đó.
 9. Yêu cầu của người thuê: mở **Yêu cầu cần xử lý**, lọc theo loại, trạng thái, phòng, bấm **Chi tiết**. Yêu cầu thay đổi người ở: đối chiếu với danh sách người ở hiện tại rồi **Duyệt** hoặc **Từ chối**. Yêu cầu sửa chữa, phản ánh: bấm **Tiếp nhận xử lý** khi bắt đầu, **Hoàn thành** khi xong, hoặc **Từ chối** kèm lý do; phản hồi ghi trong hộp hiện cho người thuê xem.
 10. Duyệt phiếu điều chỉnh, yêu cầu hủy thanh toán và yêu cầu hủy phiếu hoàn tiền như Chủ nhà (mục B.3), trừ phiếu do chính mình lập.
 

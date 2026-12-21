@@ -32,7 +32,7 @@ Nguồn chính của **yêu cầu nghiệp vụ** là [QĐ]; các nhãn khác �
 | **[QĐ Q-xx]** | Thông tin đã được nhóm quyết định |
 | **[Giả định]** | Điều nhóm phân tích tạm coi là đúng để tiếp tục; **phải** được xác nhận |
 | **[Đề xuất]** | Ý kiến của người phân tích; chưa phải yêu cầu |
-| **Mặc định tạm** | Câu trả lời tạm cho câu hỏi để sau (Q-48…Q-60), dùng đến khi nhóm quyết định trong sprint; Q-61 đến Q-63 phát sinh và chốt ngày 11/12/2026 |
+| **Mặc định tạm** | Câu trả lời tạm cho câu hỏi để sau (Q-48…Q-60), dùng trong lúc chờ nhóm quyết định; đã chốt hết ngày 01/12/2026. Q-61 đến Q-63 phát sinh và chốt ngày 11/12/2026 |
 
 Mã định danh dùng trong hồ sơ:
 
@@ -106,13 +106,13 @@ Mục 1 của quy trình 10 bước (Tổng quan hệ thống) nằm trong `Busi
 | Bước 1: Business Problem | v0.2 theo bài toán mới | Cần xác nhận quy trình as-is (A-01) |
 | Bước 2: Clarification Log | 63 câu: 58 Answered, 5 Không áp dụng; không còn câu mở | Xong: chốt Q-01…Q-47 ngày 27/10, Q-48…Q-60 ngày 01/12, Q-61…Q-63 ngày 11/12/2026 |
 | Bước 3: User Stories | v0.2: 37 story (34 trong phạm vi, 3 để sau) | Xong |
-| Bước 4: Acceptance Criteria | AC tóm tắt ở đây; AC chi tiết cho 34 story (307 AC) và 504 test case ở `report/us/` | Xong |
+| Bước 4: Acceptance Criteria | AC tóm tắt ở đây; AC chi tiết cho 34 story (307 AC) và 510 test case ở `report/us/` | Xong |
 | Bước 5: Requirement Review | 19 vấn đề (3 High, 7 Medium, 9 Low) | Xong: D-16, D-17 đã chốt 09/11/2026 |
 | Bước 6: Prioritized Backlog | 13 Must (62 SP), 16 Should, 5 Could, 3 Won't | Xong: MVP đã chốt; Should, Could xác nhận ở Planning |
-| Phân tích hệ thống (02) | v0.3: 11 file, cập nhật theo hiện trạng 11/12/2026 | Xong |
-| Agile Project Plan (03) | Sprint 1, 2 đã đóng; Sprint 3 đã cài đặt 19 story cam kết và 3 story Could, chờ Sprint Review ngày 13/12 | Xong: đã điền người phụ trách các việc của Sprint 3 |
+| Phân tích hệ thống (02) | 11 file bản v0.2 (27/10/2026), cập nhật theo hiện trạng ngày 11/12/2026 | Xong |
+| Agile Project Plan (03) | Sprint 1, 2 đã đóng; Sprint 3 đã cài đặt 19 story cam kết và 3 story Could, đóng sprint ngày 13/12 | Xong: đã điền người phụ trách các việc của Sprint 3 |
 
-**Kết luận nhanh**: 34 story trong phạm vi đã được thiết kế, cài đặt và kiểm thử; 3 story Won't để phiên bản sau. Còn mở: CI tự động, sao lưu tự động ra ngoài Supabase. Chi tiết ở `02-system-analysis/10-RecommendationsAndSummary.md` (Phần C) và `report/project-report/report.md`.
+**Kết luận nhanh**: 34 story trong phạm vi đã được thiết kế, cài đặt và kiểm thử; 3 story Won't để phiên bản sau. Còn mở: sao lưu tự động ra ngoài Supabase; CI chạy cho mọi pull request nhưng chưa là điều kiện bắt buộc trước khi gộp. Chi tiết ở `02-system-analysis/10-RecommendationsAndSummary.md` (Phần C) và `report/project-report/report.md`.
 
 ---
 

@@ -8,12 +8,12 @@
 
 | Khía cạnh | Đánh giá | Lý do |
 |---|---|---|
-| Nghiệp vụ | 🟢 Khả thi | Câu hỏi mức Cao đã trả lời hết; 9 câu còn lại có mặc định tạm (Q-48…Q-60, trừ Q-49, Q-50, Q-52, Q-53) |
-| Kỹ thuật | 🟢 Khả thi | CRUD, giao dịch, phân quyền; không có thuật toán khó; tải nhỏ (dưới 50 người dùng) |
-| Tích hợp | 🟢 Khả thi | MVP không tích hợp nghiệp vụ với hệ thống bên ngoài (`06` mục 4) |
-| Bảo mật | 🟡 Cần chú ý | Ứng dụng có internet và người thuê đăng nhập; nhóm chưa có kinh nghiệm bảo mật web (RK-01…RK-06) |
-| Năng lực, thời gian | 🟡 **Rủi ro cao nhất** | 62 SP Must trong 4 tuần lập trình; phần lớn thành viên chưa biết code (RK-16, RK-17) |
-| Chi phí | 🟢 Khả thi | Dùng gói miễn phí; cần kiểm tra giới hạn (RK-15) |
+| Nghiệp vụ | Khả thi | Câu hỏi mức Cao đã trả lời hết; 9 câu còn lại có mặc định tạm (Q-48…Q-60, trừ Q-49, Q-50, Q-52, Q-53), đã chốt toàn bộ ngày 01/12/2026 |
+| Kỹ thuật | Khả thi | CRUD, giao dịch, phân quyền; không có thuật toán khó; tải nhỏ (dưới 50 người dùng) |
+| Tích hợp | Khả thi | MVP không tích hợp nghiệp vụ với hệ thống bên ngoài (`06` mục 4) |
+| Bảo mật | Cần chú ý | Ứng dụng có internet và người thuê đăng nhập; nhóm chưa có kinh nghiệm bảo mật web (RK-01…RK-06) |
+| Năng lực, thời gian | **Rủi ro cao nhất** | 62 SP Must trong 4 tuần lập trình; phần lớn thành viên chưa biết code (RK-16, RK-17) |
+| Chi phí | Khả thi | Dùng gói miễn phí; cần kiểm tra giới hạn (RK-15) |
 
 ### 1.1. Ước lượng năng lực [Giả định]
 
@@ -122,4 +122,4 @@
 - Tranh chấp dữ liệu (mục 4) xử lý bằng giao dịch và khóa dòng: khóa theo hóa đơn khi ghi nhận thanh toán, khóa dòng phiếu trước khi duyệt hoặc rút lại; có kịch bản kiểm thử cho hai người thao tác cùng lúc.
 - Gửi lặp (mục 5) xử lý bằng khóa chống gửi lặp (`Idempotency-Key`) cho ghi nhận thanh toán, phát hành hóa đơn, lập phiếu hoàn tiền.
 - Tính nhất quán (mục 6): số phải trả, đã trả, còn nợ và trạng thái hóa đơn do CSDL tự tính bằng trigger; trạng thái quá hạn tính khi đọc như đánh đổi ở mục 8.
-- Còn mở: CI tự động và sao lưu tự động chưa làm; chuyển khoản vẫn do Kế toán xác nhận thủ công.
+- Còn mở: sao lưu tự động chưa làm; CI chạy cho mọi pull request nhưng chưa là điều kiện bắt buộc trước khi gộp; chuyển khoản vẫn do Kế toán xác nhận thủ công.

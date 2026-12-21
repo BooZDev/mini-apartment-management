@@ -95,7 +95,7 @@ flowchart LR
 | Giao dịch liên module (phát hành hóa đơn, hủy thanh toán) | Đơn giản: một CSDL, một giao dịch | Phức tạp |
 | Giá trị khi phỏng vấn | Tốt, nếu ranh giới module rõ ràng | Tốt, nhưng rủi ro làm dở |
 
-**Khuyến nghị**: **một máy chủ NestJS chia module theo mục 2** (đã chọn khi thiết kế; bản cài đặt có 13 module nghiệp vụ). Lý do: phù hợp quy mô và năng lực; ranh giới module rõ ràng vẫn thể hiện được kỹ năng thiết kế.
+**Khuyến nghị**: **một máy chủ NestJS chia module theo mục 2** (đã chọn khi thiết kế; bản cài đặt có 23 module NestJS, gom theo 13 module thiết kế). Lý do: phù hợp quy mô và năng lực; ranh giới module rõ ràng vẫn thể hiện được kỹ năng thiết kế.
 
 ### 4.2. Giao diện gọi thẳng API, hay qua một lớp trung gian ở máy chủ Next.js
 
@@ -135,9 +135,9 @@ flowchart LR
 |---|---|---|
 | Next.js | **Vercel** | Môi trường demo cố định để chấm bài |
 | NestJS | **Railway** | Gồm cả tác vụ định kỳ C13 |
-| PostgreSQL | **Supabase** (chốt 10/11/2026), chỉ dùng làm CSDL; NestJS tự xác thực, không dùng Supabase Auth; bật RLS không policy cho mọi bảng. Gói miễn phí không có sao lưu tự động và tạm dừng sau 7 ngày ít hoạt động, nên CI chạy `pg_dump` hằng ngày | [QĐ Q-43] |
+| PostgreSQL | **Supabase** (chốt 10/11/2026), chỉ dùng làm CSDL; NestJS tự xác thực, không dùng Supabase Auth; bật RLS không policy cho mọi bảng. Gói miễn phí không có sao lưu tự động và tạm dừng sau 7 ngày ít hoạt động, nên cần tác vụ `pg_dump` hằng ngày (chưa làm, xem phần Hiện trạng) | [QĐ Q-43] |
 | CI | Chạy kiểm thử tự động, kiểm tra quy ước mã khi có pull request | [QĐ Q-41] |
 
 | Gửi email | **Resend** (US-34) | Khi phát triển và kiểm thử tự động dùng chế độ mock, không gửi thư thật |
 
-**Hiện trạng (11/12/2026)**: đã triển khai giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend. CI tự động và sao lưu tự động ra ngoài Supabase **chưa làm**; kiểm thử đang chạy trên máy trước khi gộp nhánh (R-10, RK-15).
+**Hiện trạng (21/12/2026)**: đã triển khai giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend. Từ 14/12/2026, CI GitHub Actions chạy lint, tsc, unit test, build, e2e cho mọi pull request và mọi lần push vào `dev`, `main`. Sao lưu tự động ra ngoài Supabase **chưa làm** (R-10, RK-15).

@@ -102,7 +102,7 @@ flowchart LR
 | A-01 | Quy trình as-is phản ánh đúng cách quản lý chung cư mini thủ công | `BusinessProblem.md` |
 | A-02 | Tên tòa và tên ứng dụng là ASHES | `BusinessProblem.md` |
 | A-03 | Khoảng 20 phòng, dưới 50 người dùng đồng thời | `BusinessProblem.md`, `02-NonFunctionalRequirements.md` |
-| A-04 | Q-48…Q-60 dùng mặc định tạm | `BusinessProblem.md`, `BusinessRules.md` mục 2 |
+| A-04 | Q-48…Q-60 dùng mặc định tạm; đã chốt toàn bộ ngày 01/12/2026 | `BusinessProblem.md`, `BusinessRules.md` mục 2 |
 | Không | Năng lực khoảng 10-12 SP một cặp mỗi sprint | `08-FeasibilityAndIssues.md` mục 1.1 |
 | Không | Giờ Việt Nam cho mọi mốc thời gian; tiền là số nguyên đồng | `04-ConceptualArchitecture.md` mục 5 |
 | Không | AC-15-04: phòng thiếu chỉ số không được phát hành, các phòng khác vẫn phát hành | `AcceptanceCriteria.md` (R-07) |
@@ -111,7 +111,7 @@ flowchart LR
 
 | # | Vấn đề | R |
 |---|---|---|
-| 1 | 9 câu để sau đang dùng mặc định tạm | R-06 |
+| 1 | 9 câu để sau dùng mặc định tạm; đã chốt toàn bộ ngày 01/12/2026 | R-06 |
 | 2 | Kiểm tra "mã khoản thu trùng" không còn áp dụng vì mã do hệ thống tự sinh | R-08 |
 | 3 | Chính sách mật khẩu, phiên, đăng nhập sai chưa được nhóm xác nhận | R-09 |
 | 4 | Giới hạn của gói hosting miễn phí chưa kiểm tra | R-10 |
@@ -140,18 +140,18 @@ Không còn câu hỏi mở. Các câu **để sau** (Q-48…Q-60) đã chốt n
 
 | Phần | Mức sẵn sàng | Ghi chú |
 |---|---|---|
-| Mục tiêu, phạm vi | 🟢 **Sẵn sàng** | Đã chốt MVP |
-| Tài khoản, phân quyền | 🟢 **Sẵn sàng** | Ma trận quyền đã xác nhận |
-| Phòng, người ở, hợp đồng | 🟢 **Sẵn sàng** | Gia hạn, chuyển phòng đã chốt (Q-53) |
-| Bảng giá, chỉ số, hóa đơn | 🟢 **Sẵn sàng** | Có AC chi tiết và ví dụ số; Q-51, Q-60 mặc định tạm |
-| Thanh toán, công nợ | 🟢 **Sẵn sàng** | Có AC chi tiết; Q-57 mặc định tạm |
-| Báo cáo | 🟡 **Một phần** | Doanh thu (Q-59) mặc định tạm; báo cáo Should chưa có AC |
-| Cổng người thuê | 🟢 **Sẵn sàng** | AC-29 có kiểm tra quyền theo phòng |
-| Yêu cầu, thông báo | 🟡 **Một phần** | Story Should; Q-55 |
-| Yêu cầu phi chức năng | 🟡 **Một phần** | 17 NFR là đề xuất, cần nhóm xác nhận |
-| Kiến trúc | 🟢 **Sẵn sàng** | Nền tảng đã chọn; còn chọn cách quản lý phiên, nhà cung cấp hosting ở thiết kế |
-| Dữ liệu | 🟢 **Sẵn sàng** | 20 thực thể, quy tắc toàn vẹn I-01…I-12 |
-| Kế hoạch dự án | 🟡 **Một phần** | Đã có lịch, phân công TV1…TV8; thiếu họ tên thật |
+| Mục tiêu, phạm vi | **Sẵn sàng** | Đã chốt MVP |
+| Tài khoản, phân quyền | **Sẵn sàng** | Ma trận quyền đã xác nhận |
+| Phòng, người ở, hợp đồng | **Sẵn sàng** | Gia hạn, chuyển phòng đã chốt (Q-53) |
+| Bảng giá, chỉ số, hóa đơn | **Sẵn sàng** | Có AC chi tiết và ví dụ số; Q-51, Q-60 mặc định tạm |
+| Thanh toán, công nợ | **Sẵn sàng** | Có AC chi tiết; Q-57 mặc định tạm |
+| Báo cáo | **Một phần** | Doanh thu (Q-59) mặc định tạm; báo cáo Should chưa có AC |
+| Cổng người thuê | **Sẵn sàng** | AC-29 có kiểm tra quyền theo phòng |
+| Yêu cầu, thông báo | **Một phần** | Story Should; Q-55 |
+| Yêu cầu phi chức năng | **Một phần** | 17 NFR là đề xuất, cần nhóm xác nhận |
+| Kiến trúc | **Sẵn sàng** | Nền tảng đã chọn; còn chọn cách quản lý phiên, nhà cung cấp hosting ở thiết kế |
+| Dữ liệu | **Sẵn sàng** | 20 thực thể, quy tắc toàn vẹn I-01…I-12 |
+| Kế hoạch dự án | **Một phần** | Đã có lịch, phân công TV1…TV8; thiếu họ tên thật |
 
 **Kết luận chung**: yêu cầu **đã sẵn sàng** cho thiết kế ở Sprint 1.
 - **Bắt đầu ngay**: bảng thuật ngữ; thiết kế CSDL, API theo `05`, `06`; mẫu thử giao diện; test case từ AC.
@@ -165,9 +165,9 @@ Không còn câu hỏi mở. Các câu **để sau** (Q-48…Q-60) đã chốt n
 |---|---|
 | Phạm vi | 34 story trong phạm vi đã cài đặt (13 Must, 16 Should, 5 Could); 3 story Won't (US-35…US-37) để phiên bản sau |
 | Yêu cầu | 50 yêu cầu chức năng, 39 yêu cầu phi chức năng, 39 quy tắc nghiệp vụ; 63 câu hỏi làm rõ (58 đã trả lời, 5 không áp dụng) |
-| Thiết kế, cài đặt | 13 module NestJS, 109 endpoint, 69 mã lỗi; 31 bảng trên Supabase (14 migration); 29 màn hình Next.js cho 5 vai trò |
-| Kiểm thử | 307 tiêu chí chấp nhận, 504 test case hộp đen cho 34 story; unit test và 488 kịch bản API đầu cuối đạt toàn bộ |
+| Thiết kế, cài đặt | 23 module NestJS gom theo 13 module thiết kế, 109 endpoint, 69 mã lỗi; 31 bảng trên Supabase (14 migration); 29 màn hình Next.js cho 5 vai trò |
+| Kiểm thử | 307 tiêu chí chấp nhận, 510 test case hộp đen cho 34 story; unit test và 488 kịch bản API đầu cuối đạt toàn bộ |
 | Triển khai | Giao diện trên Vercel, API trên Railway, CSDL trên Supabase, gửi thư qua Resend |
-| Còn mở | CI tự động, sao lưu tự động ra ngoài Supabase; đối soát chuyển khoản tự động để phiên bản sau |
+| Còn mở | Sao lưu tự động ra ngoài Supabase; bắt buộc CI xanh trước khi gộp; đối soát chuyển khoản tự động để phiên bản sau |
 
 Thiết kế chi tiết, cài đặt và kết quả kiểm thử nằm ở `report/` (báo cáo `report/project-report/report.md`, đặc tả API, CSDL, user story và test case).
