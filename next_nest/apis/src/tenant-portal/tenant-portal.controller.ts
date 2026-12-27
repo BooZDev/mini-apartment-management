@@ -58,6 +58,15 @@ export class TenantPortalController {
     return this.tenantPortalService.contract(user);
   }
 
+  @Get('occupants')
+  @ApiOperation({
+    summary: 'Người đang ở trong hợp đồng của tôi',
+    description: 'Chỉ trả id, họ tên và cờ đứng tên của người đang ở (không lộ PII) để chọn khi gửi yêu cầu MOVE_OUT / UPDATE (US-10)',
+  })
+  occupants(@AuthUser() user: CurrentUser) {
+    return this.tenantPortalService.occupants(user);
+  }
+
   @Post('requests')
   @ApiOperation({
     summary: 'Gửi yêu cầu',

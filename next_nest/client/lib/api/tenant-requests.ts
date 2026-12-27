@@ -6,6 +6,17 @@ import type {
   TenantRequestsQueryParams,
 } from "@/lib/types/tenant-requests"
 
+export type TenantSelectableOccupant = {
+  id: string
+  fullName: string
+  isPrimary: boolean
+}
+
+export async function getMySelectableOccupants(): Promise<TenantSelectableOccupant[]> {
+  const res = await api.get<ApiData<TenantSelectableOccupant[]>>("/me/occupants")
+  return res.data.data
+}
+
 export async function createTenantRequest(payload: CreateTenantRequestPayload): Promise<TenantRequest> {
   const res = await api.post<ApiData<TenantRequest>>("/me/requests", payload)
   return res.data.data

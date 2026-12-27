@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
-import { useMyTenantRequests, useCreateTenantRequest } from "@/hooks/use-tenant-requests"
+import { useMySelectableOccupants, useMyTenantRequests, useCreateTenantRequest } from "@/hooks/use-tenant-requests"
 import { useTenantRoom } from "@/hooks/use-occupants"
 import { useMyContract } from "@/hooks/use-contracts"
 import { RequestStatusBadge } from "@/components/tenant-requests/request-status-badge"
@@ -52,6 +52,7 @@ function fieldError(errors: { field: string; message: string }[], field: string)
 function TenantRequestsContent({ user }: { user: User }) {
   const roomQuery = useTenantRoom(isTenant(user.roles))
   const contractQuery = useMyContract(isTenant(user.roles))
+  const selectableOccupantsQuery = useMySelectableOccupants(isTenant(user.roles))
   const [kind, setKind] = useState<TenantRequestType>("MAINTENANCE")
   const [action, setAction] = useState<OccupantChangeAction>("ADD")
   const [title, setTitle] = useState("")
@@ -79,7 +80,7 @@ function TenantRequestsContent({ user }: { user: User }) {
 
   const historyQuery = useMyTenantRequests({ page, pageSize }, isTenant(user.roles))
   const createMutation = useCreateTenantRequest()
-  const occupants = contractQuery.data?.occupants?.filter((item) => item.id && !item.moveOutDate) ?? []
+  const occupants = selectableOccupantsQuery.data ?? []
   const readOnly = user.status === "READ_ONLY"
 
   const validateDraft = () => {

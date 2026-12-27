@@ -95,6 +95,12 @@ export class TenantPortalService {
     return this.contractsService.findView(this.dataSource.manager, tenantOf(user).contractId, 'NAME_ONLY');
   }
 
+  // Danh sách người đang ở trong hợp đồng (chỉ trả id, họ tên, cờ đứng tên; không lộ PII) phục vụ US-10
+  async occupants(user: CurrentUser) {
+    const rows = await findOccupantsOfContracts(this.dataSource.manager, [tenantOf(user).contractId], false);
+    return rows.map((o) => ({ id: o.id, fullName: o.full_name, isPrimary: o.is_primary }));
+  }
+
   createRequest(user: CurrentUser, dto: CreateTenantRequestDto) {
     return this.tenantRequestsService.create(user, dto);
   }

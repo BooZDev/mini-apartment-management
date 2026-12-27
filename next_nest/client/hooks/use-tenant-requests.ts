@@ -5,6 +5,7 @@ import { errorStatus } from "@/lib/api"
 import {
   approveTenantRequest,
   createTenantRequest,
+  getMySelectableOccupants,
   getMyTenantRequests,
   getTenantRequest,
   getTenantRequests,
@@ -16,8 +17,17 @@ import type { MaintenanceTargetStatus, TenantRequestsQueryParams } from "@/lib/t
 export const tenantRequestKeys = {
   all: ["tenant-requests"] as const,
   mine: (params: TenantRequestsQueryParams) => ["tenant-requests", "mine", params] as const,
+  myOccupants: ["tenant-requests", "my-occupants"] as const,
   manager: (params: TenantRequestsQueryParams) => ["tenant-requests", "manager", params] as const,
   detail: (requestId: string) => ["tenant-requests", "detail", requestId] as const,
+}
+
+export function useMySelectableOccupants(enabled = true) {
+  return useQuery({
+    queryKey: tenantRequestKeys.myOccupants,
+    queryFn: getMySelectableOccupants,
+    enabled,
+  })
 }
 
 export function useMyTenantRequests(params: TenantRequestsQueryParams = {}, enabled = true) {
