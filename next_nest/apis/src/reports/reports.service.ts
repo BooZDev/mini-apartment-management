@@ -72,7 +72,7 @@ const REVENUE_SELECT = `
            coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'CASH'), 0) as cash_amount,
            coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'BANK_TRANSFER'), 0) as bank_transfer_amount,
            coalesce(sum(p.amount) filter (where p.status <> 'CANCELLED' and p.method = 'DEPOSIT'), 0) as deposit_amount,
-           coalesce(sum(p.amount) filter (where p.status = 'CANCELLED'), 0) as cancelled_amount
+           coalesce(sum(p.amount) filter (where p.status = 'CANCELLED' and p.method <> 'CREDIT'), 0) as cancelled_amount
       from public.payments p
      where p.paid_on >= $1::date and p.paid_on < ($2::date + interval '1 month')
      group by 1
